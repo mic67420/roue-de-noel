@@ -283,3 +283,6 @@ Planches Gemini : `B45` (Père Noël en glissade, 3×2 : `g_prep`, `g_debut`, `g
 
 ## v3.81 : bruits de moteur et klaxons pour chaque véhicule de la traversée (demande de Mic)
 4 nouveaux sons CC0 : `moteur_voiture`, `moteur_camion`, `moteur_tracteur`, `klaxon_voiture` (48 sons). `mjtUpdate` (bloc `s.sndT`, tick .3 s) : chaque véhicule à moins de 8 cases de Santa (rangées r−3 à r+6) émet toutes les 2,4–3,8 s (minuteur `o.st`) un événement `m_voiture`/`m_camion`/`m_tracteur` (pompiers et police émettent leur sirène à la place), volume `e.v` selon la distance, hauteur `e.r` (sport ×1,25, déneigeuse/camionnette ×.85) ; klaxon (`klaxon_v`, camions = `truck_horn`) quand un véhicule passe sur la case de Santa (50 %, minuteur `o.hk` 3 s) ou au hasard (7 %). Maximum 3 sons par tick. `mjSon` multiplie hauteur et volume par `e.r`/`e.v`.
+
+## v3.82 : équilibrage des sons (mesuré avec `earshot measure`)
+Sirène de police ramenée au niveau des autres (re-encodée, volume 0,5 dans `MJ_SON`), zap d'éclair adouci (filtre passe-bas 5 kHz, −2 dB). **Earshot** : seule la partie « fabriquer/mesurer » marche ici (`pip install librosa` fait) ; la partie « écoute » (`describe`, `match`, `realness`) exige torch + 2 modèles huggingface.co, **bloqués** dans l'espace de travail (403). Ne pas affirmer qu'un son « sonne bien » : citer les mesures (LUFS, brillance) et demander à Mic.
