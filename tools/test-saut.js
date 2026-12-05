@@ -7,8 +7,12 @@ const T = charger(null, 'mjsNew,mjsUpdate,mjsJump');
   function partieSaut(easy, bot, bruit) {
     const s = T.mjsNew(easy), dt = 1 / 60, rx = s.W * .22;
     for (let i = 0; i < 60 * 70 && !s.done; i++) {
+      if (bot && !easy) {   // v3.79 : le robot glisse sous les oiseaux (pouce gauche tenu) tant qu'un oiseau est au-dessus de lui
+        const oi = s.obs.find(o => o.air && !o.hit && o.x - rx < o.hw + 26 * 1.15 + s.v * .14 && o.x - rx > -(o.hw + 26 * 1.15 + 25));
+        s.btn.l = !!oi && !(bruit && Math.random() < .002);
+      }
       if (bot && !s.air) {
-        const av = s.obs.filter(o => !o.hit && o.x + o.w / 2 > rx - 20).sort((a, b) => a.x - b.x);
+        const av = s.obs.filter(o => !o.air && !o.hit && o.x + o.w / 2 > rx - 20).sort((a, b) => a.x - b.x);
         if (av.length) {
           let g = [av[0]];
           for (let k = 1; k < av.length; k++) { const p = g[g.length - 1]; if (av[k].x - av[k].w / 2 - (p.x + p.w / 2) < 120) g.push(av[k]); else break; }

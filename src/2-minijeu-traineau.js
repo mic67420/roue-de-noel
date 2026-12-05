@@ -226,7 +226,7 @@ const MJ_SON={
   traineau:{hit:[['hit_crate',1,.9],['thud_snow',1,.6]],cadeau:[['glimmer',1.1,.45]],etoile:[['chime',1.2,.6]]},
   cadeaux:{bon:[['bells_hit',1.3,.35]],coeur:[['chime',1,.6]],foudre:[['thunder',1,.8]],meteo:[['explosion',1,.8]],mal:[['hit_punch',1,.7]],sol:[['explosion_far',1.2,.3]]},
   catapulte:{tir:[['catapult',1,.7]],touche:[['snowball_hit',1,.8],['glimmer',1,.4]],rate:[['snowball_hit2',1,.5]]},
-  saut:{saut:[['whoosh_swipe',1,.5]],pose:[['thud_snow',1,.25]],touche:[['hit_punch',1,.8],['hit_crate',.9,.6]]},
+  saut:{glisse:[['whoosh_swipe',.8,.6],['step_snow',.7,.5]],saut:[['whoosh_swipe',1,.5]],pose:[['thud_snow',1,.25]],touche:[['hit_punch',1,.8],['hit_crate',.9,.6]]},
   traversee:{saut:[['step_snow',1.1,.4]],hit:[['hit_punch',1,.8],['car_horn',1,.5]],bump:[['hit_crate',1,.4]],rafale:[['whoosh_deep',1,.8],['hit_punch',.9,.5]],bio:[['chime',.9,.6]],fin:[['fireworks',1,.7],['hohoho',1,.8]]}
 };
 function mjSon(cfg,e){const l=cfg.son&&cfg.son[e.k];if(!l||!AE.p)return;for(const [n,r,v,t] of l)AE.p(n,(r||1)*(.95+Math.random()*.1),v,t||0)}
@@ -247,10 +247,11 @@ function mjRunner(me,cfg){
       const pts=new Map();
       const maj=()=>{const B=mjBtnPos(W,H),r=cv.getBoundingClientRect();let l=false,rr=false;
         for(const q of pts.values()){const x=(q.x-r.left)/r.width*W,y=(q.y-r.top)/r.height*H;
+          if(cfg.moitie){if(x<W/2)l=true;else rr=true;continue}   // v3.79 : moitié gauche / moitié droite de l'écran
           if(Math.hypot(x-B.xl,y-B.y)<B.r*1.5)l=true;if(Math.hypot(x-B.xr,y-B.y)<B.r*1.5)rr=true}
         s.btn={l,r:rr}};
       s.btn={l:false,r:false};
-      cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});maj()});
+      cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});maj();if(cfg.bouton&&state==='play'){const r=cv.getBoundingClientRect();cfg.bouton(s,(e.clientX-r.left)/r.width<.5?'l':'r')}});
       cv.addEventListener('pointermove',e=>{if(pts.has(e.pointerId)){pts.set(e.pointerId,{x:e.clientX,y:e.clientY});maj()}});
       const lache=e=>{pts.delete(e.pointerId);maj()};
       cv.addEventListener('pointerup',lache);cv.addEventListener('pointercancel',lache);

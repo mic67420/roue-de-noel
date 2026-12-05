@@ -26,6 +26,10 @@ const MJS_OBS={
   // soucoupe (B42) puis extra-terrestre (B41), une seule fois chacun
   ufo:['B42_soucoupe',.200,1.78,0,.72],alien:['B41_alien',.185,.642,0,.55]
 };
+// v3.79 : OBSTACLES EN HAUTEUR (adultes) : oiseaux qui battent des ailes (planche B46, 4 poses chacun). On passe dessous en GLISSANT.
+// [préfixe des images, hauteur à l'écran (part de H), largeur/hauteur, images par seconde]
+const MJS_AIR={corbeau:['B46_corbeau',.150,1.228,10],oie:['B46_oie',.150,1.411,7.5]};
+const MJS_AIR_LO=.150,MJS_AIR_TOP=.335,MJS_H_DEBOUT=.26,MJS_H_GLISSE=.125;   // bas de l'oiseau, haut de la zone qui touche, tailles du Père Noël (parts de H)
 const MJS_Z=1.15;Object.keys(MJS_OBS).forEach(k=>{MJS_OBS[k][1]*=MJS_Z});   // tout est un peu plus gros : lisible de loin sur la télé
 const MJS_SPECIAUX=['ufo','alien'];
 const MJS_ADULTES=Object.keys(MJS_OBS).filter(k=>!MJS_SPECIAUX.includes(k)).concat(['ballon']);
@@ -34,7 +38,7 @@ function mjsNew(easy){
   // saut : sommet ≈ .30 H (.32 pour Alix), durée en l'air ≈ .75 s (.95 pour Alix)
   const H=720,apex=H*(easy?.35:.33),T=easy?.95:.75;
   const s={D:MJS_D,t:0,done:null,ev:[],easy,W:1080,H,d:0,v:easy?360:520,y:0,vy:0,air:false,G:8*apex/(T*T),V0:4*apex/T,
-    obs:[],nxt:0,lives:easy?6:3,max:easy?6:3,inv:0,coup:0,slow:0,buf:0,rec:0,tAnim:0,hits:0,lastLand:0,passed:0,fx:[],lastF:-1,sp:0,tU:12+Math.random()*8};
+    obs:[],nxt:0,lives:easy?6:3,max:easy?6:3,inv:0,coup:0,slow:0,buf:0,rec:0,tAnim:0,hits:0,lastLand:0,passed:0,fx:[],lastF:-1,sp:0,sl:false,slT:0,slOut:0,keySl:0,btn:{l:false,r:false},lastAir:-9,tU:12+Math.random()*8};
   mjsSpawn(s);return s;
 }
 function mjsVit(s){const p=Math.min(1,s.t/s.D);return s.easy?360+140*p:1.44*(520+1780*Math.pow(p,2.2))}
@@ -45,12 +49,21 @@ function mjsMake(s,k,x){
   const d=MJS_OBS[k],H=s.H,hp=d[1]*H,o={k,key:d[0],x,hp,w:hp*d[2],ex:s.easy?d[3]*.45:d[3],hw:hp*d[2]*.5*d[4],ht:hp*.86,rot:0,hit:false,ht0:0,pass:false};
   return o;
 }
+function mjsMakeAir(s,k,x){
+  const d=MJS_AIR[k],H=s.H,hp=d[1]*H*MJS_Z;
+  return {k,key:d[0]+'1',air:true,pre:d[0],fps:d[3],ph:Math.random()*4,x,hp,w:hp*d[2],ex:0,hw:hp*d[2]*.30,ht:0,lo:MJS_AIR_LO*H*(.97+Math.random()*.08),rot:0,hit:false,ht0:0,pass:false};
+}
 function mjsSpawn(s){
   while(s.d>=s.nxt){
     if(s.t>s.D-3.5){s.nxt=s.d+1e9;break}
     const H=s.H,v=mjsVit(s),p=Math.min(1,s.t/s.D),x0=Math.max(1800,v*1.5);   // toujours hors de l'écran, quelle que soit sa largeur
     
     const spe=(s.sp===0&&s.t>=s.tU)?'ufo':(s.sp===1?'alien':null);if(spe)s.sp++;   // soucoupe, puis extra-terrestre : une seule fois
+    // obstacle en hauteur (adultes, jamais en groupe) : on passe dessous en glissant
+    if(!spe&&!s.easy&&s.t>5&&Math.random()<.2+.12*p){
+      const ka=Object.keys(MJS_AIR)[Math.floor(Math.random()*2)],o=mjsMakeAir(s,ka,0);o.x=x0+.3*v+o.w/2;s.obs.push(o);
+      s.nxt=s.d+.3*v+o.w+(.95-.2*p+Math.random()*(.8-.3*p)+.25)*v;continue;
+    }
     let ks=spe?[spe]:[s.easy?MJS_ALIX[Math.floor(Math.random()*MJS_ALIX.length)]:MJS_ADULTES[Math.floor(Math.random()*MJS_ADULTES.length)]];
     // petit groupe (adultes) : deux obstacles côte à côte que UN saut bien placé passe
     if(!spe&&!s.easy&&MJS_OBS[ks[0]][3]===0&&s.t>6&&Math.random()<.06+.3*p){
@@ -84,6 +97,18 @@ function mjsUpdate(s,dt){
   if(!s.air&&s.coup<=0){const f=Math.floor(s.tAnim*(9+9*Math.min(1,Math.max(0,(s.v-360)/3000))));if(f!==s.lastF){s.lastF=f;if(f%2===0)mjsPuff(s,3,.6)}}
   for(const p of s.fx){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=260*dt}
   s.fx=s.fx.filter(p=>p.t<p.life);
+  // v3.79 : glissade (adultes) : pouce gauche maintenu (ou flèche bas) ; impossible en l'air
+  if(!s.easy){
+    s.keySl=Math.max(0,s.keySl-dt);
+    const veut=(s.btn&&s.btn.l||s.keySl>0)&&!s.air&&s.coup<=0;
+    if(veut&&!s.sl){s.sl=true;s.slT=0;s.slOut=0;s.ev.push({k:'glisse'})}
+    else if(!veut&&s.sl){s.sl=false;s.slOut=.2}
+    if(s.sl)s.slT+=dt;else s.slOut=Math.max(0,s.slOut-dt);
+    if(s.sl){   // gerbe de neige : elle jaillit des fesses et des bottes, vers l'arrière et vers le haut
+      const n=Math.max(2,Math.round(dt*160));
+      for(let i=0;i<n;i++)s.fx.push({x:-12+Math.random()*30,y:-4-Math.random()*12,vx:-(s.v*.18+80+Math.random()*320),vy:-(60+Math.random()*340),t:0,life:.4+Math.random()*.5,r:6+Math.random()*11,g:1})
+    }
+  }
   // physique du saut
   if(s.air){
     s.tAir+=dt;s.vy-=s.G*dt;s.y+=s.vy*dt;
@@ -95,7 +120,9 @@ function mjsUpdate(s,dt){
     if(o.hit){o.ht0+=dt;continue}
     const dx=v*(1+o.ex)*dt;o.x-=dx;if(o.ex>0)o.rot-=dx/(o.hp/2);
     if(!o.pass&&o.x+o.w/2<rx-hw){o.pass=true;s.passed++}
-    if(s.inv<=0&&Math.abs(o.x-rx)<o.hw+hw&&s.y<o.ht){
+    const HH=s.H,corps=(s.sl?MJS_H_GLISSE:MJS_H_DEBOUT)*HH;
+    const touche=o.air?(s.y<MJS_AIR_TOP*HH&&s.y+corps>o.lo+o.hp*.12):s.y<o.ht;   // oiseau : on le touche si on est debout (ou en saut) dans sa zone ; glissé on passe dessous
+    if(s.inv<=0&&Math.abs(o.x-rx)<o.hw+hw&&touche){
       o.hit=true;o.ht0=0;s.lives--;s.hits++;s.inv=1.6;s.coup=.55;s.slow=1.3;s.ev.push({k:'touche'});
       if(s.lives<=0){s.done='lose';return}
     }
@@ -108,6 +135,8 @@ function mjsPano(){return typeof mjrPano==='function'?mjrPano():null}
 function mjsPose(s){
   if(s.done==='win')return'B40_sommet';
   if(s.coup>0||s.done==='lose')return'B40_recep';
+  if(s.sl){if(s.slT<.07)return'B45_g_prep';if(s.slT<.2)return'B45_g_debut';return'B45_g_plat'+[1,2,1,2,1,3][Math.floor(s.tAnim*7)%6]}
+  if(s.slOut>0&&!s.air)return'B45_g_leve';
   if(s.air){const f=s.vy/s.V0;return f>.75?'B40_decol':f>.3?'B40_monte':f>-.3?'B40_sommet':'B40_descend'}
   if(s.rec>0)return'B40_recep';
   const cad=9+9*Math.min(1,Math.max(0,(s.v-360)/3000));return'B39_c'+(1+Math.floor(s.tAnim*cad)%4);
@@ -141,15 +170,22 @@ function mjsDraw(g,s,W,H,tm){
   for(const o of s.obs){
     const i=im[o.key];if(!i||!i.naturalWidth)continue;
     if(o.hit){
+      if(o.air){const t=o.ht0,f=im[o.pre+'3'];if(f&&f.naturalWidth){g.save();g.globalAlpha=Math.max(0,1-t);g.translate(o.x+t*H*.5,gy-o.lo-o.hp*.5+t*t*H*1.2);g.rotate(t*5);g.drawImage(f,-o.w/2,-o.hp/2,o.w,o.hp);g.restore()}continue}
       const t=o.ht0,x=o.x+t*H*.9,y=gy-(t*H*.8-t*t*H*1.5);
       g.save();g.globalAlpha=Math.max(0,1-t);g.translate(x,y-o.hp/2);g.rotate(t*9);g.drawImage(i,-o.w/2,-o.hp/2,o.w,o.hp);g.restore();continue;
     }
     if(o.x<-o.w||o.x>W+o.w)continue;
+    if(o.air){
+      const f=im[o.pre+(1+Math.floor((s.tAnim*o.fps+o.ph))%4)];if(!f||!f.naturalWidth)continue;
+      const yy=gy-o.lo-o.hp*.5+Math.sin(s.tAnim*3+o.ph)*H*.006;
+      g.fillStyle='rgba(20,30,80,.16)';g.beginPath();g.ellipse(o.x,gy+H*.006,o.w*.26,H*.007,0,0,6.283);g.fill();   // petite ombre sur la neige
+      g.drawImage(f,o.x-o.w/2,yy-o.hp/2,o.w,o.hp);continue;
+    }
     g.fillStyle='rgba(20,30,80,.22)';g.beginPath();g.ellipse(o.x,gy+H*.006,o.w*.46,H*.011,0,0,6.283);g.fill();
     if(o.ex>0){g.save();g.translate(o.x,gy-o.hp/2+H*.004);g.rotate(o.rot);g.drawImage(i,-o.w/2,-o.hp/2,o.w,o.hp);g.restore()}
     else g.drawImage(i,o.x-o.w/2,gy-o.hp+H*.004,o.w,o.hp);
   }
-  for(const p of s.fx){const k=1-p.t/p.life;g.fillStyle='rgba(255,255,255,'+(.8*k)+')';g.beginPath();g.arc(rx-H*.03+p.x,gy+H*.004+p.y,p.r*(1.4-.6*k)*(H/720),0,6.283);g.fill()}
+  for(const p of s.fx){const k=1-p.t/p.life;g.fillStyle=p.g?'rgba('+(235+Math.round(20*(1-k)))+','+(244)+',255,'+(.85*k)+')':'rgba(255,255,255,'+(.8*k)+')';g.beginPath();g.arc(rx-H*.03+p.x,gy+H*.004+p.y,p.r*(p.g?(.7+.9*(1-k)):(1.4-.6*k))*(H/720),0,6.283);g.fill();if(p.g){g.strokeStyle='rgba(120,150,210,'+(.3*k)+')';g.lineWidth=1.5*(H/720);g.stroke()}}
   // le Père Noël
   const key=mjsPose(s),p=im[key];
   if(p&&p.naturalWidth){
@@ -158,8 +194,22 @@ function mjsDraw(g,s,W,H,tm){
     g.save();if(s.inv>0&&s.coup<=0)g.globalAlpha=.45+.55*Math.abs(Math.sin(tm*18));if(s.coup>0){g.translate(rx-w*.1,by);g.rotate(-.35*Math.min(1,(.55-s.coup)*6+.3));g.drawImage(p,-w/2,-h,w,h)}else g.drawImage(p,rx-w/2,by-h,w,h);g.restore();
   }
 }
+function mjsBtnDessin(g,s,W,H,tm){
+  const B=mjBtnPos(W,H),u=H/720;
+  for(const [cote,x,sens,txt] of [['l',B.xl,1,'GLISSE'],['r',B.xr,-1,'SAUTE']]){
+    const on=!!(s.btn&&s.btn[cote]);
+    g.save();g.globalAlpha=on?.8:.42;g.fillStyle=on?'#ffd34d':'#ffffff';g.strokeStyle='#0b1a4a';g.lineWidth=5*u;
+    g.beginPath();g.arc(x,B.y,B.r,0,7);g.fill();g.stroke();
+    g.globalAlpha=.95;g.fillStyle='#0b1a4a';g.beginPath();
+    g.moveTo(x,B.y+sens*B.r*.4);g.lineTo(x-B.r*.42,B.y-sens*B.r*.28);g.lineTo(x+B.r*.42,B.y-sens*B.r*.28);g.closePath();g.fill();
+    g.globalAlpha=.9;g.font='bold '+(24*u)+'px Georgia,serif';g.textAlign='center';g.textBaseline='bottom';g.lineWidth=5*u;g.strokeStyle='rgba(8,14,46,.85)';g.fillStyle='#fff';
+    g.strokeText(txt,x,B.y-B.r-6*u);g.fillText(txt,x,B.y-B.r-6*u);
+    g.restore();
+  }
+}
 function mjsHud(g,s,W,H,me,tm){
   const im=MJ.img,p=PLAYERS[me],u=H/720;
+  if(!s.easy)mjsBtnDessin(g,s,W,H,tm);
   g.fillStyle='rgba(8,14,46,.65)';rrect(g,14*u,14*u,230*u,62*u,31*u);g.fill();
   g.font=`${40*u}px sans-serif`;g.textBaseline='middle';g.textAlign='left';g.fillStyle='#fff';avDraw(g,p,24*u,46*u,40*u);
   g.font=`bold ${30*u}px Georgia,serif`;g.fillText(p.name,80*u,47*u);
@@ -174,12 +224,15 @@ function mjSaut(me){
   return mjRunner(me,{
     son:MJ_SON.saut,
     nouveau:mjsNew,maj:mjsUpdate,dessin:mjsDraw,hud:mjsHud,
-    tap:s=>mjsJump(s),clavier:(s,k)=>{if(k===' '||k==='ArrowUp'||k==='w'||k==='W'||k==='z'||k==='Z')mjsJump(s)},
+    // Alix : un toucher n'importe où = un saut. Adultes (v3.79) : pouce droit = SAUTE, pouce gauche maintenu = GLISSE (sous les oiseaux)
+    tap:alix?s=>mjsJump(s):undefined,
+    boutons:true,moitie:true,bouton:(s,c)=>{if(c==='r')mjsJump(s)},
+    clavier:(s,k)=>{if(k===' '||k==='ArrowUp'||k==='w'||k==='W'||k==='z'||k==='Z')mjsJump(s);else if(!alix&&(k==='ArrowDown'||k==='s'||k==='S'))s.keySl=.22},
     evenement:(e,s,fx,cv)=>{
       if(e.k==='saut'){}
       else if(e.k==='touche'){cv.style.transform='translate('+(Math.random()*14-7)+'px,'+(Math.random()*8-4)+'px)'}
     },
     intro:alix?['Le grand saut !','TAPOTE l\'écran pour sauter !','Saute par-dessus les obstacles. Tiens 60 secondes !']
-      :['Le grand saut !','Un TOUCHER = un saut. Saute au bon moment !','De plus en plus vite ! Tiens 60 secondes !']
+      :['Le grand saut !','Pouce DROIT = SAUTE  ·  Pouce GAUCHE (tenu) = GLISSE','Saute les obstacles, glisse sous les oiseaux ! Tiens 60 secondes !']
   });
 }
