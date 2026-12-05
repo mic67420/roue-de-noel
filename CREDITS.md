@@ -2,3 +2,4 @@
 - Musiques (musique_noel, musique_feerique, musique_action) : arrangements maison de mélodies du domaine public (Jingle Bells, Douce nuit, We Wish You a Merry Christmas, Deck the Halls, Joy to the World, Carol of the Bells), jouées avec les échantillons d'instruments FluidR3 GM (licence CC BY 3.0, Frank Wen / dépôt gleitz/midi-js-soundfonts).
 - Bruitages : sons libres CC0 (domaine public) trouvés via Openverse (Freesound et autres), aucune attribution requise.
 - Sirènes, éclair, météorites (v3.80, CC0) : Mxsmanic (sirène pompiers), MultiMax2121 (sirène police), BigKahuna360 (zap électrique), cognito perceptu (craquement de foudre), morganpurkis (bombe qui tombe), magnuswaker (choc béton), Richard27 (débris), via Freesound/Openverse.
+- Moteurs et klaxon (v3.81, CC0) : hinzebeat (voiture qui passe), DAVESTALKER (camion diesel), vonis22 (tracteur), keweldog (klaxon), via Freesound/Openverse.

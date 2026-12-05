@@ -92,12 +92,18 @@ function mjtUpdate(s,dt){
   if(s.done)return;
   if(s.fin){s.fin.t+=dt;s.t+=dt;if(s.fin.t>=TV_FIN)s.done='win';return}
   s.t+=dt;s.stun=Math.max(0,s.stun-dt);s.inv=Math.max(0,s.inv-dt);
-  s.sirT=(s.sirT||0)-dt;
-  if(s.sirT<=0){let best=null;
-    for(let i=Math.max(0,s.r-3);i<=Math.min(s.N,s.r+6)&&i<s.rows.length;i++){const R=s.rows[i];if(!R||!R.objs)continue;
-      for(const o of R.objs){if(o.key!=='B36_pompiers'&&o.key!=='B36_police')continue;const d=Math.hypot(mjtX(R,o,s.t)-3,(i-s.r)*1.3);
-        if(d<8&&(!best||d<best.d))best={d,k:o.key==='B36_police'?'sirene_c':'sirene_p'}}}
-    if(best){s.ev.push({k:best.k,v:Math.max(.12,1-best.d/8)});s.sirT=3.1}else s.sirT=.4}
+  s.sndT=(s.sndT||0)-dt;
+  if(s.sndT<=0){s.sndT=.3;let nb=0;
+    for(let i=Math.max(0,s.r-3);i<=Math.min(s.N,s.r+6)&&i<s.rows.length&&nb<3;i++){const R=s.rows[i];if(!R||!R.objs)continue;
+      for(const o of R.objs){
+        const dx=mjtX(R,o,s.t)-s.c,d=Math.hypot(dx,(i-s.r)*1.3);if(d>8)continue;
+        o.st=(o.st==null?Math.random()*2.5:o.st)-.3;o.hk=(o.hk||0)-.3;
+        const vol=Math.max(.12,1-d/8),k=o.key,flic=k==='B36_police',pomp=k==='B36_pompiers';
+        if(i===s.r&&Math.abs(dx)<2.4&&o.hk<=0&&!flic&&!pomp&&Math.random()<.5){s.ev.push({k:/camion|citerne|demenag|deneig/.test(k)?'klaxon_c':'klaxon_v',v:Math.max(.5,vol)});o.hk=3;nb++;continue}
+        if(o.st>0)continue;o.st=2.4+Math.random()*1.4;nb++;
+        if(flic||pomp)s.ev.push({k:flic?'sirene_c':'sirene_p',v:vol});
+        else s.ev.push({k:/tracteur/.test(k)?'m_tracteur':/camion|citerne|demenag|deneig/.test(k)?'m_camion':'m_voiture',v:vol,r:/sport/.test(k)?1.25:/deneig/.test(k)?.85:/camionnette/.test(k)?.85:1});
+        if(Math.random()<.07&&d<5&&!flic&&!pomp)s.ev.push({k:/camion|citerne|demenag|deneig/.test(k)?'klaxon_c':'klaxon_v',v:vol*.8})}}}
   if(s.hop){
     s.hop.t+=dt;
     if(s.hop.t>=s.hop.dur){
