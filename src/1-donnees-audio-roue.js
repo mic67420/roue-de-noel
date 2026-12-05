@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.76';
+const VERSION='3.77';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -665,7 +665,27 @@ const AE=(()=>{
   }
   function startBgMusic(){
     if(bgStarted)return;bgStarted=true;
-    fetch('musique_noel.mp3').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{if(!userMusic)sfx.setMusic(b,true)}).catch(()=>{});
+    /* v3.77 : 3 musiques maison. Roue/menus : noel puis feerique en alternance ; mini-jeux : action en boucle. */
+    ['noel','feerique','action'].forEach(n=>{
+      fetch('musique_'+n+'.mp3').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{MB[n]=b;if(!userMusic&&(!el||!el.src))defTrack()}).catch(()=>{});
+    });
+  }
+  const MB={};let mmode='roue',midx=0,curTrack='';
+  function ensureEl(){
+    if(el)return;
+    el=new Audio();el.loop=true;el.preload='auto';
+    try{const src=ctx.createMediaElementSource(el);src.connect(mus);hasSrc=true}catch(e){hasSrc=false}
+    el.addEventListener('ended',()=>{if(!userMusic){midx++;defTrack(true)}});
+  }
+  function defTrack(force){
+    if(userMusic||!ctx)return;
+    const list=mmode==='jeu'?['action']:['noel','feerique'].filter(n=>MB[n]);
+    const nom=list[midx%Math.max(1,list.length)];if(!nom||!MB[nom])return;
+    if(nom===curTrack&&el&&!force&&!el.paused)return;
+    ensureEl();curTrack=nom;
+    if(el._u)URL.revokeObjectURL(el._u);
+    el._u=URL.createObjectURL(MB[nom]);el.src=el._u;el.loop=(list.length===1);apply();
+    const p=el.play();if(p&&p.catch)p.catch(()=>{});
   }
   const sfx={
     init,vol,
@@ -698,16 +718,14 @@ const AE=(()=>{
     init();if(!ctx)return false;
     if(isDefault&&userMusic)return false;if(!isDefault)userMusic=true;
     try{
-      if(!el){
-        el=new Audio();el.loop=true;el.preload='auto';
-        try{const src=ctx.createMediaElementSource(el);src.connect(mus);hasSrc=true}catch(e){hasSrc=false}
-      }
+      ensureEl();el.loop=true;
       if(el._u)URL.revokeObjectURL(el._u);
       el._u=URL.createObjectURL(file);el.src=el._u;apply();
       const p=el.play();if(p&&p.catch)p.catch(()=>{});
       return true;
     }catch(e){return false}
   };
+  sfx.mode=m=>{if(m===mmode)return;mmode=m;midx=0;defTrack(true)};
   sfx.toggleMusic=()=>{if(!el)return;if(el.paused){const p=el.play();if(p&&p.catch)p.catch(()=>{})}else el.pause()};
   sfx.hasMusic=()=>!!(el&&el.src);
   return sfx;
