@@ -224,12 +224,12 @@ function mjHud(g,s,W,H,me,tm){
 /* v3.76 : vrais bruitages (Openverse, CC0) des mini-jeux. Chaque ligne : [nom du son, vitesse, volume, retard en s] */
 const MJ_SON={
   traineau:{hit:[['hit_crate',1,.9],['thud_snow',1,.6]],cadeau:[['glimmer',1.1,.45]],etoile:[['chime',1.2,.6]]},
-  cadeaux:{bon:[['bells_hit',1.3,.35]],coeur:[['chime',1,.6]],foudre:[['thunder',1,.8]],meteo:[['explosion',1,.8]],mal:[['hit_punch',1,.7]],sol:[['explosion_far',1.2,.3]]},
+  cadeaux:{bon:[['bells_hit',1.3,.35]],coeur:[['chime',1,.6]],foudre:[['eclair_zap',1,.9],['eclair_crack',1,1,.08],['thunder',.9,.6,.3]],meteo:[['meteo_choc',1,1],['explosion',1,.9,.05],['meteo_debris',1,.7,.2]],mal:[['hit_punch',1,.7]],sol:[['meteo_choc',.8,.6],['explosion_far',1.1,.6,.04],['meteo_debris',.9,.5,.25]],chute:[['meteo_chute',1,.45]],eclair:[['eclair_zap',1.3,.4]]},
   catapulte:{tir:[['catapult',1,.7]],touche:[['snowball_hit',1,.8],['glimmer',1,.4]],rate:[['snowball_hit2',1,.5]]},
   saut:{glisse:[['whoosh_swipe',.8,.6],['step_snow',.7,.5]],saut:[['whoosh_swipe',1,.5]],pose:[['thud_snow',1,.25]],touche:[['hit_punch',1,.8],['hit_crate',.9,.6]]},
-  traversee:{saut:[['step_snow',1.1,.4]],hit:[['hit_punch',1,.8],['car_horn',1,.5]],bump:[['hit_crate',1,.4]],rafale:[['whoosh_deep',1,.8],['hit_punch',.9,.5]],bio:[['chime',.9,.6]],fin:[['fireworks',1,.7],['hohoho',1,.8]]}
+  traversee:{sirene_p:[['sirene_pompiers',1,.7]],sirene_c:[['sirene_police',1,.7]],saut:[['step_snow',1.1,.4]],hit:[['hit_punch',1,.8],['car_horn',1,.5]],bump:[['hit_crate',1,.4]],rafale:[['whoosh_deep',1,.8],['hit_punch',.9,.5]],bio:[['chime',.9,.6]],fin:[['fireworks',1,.7],['hohoho',1,.8]]}
 };
-function mjSon(cfg,e){const l=cfg.son&&cfg.son[e.k];if(!l||!AE.p)return;for(const [n,r,v,t] of l)AE.p(n,(r||1)*(.95+Math.random()*.1),v,t||0)}
+function mjSon(cfg,e){const l=cfg.son&&cfg.son[e.k];if(!l||!AE.p)return;for(const [n,r,v,t] of l)AE.p(n,(r||1)*(.95+Math.random()*.1),v*(e.v==null?1:e.v),t||0)}
 function mjRunner(me,cfg){
   return new Promise(async res=>{
     await mjLoad();

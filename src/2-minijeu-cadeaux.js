@@ -28,7 +28,7 @@ function mjcSpawn(s){
   else if(r<s.pBon+s.pCoeur+s.pEcl){kind='eclair';k=MJC_ECL[Math.floor(R()*MJC_ECL.length)]}
   else{kind='meteo';const ks=Object.keys(MJC_METEO);k=ks[Math.floor(R()*ks.length)]}
   const ob={k,kind,x:.06+R()*.88,y:-.08,rot:kind==='eclair'||kind==='meteo'?0:R()*6.28,spin:kind==='eclair'||kind==='meteo'?0:(R()-.5)*3,done:false,dx:0};
-  s.obj.push(ob);
+  s.obj.push(ob);if(kind==='meteo')s.ev.push({k:'chute'});else if(kind==='eclair')s.ev.push({k:'eclair'});
 }
 function mjcUpdate(s,dt){
   if(s.done)return;

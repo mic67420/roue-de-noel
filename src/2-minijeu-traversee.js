@@ -6,7 +6,7 @@
    Colonnes : 0..6 (le Père Noël est entre 0 et 6) ; les rangées vont de 0 (départ) à N (arche d'arrivée). */
 const TV_DIM={"B11_santa_dos":[123,205],"B11_santa_saut":[136,193],"B11_santa_atterrit":[197,174],"B11_santa_gauche":[139,187],"B11_santa_droite":[157,182],"B11_santa_ecrase":[238,156],"B11_santa_etourdi1":[168,203],"B11_santa_etourdi2":[153,211],"B11_santa_content":[206,213],"B11_cadeau":[196,201],"B11_etoile":[163,156],"B11_coeur_plein":[181,161],"B11_coeur_vide":[181,160],"B12_renne_trot":[221,220],"B12_renne_galop":[240,206],"B12_pingouin_marche":[130,178],"B12_pingouin_ventre":[213,123],"B12_renard":[230,123],"B12_lievre":[182,159],"B12_ours":[255,167],"B12_boule_neige":[205,197],"B12_traineau_vide":[209,151],"B12_sapin":[155,184],"B12_sapin_neige":[188,251],"B12_rocher":[207,158],"B13_mouton":[202,174],"B13_mouton_court":[220,166],"B13_vache":[237,178],"B13_oie":[143,182],"B13_lapin":[192,169],"B13_cheval":[260,196],"B13_tracteur":[209,169],"B13_charrette_ane":[270,172],"B13_botte":[197,175],"B13_epouvantail":[176,213],"B13_cloture":[189,183],"B13_arbre_givre":[201,222],"B14_voiture":[234,151],"B14_taxi":[271,137],"B14_camionnette":[259,171],"B14_bus":[259,178],"B14_chat":[229,133],"B14_chien":[230,157],"B14_pigeon":[178,186],"B14_cycliste":[195,219],"B14_passant":[145,229],"B14_lampadaire":[96,247],"B14_boite_lettres":[100,210],"B14_banc":[234,183],"B15_enfant_luge":[169,189],"B15_enfant_court":[139,190],"B15_chien":[221,153],"B15_poule":[143,180],"B15_cheval_traineau":[288,169],"B15_charrette":[248,158],"B15_bonhomme":[147,205],"B15_tonneau":[137,177],"B15_sapin_noel":[184,248],"B15_lanterne":[108,207],"B15_arche":[223,236],"B15_maisonnette":[180,239],"B16_immeuble_grand":[269,246],"B16_immeuble_magasin":[180,206],"B16_maison":[200,213],"B16_eglise":[176,227],"B16_grange":[227,194],"B16_moulin":[156,215],"B16_igloo":[246,168],"B16_sapins3":[237,227],"B16_rochers_glace":[245,182],"B16_panneau":[147,220],"B16_bosquet":[269,226],"B16_lampadaire_village":[77,228]};
 const TV_DIM2={"B17_maison_rouge":[244,245],"B17_maison_bleue":[261,237],"B17_maison_colombages":[239,239],"B17_maison_verte":[247,248],"B17_boulangerie":[261,237],"B17_marche":[244,243],"B17_sapin_geant":[188,268],"B17_lampadaire":[96,264],"B17_fontaine":[246,236],"B17_traineau":[258,209],"B17_renne_lumineux":[160,245],"B17_porte_cadeaux":[248,231],"B18_maison_finale":[261,259],"B18_maison_finale2":[253,241],"B18_cheminee":[184,254],"B18_toit":[251,190],"B18_cheminee_lutin":[241,255],"B18_fenetre_enfant":[225,251],"B18_bas_noel":[212,224],"B18_couronne":[241,242],"B18_tapis_neige":[267,153],"B18_boite_lettres":[161,246],"B18_sapin_pot":[166,262],"B18_cadeau_geant":[254,223],"B19_p_accroupi":[258,209],"B19_p_saut":[258,251],"B19_p_atterrit":[258,226],"B19_p_sac":[259,246],"B19_p_penche":[258,227],"B19_p_grimpe":[258,249],"B19_p_tete":[258,193],"B19_p_bonnet":[258,190],"B19_p_mains":[258,179],"B19_p_salut":[257,208],"B19_p_pouce":[258,244],"B19_p_sac_etoile":[258,175]};Object.assign(TV_DIM,TV_DIM2);
-Object.assign(TV_DIM,{"B36_berline_bleue":[275,140],"B36_break_vert":[269,148],"B36_camion_bache":[311,191],"B36_camionnette":[256,175],"B36_citerne":[283,177],"B36_demenagement":[262,189],"B36_deneigeuse":[284,177],"B36_pompiers":[291,174],"B36_sport_jaune":[265,133],"B36_tracteur_rouge":[231,182],"B36_tracteur_vert":[241,188],"B36_voiture_rouge":[224,145]});
+Object.assign(TV_DIM,{"B36_berline_bleue":[275,140],"B36_break_vert":[269,148],"B36_camion_bache":[311,191],"B36_camionnette":[256,175],"B36_citerne":[283,177],"B36_demenagement":[262,189],"B36_deneigeuse":[284,177],"B36_pompiers":[291,174],"B36_police":[275,140],"B36_sport_jaune":[265,133],"B36_tracteur_rouge":[231,182],"B36_tracteur_vert":[241,188],"B36_voiture_rouge":[224,145]});
 const TV_C=7,TV_CH=.13,TV_RH=.115,TV_HOP=.17,TV_P=24,TV_X0=-9;
 // [image, hauteur en rangées, vitesse min, vitesse max] (colonnes par seconde)
 const TV_BIO=[
@@ -17,10 +17,10 @@ const TV_BIO=[
   an:[['B36_tracteur_vert',1.1,1.3,1.8],['B36_tracteur_rouge',1.1,1.2,1.7],['B36_camionnette',1.0,2.4,3],['B36_break_vert',0.9,2.8,3.4],['B36_voiture_rouge',0.8,3.2,4],['B36_demenagement',1.25,1.9,2.5]],
   blocs:[['B13_botte',.85],['B13_cloture',.8],['B13_arbre_givre',1.7],['B13_epouvantail',1.5]],marges:[['B16_grange',2],['B16_moulin',2.8],['B16_bosquet',1.7]]},
  {nom:'🏙️ La ville',safe:['#cfcbc8','#c3bfbc'],lane:'#3b404c',ligne:'rgba(255,255,255,.75)',
-  an:[['B36_voiture_rouge',0.8,3.2,4],['B36_berline_bleue',0.85,3.4,4.2],['B36_sport_jaune',0.72,4,4.8],['B36_pompiers',1.2,2.8,3.5],['B36_camion_bache',1.25,1.8,2.4],['B36_citerne',1.15,1.7,2.2],['B36_camionnette',1.0,2.4,3]],
+  an:[['B36_voiture_rouge',0.8,3.2,4],['B36_berline_bleue',0.85,3.4,4.2],['B36_sport_jaune',0.72,4,4.8],['B36_pompiers',1.2,2.8,3.5],['B36_police',.85,3.6,4.4],['B36_police',.85,3.6,4.4],['B36_camion_bache',1.25,1.8,2.4],['B36_citerne',1.15,1.7,2.2],['B36_camionnette',1.0,2.4,3]],
   blocs:[['B14_lampadaire',2],['B14_boite_lettres',1.05],['B14_banc',.8]],marges:[['B16_immeuble_grand',3.2],['B16_immeuble_magasin',2.2],['B16_lampadaire_village',2.2]]},
  {nom:'🎄 Le village de Noël',safe:['#eef3fb','#e0e9f6'],lane:'#8d6c4e',ligne:'rgba(255,255,255,.35)',
-  an:[['B36_deneigeuse',1.2,1.6,2.2],['B36_tracteur_vert',1.1,1.3,1.8],['B36_sport_jaune',0.72,4,4.8],['B36_voiture_rouge',0.8,3.2,4],['B36_camionnette',1.0,2.4,3],['B36_demenagement',1.25,1.9,2.5],['B36_pompiers',1.2,2.8,3.5]],
+  an:[['B36_deneigeuse',1.2,1.6,2.2],['B36_tracteur_vert',1.1,1.3,1.8],['B36_sport_jaune',0.72,4,4.8],['B36_voiture_rouge',0.8,3.2,4],['B36_camionnette',1.0,2.4,3],['B36_demenagement',1.25,1.9,2.5],['B36_pompiers',1.2,2.8,3.5],['B36_police',.85,3.6,4.4]],
   blocs:[['B15_bonhomme',1.3],['B15_tonneau',.85],['B15_sapin_noel',1.7],['B17_lampadaire',2],['B17_porte_cadeaux',1.3]],marges:[['B17_maison_rouge',2.2],['B17_maison_bleue',2.2],['B17_maison_colombages',2.2],['B17_maison_verte',2.5],['B17_boulangerie',1.9],['B17_marche',1.8],['B17_sapin_geant',3],['B17_fontaine',1.6],['B16_eglise',2.8]]}
 ];
 const tvAsp=k=>{const d=TV_DIM[k];return d?d[0]/d[1]:1};
@@ -92,6 +92,12 @@ function mjtUpdate(s,dt){
   if(s.done)return;
   if(s.fin){s.fin.t+=dt;s.t+=dt;if(s.fin.t>=TV_FIN)s.done='win';return}
   s.t+=dt;s.stun=Math.max(0,s.stun-dt);s.inv=Math.max(0,s.inv-dt);
+  s.sirT=(s.sirT||0)-dt;
+  if(s.sirT<=0){let best=null;
+    for(let i=Math.max(0,s.r-3);i<=Math.min(s.N,s.r+6)&&i<s.rows.length;i++){const R=s.rows[i];if(!R||!R.objs)continue;
+      for(const o of R.objs){if(o.key!=='B36_pompiers'&&o.key!=='B36_police')continue;const d=Math.hypot(mjtX(R,o,s.t)-3,(i-s.r)*1.3);
+        if(d<8&&(!best||d<best.d))best={d,k:o.key==='B36_police'?'sirene_c':'sirene_p'}}}
+    if(best){s.ev.push({k:best.k,v:Math.max(.12,1-best.d/8)});s.sirT=3.1}else s.sirT=.4}
   if(s.hop){
     s.hop.t+=dt;
     if(s.hop.t>=s.hop.dur){

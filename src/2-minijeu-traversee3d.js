@@ -305,6 +305,9 @@ const MJT_VEH={
    {c:'#222',p:[[.78,.58,.01],[.78,.92,.01],[.81,.92,.01],[.81,.58,.01]]}]},
  'B36_pompiers':{wh:[[.15,.13],[.35,.13],[.82,.13]],parts:[{c:'#d02a25',band:[.45,.52,'#f4f4f4'],p:[[0,.22,.03],[0,.86,.05],[.68,.86,.05],[.68,.22,.03]],seam:[.2,.22,.86]},
    {c:'#9aa3b0',p:[[.04,.86,.02],[.04,.95,.02],[.6,.95,.02],[.6,.86,.02]]},MJT_CAB('#d02a25',.7,1,.8),{c:'#2f6bff',p:[[.78,.8,.02],[.78,.88,.02],[.95,.88,.02],[.95,.8,.02]]}]},
+ 'B36_police':{wh:[[.2,.19],[.8,.19]],parts:[{c:'#f2f3f5',band:[.3,.44,'#1c2f6b'],p:[[0,.2,.03],[0,.5,.08],[.1,.55,.1],[.3,.95,.17],[.6,.95,.17],[.78,.55,.12],[1,.46,.1],[1,.2,.03]],
+   g:[[[.32,.58,.03],[.37,.88,.05],[.47,.88,.03],[.47,.58,.02]],[[.51,.58,.02],[.51,.88,.03],[.6,.88,.05],[.72,.58,.03]]],seam:[.49,.2,.58]},
+   {c:'#2a2d36',p:[[.4,.95,.01],[.4,1.03,.02],[.6,1.03,.02],[.6,.95,.01]]}]},
  'B36_deneigeuse':{wh:[[.12,.13],[.3,.13],[.7,.13]],parts:[{c:'#f08a1a',p:[[0,.3,.03],[0,.8,.04],[.56,.74,.05],[.56,.3,.03]],snow:1},MJT_CAB('#f08a1a',.56,.86,.92),
    {c:'#ffb300',p:[[.86,.18,.04],[.86,.7,.05],[1,.66,.06],[1,.12,.04]]}]}
 };
@@ -395,6 +398,9 @@ function mjtVeh(g,C,key,X,zc,dir,h,asp,t){
   const Hh=h*.885,L=Hh*asp,ch=C.ch,zb=C.zb,e=mjtVehCache(C,key,dir,h,asp);
   const f=zb/zc,xs=C.X(X,zc),yg=C.Y(0,zc);
   g.drawImage(e.cv,xs-e.cw/2*f,yg-e.gy*f,e.cw*f,e.chh*f);
+  if(key==='B36_police'){
+    const on=Math.floor(t*7)%2===0,ly=yg-1.03*Hh*ch*f,rr=ch*.13*f;
+    [[.43,on?'60,130,255':'255,60,60'],[.57,on?'255,60,60':'60,130,255']].forEach(([l,col])=>{const lx=xs+(l-.5)*L*dir*ch*f,gr=g.createRadialGradient(lx,ly,0,lx,ly,rr*3);gr.addColorStop(0,'rgba('+col+',.95)');gr.addColorStop(1,'rgba('+col+',0)');g.fillStyle=gr;g.fillRect(lx-rr*3,ly-rr*3,rr*6,rr*6)})}
   if(key==='B36_pompiers'||key==='B36_deneigeuse'){
     const pm=key==='B36_pompiers',on=Math.floor(t*6)%2===0,l=pm?.87:.7,lx=xs+(l-.5)*L*dir*ch*f,ly=yg-(pm?.9:.97)*Hh*ch*f,rr=ch*.14*f,col=pm?(on?'80,150,255':'255,60,60'):'255,190,40';
     const gr=g.createRadialGradient(lx,ly,0,lx,ly,rr*3);gr.addColorStop(0,'rgba('+col+',.9)');gr.addColorStop(1,'rgba('+col+',0)');g.fillStyle=gr;g.fillRect(lx-rr*3,ly-rr*3,rr*6,rr*6)}
