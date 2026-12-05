@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.75';
+const VERSION='3.76';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -688,6 +688,8 @@ const AE=(()=>{
     sad(){play('sad')},
     swap(){play('swap')},
     nope(){play('nope')},
+    // v3.76 : vrais bruitages (Openverse) : p('nom',vitesse,volume,retard) ; l'un d'une liste au hasard si on donne un tableau
+    p(n,rate=1,v=1,t=0){if(Array.isArray(n))n=n[Math.floor(Math.random()*n.length)];play(n,rate,v,t)},
     mystere(){play('bells')},
     drum(){play('rumble')}
   };

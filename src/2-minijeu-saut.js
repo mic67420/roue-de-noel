@@ -172,11 +172,12 @@ function mjsHud(g,s,W,H,me,tm){
 function mjSaut(me){
   const alix=PLAYERS[me].name==='Alix';
   return mjRunner(me,{
+    son:MJ_SON.saut,
     nouveau:mjsNew,maj:mjsUpdate,dessin:mjsDraw,hud:mjsHud,
     tap:s=>mjsJump(s),clavier:(s,k)=>{if(k===' '||k==='ArrowUp'||k==='w'||k==='W'||k==='z'||k==='Z')mjsJump(s)},
     evenement:(e,s,fx,cv)=>{
-      if(e.k==='saut'){AE.pops&&AE.pops(1,.2)}
-      else if(e.k==='touche'){AE.nope&&AE.nope();AE.boom&&AE.boom();cv.style.transform='translate('+(Math.random()*14-7)+'px,'+(Math.random()*8-4)+'px)'}
+      if(e.k==='saut'){}
+      else if(e.k==='touche'){cv.style.transform='translate('+(Math.random()*14-7)+'px,'+(Math.random()*8-4)+'px)'}
     },
     intro:alix?['Le grand saut !','TAPOTE l\'écran pour sauter !','Saute par-dessus les obstacles. Tiens 60 secondes !']
       :['Le grand saut !','Un TOUCHER = un saut. Saute au bon moment !','De plus en plus vite ! Tiens 60 secondes !']

@@ -148,12 +148,13 @@ function mjkHud(g,s,W,H,me,tm){
 }
 function mjCatapulte(me){
   return mjRunner(me,{
+    son:MJ_SON.catapulte,
     nouveau:mjkNew,maj:mjkUpdate,dessin:mjkDraw,hud:mjkHud,
     tap:mjkDown,drag:mjkDrag,up:mjkUp,
     evenement:(e,s,fx,cv)=>{
-      if(e.k==='tir'){AE.pops&&AE.pops(1,.25)}
-      else if(e.k==='touche'){AE.bells&&AE.bells();AE.pops&&AE.pops(2,.3)}
-      else if(e.k==='rate'){AE.pops&&AE.pops(1,.08)}
+      if(e.k==='tir'){}
+      else if(e.k==='touche'){}
+      else if(e.k==='rate'){}
     },
     intro:['La catapulte à boules de neige !','Maintiens le doigt pour remplir la jauge, puis lâche.','Décroche les cadeaux du sapin !']
   });

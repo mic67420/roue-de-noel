@@ -149,16 +149,16 @@ function mjcHud(g,s,W,H,me,tm){
 }
 function mjCadeaux(me){
   return mjRunner(me,{
+    son:MJ_SON.cadeaux,
     nouveau:mjcNew,maj:mjcUpdate,dessin:mjcDraw,hud:mjcHud,
     pointeur:(s,f)=>{s.tx=Math.max(.04,Math.min(.96,f))},
     cle:(s,d)=>{s.tx=Math.max(.04,Math.min(.96,s.tx+d*.12))},
     evenement:(e,s,fx,cv)=>{
-      if(e.k==='meteo'){AE.boom&&AE.boom();cv.style.transform='translate('+(Math.random()*22-11)+'px,'+(Math.random()*14-7)+'px)'}
-      else if(e.k==='sol'){AE.pops&&AE.pops(1,.4)}
-      else if(e.k==='foudre'){AE.boom&&AE.boom();AE.nope&&AE.nope();cv.style.transform=''}
-      else if(e.k==='mal'){AE.nope&&AE.nope();fx.push({t:0,x:s.x,y:.74});cv.style.transform='translate('+(Math.random()*16-8)+'px,'+(Math.random()*10-5)+'px)'}
-      else if(e.k==='coeur')AE.bells&&AE.bells();
-      else AE.pops&&AE.pops(3,.5);
+      if(e.k==='meteo'){cv.style.transform='translate('+(Math.random()*22-11)+'px,'+(Math.random()*14-7)+'px)'}
+      else if(e.k==='sol'){}
+      else if(e.k==='foudre'){cv.style.transform=''}
+      else if(e.k==='mal'){fx.push({t:0,x:s.x,y:.74});cv.style.transform='translate('+(Math.random()*16-8)+'px,'+(Math.random()*10-5)+'px)'}
+      else if(e.k==='coeur'){}
     },
     intro:['Attrape les cadeaux !','Glisse ton doigt pour déplacer le Père Noël.','Évite les éclairs ⚡ et les météorites ☄️ !']
   });

@@ -219,15 +219,16 @@ function mjtHud(g,s,W,H,me,tm){
 }
 function mjTraversee(me){
   return mjRunner(me,{
+    son:MJ_SON.traversee,
     nouveau:mjtNew,maj:mjtUpdate,dessin:mjtDraw,hud:mjtHud,
     tap:(s,fx,fy)=>mjtDown(s,fx,fy),drag:(s,fx,fy)=>mjtMove(s,fx,fy),up:s=>mjtUp(s),clavier:(s,k)=>mjtKey(s,k),
     evenement:(e,s,fx,cv)=>{
-      if(e.k==='saut'){AE.pops&&AE.pops(1,.2)}
-      else if(e.k==='hit'){AE.nope&&AE.nope();cv.style.transform='translate('+(Math.random()*18-9)+'px,'+(Math.random()*10-5)+'px)'}
-      else if(e.k==='rafale'){AE.boom&&AE.boom();AE.nope&&AE.nope();cv.style.transform='translate('+(Math.random()*14-7)+'px,'+(Math.random()*8-4)+'px)'}
-      else if(e.k==='bio'){AE.bells&&AE.bells()}
-      else if(e.k==='fin'){AE.bells&&AE.bells()}
-      else if(e.k==='bump'){AE.pops&&AE.pops(1,.1)}
+      if(e.k==='saut'){}
+      else if(e.k==='hit'){cv.style.transform='translate('+(Math.random()*18-9)+'px,'+(Math.random()*10-5)+'px)'}
+      else if(e.k==='rafale'){cv.style.transform='translate('+(Math.random()*14-7)+'px,'+(Math.random()*8-4)+'px)'}
+      else if(e.k==='bio'){}
+      else if(e.k==='fin'){}
+      else if(e.k==='bump'){}
     },
     intro:['La grande traversée !','Touche pour sauter en avant, glisse pour aller sur le côté.','Évite les animaux jusqu\'au village !']
   });

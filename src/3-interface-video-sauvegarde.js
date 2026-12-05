@@ -2,7 +2,7 @@
 /* ============ FIN DE PARTIE ============ */
 async function showFinal(){
   busy=true;S.phase='end';S.current=-1;save();hud();
-  AE.fanfare();confetti(200);
+  AE.fanfare();if(AE.p){AE.p('applause',1,.8,.4);AE.p('cheer_kids',1,.8,.2);AE.p('fireworks',1,.7,.6);AE.p('fireworks',1.1,.6,1.6);AE.p('hohoho',1,.9,1.2);AE.p('sleigh_bells',1,.7,.8)}confetti(200);
   finalTimer=setInterval(()=>confetti(45,{burst:false}),1500);
   const el=ov(`<h1>🎉 Fin de la partie ! 🎉</h1>
     <div class="finWrap"><div class="rows">${recapRows()}</div>
@@ -133,7 +133,7 @@ function buildIntro(){
 }
 function runIntro(){
   introState='run';$('introHint').classList.add('off');bgT=0;AE.twinkle();
-  introAt(3200,()=>{$('introTitle').classList.add('on');AE.fanfare();confetti(90,{x:BW/2,y:BH*.3})});
+  introAt(3200,()=>{$('introTitle').classList.add('on');AE.fanfare();AE.p&&AE.p('hohoho',1,.9,.3);AE.p&&AE.p('sleigh_bells',1,.6);confetti(90,{x:BW/2,y:BH*.3})});
   introAt(6400,()=>document.querySelectorAll('#introNames .nm').forEach((e,i)=>introTimers.push(setTimeout(()=>{e.classList.add('on');AE.pop(i)},i*600))));
   introAt(10000,()=>document.querySelectorAll('#introRules li').forEach((e,i)=>introTimers.push(setTimeout(()=>e.classList.add('on'),i*700))));
   introAt(13200,introEnd);

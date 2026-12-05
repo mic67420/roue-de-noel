@@ -206,6 +206,15 @@ function mjHud(g,s,W,H,me,tm){
 }
 /* ---- la partie : boucle commune à tous les mini-jeux ----
    cfg = { nouveau(easy), maj(s,dt), dessin(g,s,W,H,tm), hud(g,s,W,H,me,tm), pointeur(s,fraction), cle(s,dir), evenement(e,s,fx,cv), intro:[titre,ligne1,ligne2], fin(s) } */
+/* v3.76 : vrais bruitages (Openverse, CC0) des mini-jeux. Chaque ligne : [nom du son, vitesse, volume, retard en s] */
+const MJ_SON={
+  traineau:{hit:[['hit_crate',1,.9],['thud_snow',1,.6]],cadeau:[['glimmer',1.1,.45]],etoile:[['chime',1.2,.6]]},
+  cadeaux:{bon:[['bells_hit',1.3,.35]],coeur:[['chime',1,.6]],foudre:[['thunder',1,.8]],meteo:[['explosion',1,.8]],mal:[['hit_punch',1,.7]],sol:[['explosion_far',1.2,.3]]},
+  catapulte:{tir:[['catapult',1,.7]],touche:[['snowball_hit',1,.8],['glimmer',1,.4]],rate:[['snowball_hit2',1,.5]]},
+  saut:{saut:[['whoosh_swipe',1,.5]],pose:[['thud_snow',1,.25]],touche:[['hit_punch',1,.8],['hit_crate',.9,.6]]},
+  traversee:{saut:[['step_snow',1.1,.4]],hit:[['hit_punch',1,.8],['car_horn',1,.5]],bump:[['hit_crate',1,.4]],rafale:[['whoosh_deep',1,.8],['hit_punch',.9,.5]],bio:[['chime',.9,.6]],fin:[['fireworks',1,.7],['hohoho',1,.8]]}
+};
+function mjSon(cfg,e){const l=cfg.son&&cfg.son[e.k];if(!l||!AE.p)return;for(const [n,r,v,t] of l)AE.p(n,(r||1)*(.95+Math.random()*.1),v,t||0)}
 function mjRunner(me,cfg){
   return new Promise(async res=>{
     await mjLoad();
@@ -213,12 +222,12 @@ function mjRunner(me,cfg){
     const el=ov('<canvas class="mjc"></canvas>','mj'),cv=el.querySelector('canvas'),g=cv.getContext('2d');
     const H=720,W=Math.round(H*Math.max(1.5,BW/BH));cv.width=W;cv.height=H;
     const s=cfg.nouveau(easy);
-    let state='intro',tIntro=0,last=performance.now(),tm=0,raf=0,endT=0,fx=[],parts=[],flash=0;
+    let state='intro',tIntro=0,last=performance.now(),tm=0,raf=0,endT=0,fx=[],parts=[],flash=0,lastLeft=99999,lastN=4;
     const setX=cx=>{const r=cv.getBoundingClientRect();cfg.pointeur&&cfg.pointeur(s,(cx-r.left)/r.width,W)};
-    cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}setX(e.clientX);if(state==='intro'&&tIntro>.6){state='count';tIntro=0}else if(state==='play'&&cfg.tap){const r=cv.getBoundingClientRect();cfg.tap(s,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,W,H)}});
+    cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}setX(e.clientX);if(state==='intro'&&tIntro>.6){state='count';tIntro=0;lastN=4;AE.p&&AE.p('click',1,.7)}else if(state==='play'&&cfg.tap){const r=cv.getBoundingClientRect();cfg.tap(s,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,W,H)}});
     let down=false;cv.addEventListener('pointerdown',()=>{down=true});const fin=()=>{if(down&&cfg.up&&state==='play')cfg.up(s);down=false};cv.addEventListener('pointerup',fin);cv.addEventListener('pointercancel',fin);
     cv.addEventListener('pointermove',e=>{if(state!=='intro')setX(e.clientX);if(down&&state==='play'&&cfg.drag){const r=cv.getBoundingClientRect();cfg.drag(s,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,W,H)}});
-    const key=e=>{if(state==='intro'){if(tIntro>.6){state='count';tIntro=0}return}if(cfg.clavier){cfg.clavier(s,e.key);return}if(!cfg.cle)return;if(e.key==='ArrowLeft')cfg.cle(s,-1);else if(e.key==='ArrowRight')cfg.cle(s,1)};
+    const key=e=>{if(state==='intro'){if(tIntro>.6){state='count';tIntro=0;lastN=4;AE.p&&AE.p('click',1,.7)}return}if(cfg.clavier){cfg.clavier(s,e.key);return}if(!cfg.cle)return;if(e.key==='ArrowLeft')cfg.cle(s,-1);else if(e.key==='ArrowRight')cfg.cle(s,1)};
     window.addEventListener('keydown',key);
     AE.init&&AE.init();
     let croix=null;
@@ -267,12 +276,13 @@ function mjRunner(me,cfg){
       const dt=Math.min(.05,(now-last)/1000);last=now;tm+=dt;
       if(state==='play'){
         cfg.maj(s,dt);
-        for(const e of s.ev)cfg.evenement(e,s,fx,cv);
+        for(const e of s.ev){mjSon(cfg,e);cfg.evenement(e,s,fx,cv)}
+        if(!s.notimer&&AE.p){const lf=Math.ceil(s.D-s.t);if(lf!==lastLeft){lastLeft=lf;if(lf>=1&&lf<=5)AE.p('countdown',1,.45)}}
         if(s.ev.length)setTimeout(()=>{cv.style.transform=''},120);
         s.ev.length=0;
-        if(s.done){state='end';endT=0;if(s.done==='win'){AE.bells&&AE.bells();AE.pops&&AE.pops(8,.9);boom();setTimeout(()=>{AE.bells&&AE.bells()},350);setTimeout(()=>{boom(1)},550)}else AE.sad&&AE.sad()}
+        if(s.done){state='end';endT=0;if(s.done==='win'){AE.bells&&AE.bells();AE.pops&&AE.pops(8,.9);boom();setTimeout(()=>{AE.bells&&AE.bells()},350);setTimeout(()=>{boom(1)},550);if(AE.p){AE.p('applause',1,.7,.3);AE.p(easy?'kid_yay':'cheer_kids',1,.9,.15);AE.p('chime',1,.6,.1);AE.p('sleigh_bells',1,.6,.5);AE.p('party_pop',1,.8,0);AE.p('party_pop',1.1,.8,.55)}}else{AE.sad&&AE.sad();if(AE.p)AE.p(s.done==='temps'?'buzzer':'fail_trombone',1,s.done==='temps'?.6:.75,s.done==='temps'?0:.1)}}
       }else if(state==='intro')tIntro+=dt;
-      else if(state==='count'){tIntro+=dt;if(tIntro>=2.4){state='play'}}
+      else if(state==='count'){tIntro+=dt;if(AE.p){const nn=3-Math.floor(tIntro/.8);if(nn!==lastN&&nn>=0){lastN=nn;if(nn>0)AE.p('countdown',1,.6);else{AE.p('whoosh_deep',1,.7);AE.p('bells_hit',1.1,.5)}}}if(tIntro>=2.4){state='play'}}
       else if(state==='end'){endT+=dt;if(endT>(s.done==='win'?3.6:2.4))return finish(s.done==='win')}
       g.clearRect(0,0,W,H);cfg.dessin(g,s,W,H,tm);cfg.hud(g,s,W,H,me,tm);
       for(const f of fx){f.t+=dt;const i=MJ.img.B6_nuage;if(i&&i.naturalWidth&&f.t<.7){const sc=H*.2*(1+f.t*1.4);g.globalAlpha=1-f.t/.7;g.drawImage(i,f.x*W-sc/2,H*f.y-sc*(.4+f.t),sc,sc*i.naturalHeight/i.naturalWidth);g.globalAlpha=1}}
@@ -304,13 +314,13 @@ function mjRunner(me,cfg){
 }
 function mjTraineau(me){
   return mjRunner(me,{
+    son:MJ_SON.traineau,
     nouveau:mjNew,maj:mjUpdate,dessin:mjDraw,hud:mjHud,
     pointeur:(s,f,W)=>{const wx=1.15*((f*W)-W/2)/(W*.42*MJ_ZS);   // ×1,15 : le doigt déplace un peu plus loin
     s.tx=Math.max(-1.05,Math.min(1.05,wx))},
     cle:(s,d)=>{s.tx=Math.max(-1.05,Math.min(1.05,s.tx+d*.35))},
     evenement:(e,s,fx,cv)=>{
-      if(e.k==='hit'){AE.nope&&AE.nope();fx.push({t:0,x:.5+s.x*.42*MJ_ZS,y:.62});cv.style.transform='translate('+(Math.random()*16-8)+'px,'+(Math.random()*10-5)+'px)'}
-      else AE.pops&&AE.pops(e.k==='etoile'?5:3,.5);
+      if(e.k==='hit'){fx.push({t:0,x:.5+s.x*.42*MJ_ZS,y:.62});cv.style.transform='translate('+(Math.random()*16-8)+'px,'+(Math.random()*10-5)+'px)'}
     },
     intro:['Guide le traîneau !','Glisse ton doigt à gauche et à droite','pour éviter les arbres et les rochers']
   });

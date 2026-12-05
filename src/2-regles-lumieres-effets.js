@@ -396,7 +396,7 @@ async function doSmall(){
 async function banner(i){
   const p=PLAYERS[i];
   const el=ov(`<div class="burst"></div><div class="avBig">${p.av}</div><h1>${p.name} !</h1><div class="sub">À toi de jouer !</div>`,'banner');
-  el.style.setProperty('--c',p.col);AE.fanSmall();confetti(70);
+  el.style.setProperty('--c',p.col);AE.fanSmall();AE.p&&AE.p('sleigh_bells',1,.7);confetti(70);
   await Promise.race([sleep(2700),waitTap(el,900)]);clearUI();
 }
 function pushHistory(){H.push(JSON.stringify(S));if(H.length>80)H.shift()}
@@ -407,7 +407,7 @@ async function doBig(){
     LGT.spin=true;
     const plan=big.plan(si,{dur:8.8});                        // la physique du lancer se calcule pendant l'élan du Père Noël
     const vd=vidLaunch();if(vd>0)await sleep(vd);
-    AE.launch();santaPush();
+    AE.launch();AE.p&&AE.p('whoosh_deep',1,.7);santaPush();
     await big.spin(si,{dur:8.8,turns:7,zoomAt:3,onZoom:()=>{big.zoomTo(2.7);AE.zoom()},plan});
     LGT.spin=false;
     await sleep(1100);
@@ -438,10 +438,10 @@ async function resolveSeg(seg){
       // v3.7 : le cadeau se gagne en réussissant le mini-jeu du traîneau (2 essais)
       if(!await mjCase(me)){
         const el=ov(`<div class="cloud">🌨️</div><h2>Pas de cadeau…</h2><div class="sub">${av(me)} ${nm(me)} passe son tour, le cadeau reste sous le sapin</div>${tapHint()}`,'sad');
-        AE.sad();await waitTap(el,1500);return'ok';
+        AE.sad();AE.p&&AE.p('fail_trombone',1,.55,.1);await waitTap(el,1500);return'ok';
       }
       const n=drawFromPool();pl[me].gifts.push(n);
-      AE.bells();confetti(110);
+      AE.bells();if(AE.p){AE.p('gift_open',1,.9);AE.p('cheer_kids',1,.6,.3)}confetti(110);
       await revealNum(n,`${av(me)} ${nm(me)} ouvre le cadeau`);return'ok';
     }
     case'vol':{
@@ -452,7 +452,7 @@ async function resolveSeg(seg){
       pl[from].gifts.splice(pl[from].gifts.indexOf(g),1);pl[me].gifts.push(g);
       clearUI();
       const e2=ov(`<div class="sub">${av(me)} ${nm(me)} vole le cadeau de ${av(from)} ${nm(from)} !</div><div class="volScene"><div class="th">${av(me)}</div><div class="vi">${av(from)}</div><div class="vh">🖐️</div><div class="vg">${tag(g)}</div></div>${tapHint()}`,'vol');
-      AE.steal();await waitTap(e2,2600);return'ok';
+      AE.steal();AE.p&&AE.p('whoosh_swipe',1,.6);await waitTap(e2,2600);return'ok';
     }
     case'echange':{
       const mine=unprot(me),o=others(me);
@@ -497,7 +497,7 @@ async function resolveSeg(seg){
       const el=ov(`<h2>🎯 Cadeau au choix !</h2><div class="sub s">${av(me)} ${nm(me)}, touche un numéro</div><div class="grid">${nums.map(n=>pickTag(n,'')).join('')}</div>`);
       const b=await pick(el),n=+b.dataset.g;
       S.pool.splice(S.pool.indexOf(n),1);pl[me].gifts.push(n);
-      clearUI();AE.bells();confetti(110);
+      clearUI();AE.bells();if(AE.p){AE.p('gift_open',1,.9);AE.p('cheer_kids',1,.6,.3)}confetti(110);
       await revealNum(n,`${av(me)} ${nm(me)} choisit le cadeau`);return'ok';
     }
     case'autre':{
@@ -505,12 +505,12 @@ async function resolveSeg(seg){
       const el=ov(`<h2>💝 Cadeau pour un autre !</h2><div class="sub s">${av(me)} ${nm(me)}, à qui veux-tu l’offrir ?</div><div class="whoRow">${PLAYERS.map((p,i)=>i===me?'':`<button class="who" style="--c:${p.col}" data-p="${i}"><span class="a">${p.av}</span>${p.name}</button>`).join('')}</div>`);
       const b=await pick(el),r=+b.dataset.p,n=drawFromPool();
       pl[r].gifts.push(n);
-      clearUI();AE.bells();confetti(110);
+      clearUI();AE.bells();if(AE.p){AE.p('gift_open',1,.9);AE.p('cheer_kids',1,.6,.3)}confetti(110);
       await revealNum(n,`💝 ${av(me)} ${nm(me)} offre un cadeau à ${av(r)} ${nm(r)} !`);return'ok';
     }
     case'pas':{
       const el=ov(`<div class="flakes">${Array.from({length:16},()=>`<i style="left:${rnd(96)}%;animation-delay:${(Math.random()*2.6).toFixed(2)}s">❄️</i>`).join('')}</div><div class="cloud">🌨️</div><h2>Pas de chance !</h2><div class="sub">${av(me)} ${nm(me)} passe son tour</div>${tapHint()}`,'sad');
-      AE.sad();await waitTap(el,1800);return'ok';
+      AE.sad();AE.p&&AE.p('fail_trombone',1,.55,.1);await waitTap(el,1800);return'ok';
     }
   }
   return'ok';

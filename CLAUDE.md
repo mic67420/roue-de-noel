@@ -265,3 +265,6 @@ Demande de Mic : « 1 minute de parcours et on augmente de 20 % la vitesse ». `
 
 ## v3.75 : le grand saut — encore +20 % de vitesse, 3 cœurs pour les adultes
 Demande de Mic. `mjsVit` adultes = `1,44 × (520 + 1780·p^2,2)` : ≈ 750 px/s au départ, ≈ 1360 à mi-parcours, **≈ 3310 px/s** à la fin ; Alix inchangé (360 → 500, 6 cœurs). Adultes : **3 cœurs** (`mjsNew`). Cadence de course normalisée sur 360→3360. Test : adultes précis 40/40, ±0,20 s 21/40.
+
+## v3.76 : vrais bruitages réalistes (Openverse, tous CC0, aucun crédit nécessaire)
+37 sons dans `assets/sons-reels/` → `assets/sons-reels.json` (`tools/preparer-sons-reels.py`), fusionnés avec `sons.json` par `build.js` (52 sons). `AE.p(nom|liste,vitesse,volume,retard)`. `MJ_SON` (fichier `2-minijeu-traineau.js`) = table événement → sons de chaque mini-jeu, appliquée par `mjSon` dans `mjRunner` ; `mjRunner` joue aussi clic, décompte 3-2-1, « go », tic-tac des 5 dernières secondes, victoire (applaudissements, enfants, grelots) et défaite (trombone/buzzer). Sons ajoutés sur la roue (cadeau, vol, lancer) et l'écran final. Musique : téléchargements Wikimedia refusés (429) et Jamendo bloqué → musiques supplémentaires à fabriquer soi-même (domaine public).

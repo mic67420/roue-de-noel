@@ -32,7 +32,10 @@ const videos = {
 let embed = '<script id="santaData">' + Object.entries(videos).map(([k, f]) => `window.${k}="${b64(f)}";`).join('') + '</script>\n';
 embed += '<script id="iconData">window.SANTA_ICONS=' + JSON.stringify(JSON.parse(rd('assets/icones.json'))) + ';</script>\n';
 
-embed += '<script id="sfxData">window.SANTA_SFX=' + JSON.stringify(JSON.parse(rd('assets/sons.json'))) + ';</script>\n';
+// v3.76 : effets d'instruments (sons.json) + vrais bruitages Openverse (sons-reels.json, si présent)
+const sfxAll = JSON.parse(rd('assets/sons.json'));
+if (fs.existsSync(path.join(root, 'assets/sons-reels.json'))) Object.assign(sfxAll, JSON.parse(rd('assets/sons-reels.json')));
+embed += '<script id="sfxData">window.SANTA_SFX=' + JSON.stringify(sfxAll) + ';</script>\n';
 embed += '<script id="mjData">window.MJ_IMGS=' + JSON.stringify(JSON.parse(rd('assets/mini-jeux.json'))) + ';</script>\n';
 
 const html = conv(head) + embed + conv(code);
