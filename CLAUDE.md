@@ -295,3 +295,6 @@ Cause probable : la v3.83 retardait le 1er téléchargement de musique de 2 s ; 
 
 ## v3.85 : musiques de Noël en versions COMPLÈTES (demande de Mic : « les plus grands classiques, pas abrégés »)
 Fabriquées hors dépôt (`/home/claude/audio/ly.py` lit les partitions LilyPond de `chrisisbell/lilypond-christmas`, `arr.py` arrange, `classiques.py` fabrique les 3 pistes ; mp3 64 kbit/s). `musique_noel.mp3` ≈ 13 min 25 (Jingle Bells, Deck the Halls, We Wish, Joy to the World, Hark, O Come All Ye Faithful, Ding Dong, Good King Wenceslas, God Rest Ye ; chaque chant en 1 à 2 couplets d'instrumentation différente), `musique_feerique.mp3` ≈ 11 min 50 (Douce nuit ×3, First Noel, Away in a Manger, O Little Town, Three Kings, Noël nouvelet, It Came Upon, O Christmas Tree, Holly and the Ivy, Angels from the Realms), `musique_action.mp3` ≈ 5 min, rapide, bouclable (mini-jeux). Poids total ≈ 14,6 Mo (téléchargement : noel tout de suite, les 2 autres à +9 s et +14 s). Mesures seulement (je ne peux pas écouter) : −18 à −19 LUFS pour les trois.
+
+## v3.86 : Douce nuit au démarrage
+La première musique est maintenant `musique_feerique.mp3` (elle commence par Douce nuit) ; ordre de lecture feerique → noel, téléchargement : feerique tout de suite, noel à +9 s, action à +14 s.
