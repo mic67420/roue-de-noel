@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.83';
+const VERSION='3.84';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -674,10 +674,10 @@ const AE=(()=>{
   function startBgMusic(){
     if(bgStarted)return;bgStarted=true;
     /* v3.77 : 3 musiques maison. Roue/menus : noel puis feerique en alternance ; mini-jeux : action en boucle. */
-    /* v3.83 : téléchargements décalés (2 s, puis 8 s et 14 s) pour ne pas figer le démarrage */
+    /* v3.84 : la 1re musique part tout de suite (Android bloque la lecture trop longtemps après le toucher), les 2 autres à +9 s et +14 s */
     ['noel','feerique','action'].forEach((n,k)=>setTimeout(()=>{
       fetch('musique_'+n+'.mp3').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{MB[n]=b;if(!userMusic&&(!el||!el.src))defTrack()}).catch(()=>{});
-    },2000+k*6000));
+    },k===0?0:4000+k*5000));
   }
   const MB={};let mmode='roue',midx=0,curTrack='';
   function ensureEl(){
@@ -694,7 +694,11 @@ const AE=(()=>{
     ensureEl();curTrack=nom;
     if(el._u)URL.revokeObjectURL(el._u);
     el._u=URL.createObjectURL(MB[nom]);el.src=el._u;el.loop=(list.length===1);apply();
-    const p=el.play();if(p&&p.catch)p.catch(()=>{});
+    const p=el.play();
+    /* v3.84 : si Android refuse la lecture automatique, on relance au prochain toucher */
+    if(p&&p.catch)p.catch(()=>{if(userMusic||defTrack._w)return;defTrack._w=1;
+      const go=()=>{defTrack._w=0;document.removeEventListener('pointerdown',go,true);if(el&&el.paused&&!userMusic){const q=el.play();if(q&&q.catch)q.catch(()=>{})}};
+      document.addEventListener('pointerdown',go,true)});
   }
   const sfx={
     init,vol,

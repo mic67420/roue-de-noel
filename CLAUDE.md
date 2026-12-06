@@ -289,3 +289,6 @@ Sirène de police ramenée au niveau des autres (re-encodée, volume 0,5 dans `M
 
 ## v3.83 : démarrage qui « fige » (« touche l'écran » puis plus rien) — sons étalés
 Cause : depuis la v3.76 (63 sons au lieu de 15), `loadSfx()` décodait **tous** les sons d'un coup au premier toucher et `startBgMusic()` téléchargeait 7 Mo de musique en même temps → le Xiaomi figeait pendant l'intro. Correctif (`1-donnees-audio-roue.js`) : décodage par lots de 2 sons toutes les 150 ms (sons de la roue d'abord) ; musiques téléchargées à +2 s, +8 s, +14 s. Mesure (Chromium, processeur ralenti ×6, 3 s après le toucher) : pire image 267 ms → 145 ms. Règle : **ne jamais lancer en une fois un gros travail de décodage ou de téléchargement au premier toucher**. Si le problème persiste sur le téléphone, suspects restants : la vidéo du Père Noël (amorçage `vidPrime`) et le service worker « réseau d'abord » (attend jusqu'à 8 s sans internet).
+
+## v3.84 : la musique ne démarrait plus (suite de la v3.83)
+Cause probable : la v3.83 retardait le 1er téléchargement de musique de 2 s ; Android refuse `el.play()` quand il est trop loin du toucher. Correctif : la 1re musique (noel) est téléchargée tout de suite, les 2 autres à +9 s et +14 s ; si `play()` est refusé, `defTrack` relance au prochain toucher (`defTrack._w`). Test (Chromium, lecture auto soumise au geste) : « lu ».
