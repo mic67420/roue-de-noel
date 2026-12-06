@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.88';
+const VERSION='3.89';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -676,7 +676,7 @@ const AE=(()=>{
     /* v3.77 : 3 musiques maison. Roue/menus : noel puis feerique en alternance ; mini-jeux : action en boucle. */
     /* v3.84 : la 1re musique part tout de suite (Android bloque la lecture trop longtemps après le toucher), les 2 autres à +9 s et +14 s */
     ['douce_nuit','feerique','noel','action'].forEach((n,k)=>setTimeout(()=>{
-      fetch('musique_'+n+'.mp3').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{MB[n]=b;if(!userMusic&&(!el||!el.src))defTrack()}).catch(()=>{});
+      fetch('musique_'+n+'.mp3').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{MB[n]=b;if(!userMusic&&(!el||!el.src||(mmode==='jeu'&&n==='action')))defTrack(mmode==='jeu')}).catch(()=>{});
     },k===0?0:4000+k*5000));
   }
   const MB={};let mmode='roue',midx=0,curTrack='';
@@ -686,7 +686,7 @@ const AE=(()=>{
     try{const src=ctx.createMediaElementSource(el);src.connect(mus);hasSrc=true}catch(e){hasSrc=false}
     el.addEventListener('ended',()=>{if(!userMusic){midx++;defTrack(true)}});
   }
-  function defTrack(force){
+  function defTrack(force,res){
     if(userMusic||!ctx)return;
     const list=mmode==='jeu'?['action']:['douce_nuit','feerique','noel'].filter(n=>MB[n]);
     const nom=list[midx%Math.max(1,list.length)];if(!nom||!MB[nom])return;
@@ -694,6 +694,7 @@ const AE=(()=>{
     ensureEl();curTrack=nom;
     if(el._u)URL.revokeObjectURL(el._u);
     el._u=URL.createObjectURL(MB[nom]);el.src=el._u;el.loop=(list.length===1);apply();
+    if(res&&res.n===nom&&res.t>1){const t0=res.t;el.addEventListener('loadedmetadata',()=>{try{el.currentTime=t0}catch(e){}},{once:true})}
     const p=el.play();
     /* v3.84 : si Android refuse la lecture automatique, on relance au prochain toucher */
     if(p&&p.catch)p.catch(()=>{if(userMusic||defTrack._w)return;defTrack._w=1;
@@ -738,9 +739,15 @@ const AE=(()=>{
       return true;
     }catch(e){return false}
   };
-  sfx.mode=m=>{if(m===mmode)return;mmode=m;midx=0;defTrack(true)};
-  sfx.toggleMusic=()=>{if(!el)return;if(el.paused){const p=el.play();if(p&&p.catch)p.catch(()=>{})}else el.pause()};
+  let sv=null,userPause=false;
+  sfx.mode=m=>{if(m===mmode)return;
+    if(mmode==='roue'&&el&&curTrack)sv={n:curTrack,t:el.currentTime||0,i:midx};
+    mmode=m;
+    if(m==='roue'&&sv){midx=sv.i;defTrack(true,sv)}else{midx=0;defTrack(true)}};
+  sfx.toggleMusic=()=>{if(!el)return;if(el.paused){userPause=false;const p=el.play();if(p&&p.catch)p.catch(()=>{})}else{userPause=true;el.pause()}};
   sfx.hasMusic=()=>!!(el&&el.src);
+  const relance=()=>{if(document.hidden||!ctx||userPause)return;if(ctx.state==='suspended')ctx.resume();if(el&&el.src&&el.paused){const q=el.play();if(q&&q.catch)q.catch(()=>{})}};
+  document.addEventListener('visibilitychange',relance);const ivR=setInterval(relance,4000);if(ivR&&ivR.unref)ivR.unref();
   return sfx;
 })();
 ['pointerdown','pointerup','touchend','click'].forEach(ev=>document.addEventListener(ev,()=>AE.init(),{capture:true,passive:true}));
@@ -1083,3 +1090,6 @@ class Roue{
     });
   }
 }
+
+/* v3.89 : la musique démarre dès l'ouverture (dans l'application, la lecture automatique est autorisée ; dans un navigateur elle part au 1er toucher) */
+try{AE.init()}catch(e){}
