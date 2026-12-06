@@ -3,3 +3,5 @@
 - Bruitages : sons libres CC0 (domaine public) trouvés via Openverse (Freesound et autres), aucune attribution requise.
 - Sirènes, éclair, météorites (v3.80, CC0) : Mxsmanic (sirène pompiers), MultiMax2121 (sirène police), BigKahuna360 (zap électrique), cognito perceptu (craquement de foudre), morganpurkis (bombe qui tombe), magnuswaker (choc béton), Richard27 (débris), via Freesound/Openverse.
 - Moteurs et klaxon (v3.81, CC0) : hinzebeat (voiture qui passe), DAVESTALKER (camion diesel), vonis22 (tracteur), keweldog (klaxon), via Freesound/Openverse.
+
+- v3.85 : musiques de fond refaites en versions complètes (mélodies du domaine public, partitions LilyPond du dépôt chrisisbell/lilypond-christmas, jouées avec les échantillons FluidR3 GM, CC BY 3.0).
