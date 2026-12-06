@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.82';
+const VERSION='3.83';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -655,8 +655,16 @@ const AE=(()=>{
   const SFXB={};let sfxLoaded=false,bgStarted=false,userMusic=false;
   function b64buf(u){const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer}
   function loadSfx(){
+    /* v3.83 : décodage étalé (2 sons toutes les 150 ms, les sons de la roue d'abord) : tout décoder d'un coup au premier toucher figeait le téléphone */
     if(!ctx||sfxLoaded)return;sfxLoaded=true;const D=window.SANTA_SFX||{};
-    Object.keys(D).forEach(k=>{try{const p=ctx.decodeAudioData(b64buf(D[k]),b=>{SFXB[k]=b},()=>{});if(p&&p.catch)p.catch(()=>{})}catch(e){}});
+    const pri=['tick','launch','bells','fanfare','fanSmall','zoom','boom','pop','twinkle','lock','sad','steal','swap','nope','rumble'];
+    const ks=Object.keys(D).sort((x,y)=>{const i=pri.indexOf(x),j=pri.indexOf(y);return (i<0?99:i)-(j<0?99:j)});
+    let i=0;
+    (function lot(){
+      for(let n=0;n<2&&i<ks.length;n++,i++){const k=ks[i];
+        try{const p=ctx.decodeAudioData(b64buf(D[k]),b=>{SFXB[k]=b},()=>{});if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+      if(i<ks.length)setTimeout(lot,150);
+    })();
   }
   function play(name,rate=1,v=1,t=0){
     if(!ctx||!SFXB[name])return;
@@ -666,9 +674,10 @@ const AE=(()=>{
   function startBgMusic(){
     if(bgStarted)return;bgStarted=true;
     /* v3.77 : 3 musiques maison. Roue/menus : noel puis feerique en alternance ; mini-jeux : action en boucle. */
-    ['noel','feerique','action'].forEach(n=>{
+    /* v3.83 : téléchargements décalés (2 s, puis 8 s et 14 s) pour ne pas figer le démarrage */
+    ['noel','feerique','action'].forEach((n,k)=>setTimeout(()=>{
       fetch('musique_'+n+'.mp3').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{MB[n]=b;if(!userMusic&&(!el||!el.src))defTrack()}).catch(()=>{});
-    });
+    },2000+k*6000));
   }
   const MB={};let mmode='roue',midx=0,curTrack='';
   function ensureEl(){
