@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.87';
+const VERSION='3.88';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -675,7 +675,7 @@ const AE=(()=>{
     if(bgStarted)return;bgStarted=true;
     /* v3.77 : 3 musiques maison. Roue/menus : noel puis feerique en alternance ; mini-jeux : action en boucle. */
     /* v3.84 : la 1re musique part tout de suite (Android bloque la lecture trop longtemps après le toucher), les 2 autres à +9 s et +14 s */
-    ['feerique','noel','action'].forEach((n,k)=>setTimeout(()=>{
+    ['douce_nuit','feerique','noel','action'].forEach((n,k)=>setTimeout(()=>{
       fetch('musique_'+n+'.mp3').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{MB[n]=b;if(!userMusic&&(!el||!el.src))defTrack()}).catch(()=>{});
     },k===0?0:4000+k*5000));
   }
@@ -688,7 +688,7 @@ const AE=(()=>{
   }
   function defTrack(force){
     if(userMusic||!ctx)return;
-    const list=mmode==='jeu'?['action']:['feerique','noel'].filter(n=>MB[n]);
+    const list=mmode==='jeu'?['action']:['douce_nuit','feerique','noel'].filter(n=>MB[n]);
     const nom=list[midx%Math.max(1,list.length)];if(!nom||!MB[nom])return;
     if(nom===curTrack&&el&&!force&&!el.paused)return;
     ensureEl();curTrack=nom;

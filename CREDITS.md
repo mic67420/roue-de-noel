@@ -5,3 +5,5 @@
 - Moteurs et klaxon (v3.81, CC0) : hinzebeat (voiture qui passe), DAVESTALKER (camion diesel), vonis22 (tracteur), keweldog (klaxon), via Freesound/Openverse.
 
 - v3.85 : musiques de fond refaites en versions complètes (mélodies du domaine public, partitions LilyPond du dépôt chrisisbell/lilypond-christmas, jouées avec les échantillons FluidR3 GM, CC BY 3.0).
+
+- v3.88 : « Silent Night » (arrangement piano/new age), Gerry Baird, licence CC BY 3.0, https://www.jamendo.com/track/1198557 (trouvé via Openverse ; normalisé à −18 LUFS, mp3 80 kbit/s). Fichier `musique_douce_nuit.mp3`.

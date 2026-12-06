@@ -301,3 +301,6 @@ La première musique est maintenant `musique_feerique.mp3` (elle commence par Do
 
 ## v3.87 : Douce nuit ralentie et refaite (Mic : « trop rapide, pas assez mélodieux »)
 Tempo 84 → 54 (une strophe = 40 s au lieu de 26 s), 3 strophes : piano + célesta, célesta + boîte à musique + cordes, chœur ; harpe douce en croches. Fabriquée par `classiques.py` (`arr.PIANO`). Je ne peux pas écouter : réglage à l oreille de Mic (autres tempos aussi si besoin).
+
+## v3.88 : vrai enregistrement de Douce nuit en première musique
+Mic : le « Douce nuit » synthétisé ne plaisait pas. Remplacé en ouverture par `musique_douce_nuit.mp3` (Gerry Baird, CC BY 3.0, 3 min 39, trouvé avec Openverse ; le téléchargement Jamendo marche maintenant, il était en 403 avant). Ordre roue/menus : douce_nuit → feerique → noel ; téléchargements : douce_nuit tout de suite, puis +9 s, +14 s, +19 s (action). CRÉDIT À AFFICHER/GARDER (CC BY). Test lecture non refait sur téléphone.
