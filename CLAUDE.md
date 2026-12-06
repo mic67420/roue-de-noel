@@ -298,3 +298,6 @@ Fabriquées hors dépôt (`/home/claude/audio/ly.py` lit les partitions LilyPond
 
 ## v3.86 : Douce nuit au démarrage
 La première musique est maintenant `musique_feerique.mp3` (elle commence par Douce nuit) ; ordre de lecture feerique → noel, téléchargement : feerique tout de suite, noel à +9 s, action à +14 s.
+
+## v3.87 : Douce nuit ralentie et refaite (Mic : « trop rapide, pas assez mélodieux »)
+Tempo 84 → 54 (une strophe = 40 s au lieu de 26 s), 3 strophes : piano + célesta, célesta + boîte à musique + cordes, chœur ; harpe douce en croches. Fabriquée par `classiques.py` (`arr.PIANO`). Je ne peux pas écouter : réglage à l oreille de Mic (autres tempos aussi si besoin).
