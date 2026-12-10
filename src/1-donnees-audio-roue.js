@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.89';
+const VERSION='3.90';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -673,6 +673,7 @@ const AE=(()=>{
   }
   function startBgMusic(){
     if(bgStarted)return;bgStarted=true;
+    return;   /* v3.90 : plus aucune musique de fond (Mic repart de zéro sur la partie sonore) ; seuls les bruitages restent */
     /* v3.77 : 3 musiques maison. Roue/menus : noel puis feerique en alternance ; mini-jeux : action en boucle. */
     /* v3.84 : la 1re musique part tout de suite (Android bloque la lecture trop longtemps après le toucher), les 2 autres à +9 s et +14 s */
     ['douce_nuit','feerique','noel','action'].forEach((n,k)=>setTimeout(()=>{

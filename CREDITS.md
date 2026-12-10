@@ -7,3 +7,5 @@
 - v3.85 : musiques de fond refaites en versions complètes (mélodies du domaine public, partitions LilyPond du dépôt chrisisbell/lilypond-christmas, jouées avec les échantillons FluidR3 GM, CC BY 3.0).
 
 - v3.88 : « Silent Night » (arrangement piano/new age), Gerry Baird, licence CC BY 3.0, https://www.jamendo.com/track/1198557 (trouvé via Openverse ; normalisé à −18 LUFS, mp3 80 kbit/s). Fichier `musique_douce_nuit.mp3`.
+
+- v3.90 : toutes les musiques de fond ont été retirées du jeu (dont « Silent Night » de Gerry Baird, CC BY 3.0) ; plus aucun crédit musical n'est nécessaire. Seuls les bruitages (CC0 / échantillons) restent.
