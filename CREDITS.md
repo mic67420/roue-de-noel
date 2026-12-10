@@ -4,10 +4,18 @@
 - Sirènes, éclair, météorites (v3.80, CC0) : Mxsmanic (sirène pompiers), MultiMax2121 (sirène police), BigKahuna360 (zap électrique), cognito perceptu (craquement de foudre), morganpurkis (bombe qui tombe), magnuswaker (choc béton), Richard27 (débris), via Freesound/Openverse.
 - Moteurs et klaxon (v3.81, CC0) : hinzebeat (voiture qui passe), DAVESTALKER (camion diesel), vonis22 (tracteur), keweldog (klaxon), via Freesound/Openverse.
 
-- v3.85 : musiques de fond refaites en versions complètes (mélodies du domaine public, partitions LilyPond du dépôt chrisisbell/lilypond-christmas, jouées avec les échantillons FluidR3 GM, CC BY 3.0).
 
-- v3.88 : « Silent Night » (arrangement piano/new age), Gerry Baird, licence CC BY 3.0, https://www.jamendo.com/track/1198557 (trouvé via Openverse ; normalisé à −18 LUFS, mp3 80 kbit/s). Fichier `musique_douce_nuit.mp3`.
-
-- v3.90 : toutes les musiques de fond ont été retirées du jeu (dont « Silent Night » de Gerry Baird, CC BY 3.0) ; plus aucun crédit musical n'est nécessaire. Seuls les bruitages (CC0 / échantillons) restent.
-
-- v3.91 : 26 nouveaux bruitages fabriqués avec earshot (designs « appris » d'enregistrements du domaine public : oie, corbeau, chien, perroquet, machine à laver, frigo, piano, ressort, bip, coffre, métal, bûche, craquement, cloche de vélo, tondeuse, balle, jouet, claquement, arbre qui tombe, brindilles, souffle, glissade, pas sur herbe/béton/gravier). Aucun crédit nécessaire.
+## Musiques de Noël (v3.92) — Openverse / Jamendo, licence CC BY (auteur à citer)
+- `musique/douce_nuit.mp3` : « Silent Night » de Gerry Baird, licence CC BY 3.0, https://www.jamendo.com/track/1198557
+- `musique/calme2.mp3` : « Away in a Manger » de Gerry Baird, licence CC BY 3.0, https://www.jamendo.com/track/1198562
+- `musique/calme3.mp3` : « O Little Town of Bethlehem » de Gerry Baird, licence CC BY 3.0, https://www.jamendo.com/track/1198566
+- `musique/calme4.mp3` : « The First Noel » de Gerry Baird, licence CC BY 3.0, https://www.jamendo.com/track/1198567
+- `musique/calme5.mp3` : « O Come O Come Emmanuel » de Gerry Baird, licence CC BY 3.0, https://www.jamendo.com/track/1198565
+- `musique/calme6.mp3` : « Christmas Lullaby » de Blik, licence CC BY 3.0, https://www.jamendo.com/track/700573
+- `musique/calme7.mp3` : « minuit chrétien » de Adragante, licence CC BY 3.0, https://www.jamendo.com/track/1078362
+- `musique/jeu1.mp3` : « Christmas Songs - Holly Jolly » de Roman Ram Lobashkov, licence CC BY 3.0, https://www.jamendo.com/track/1079785
+- `musique/jeu2.mp3` : « Christmas Songs - Is It Lovely » de Roman Ram Lobashkov, licence CC BY 3.0, https://www.jamendo.com/track/1079787
+- `musique/jeu3.mp3` : « Best Christmas Yet (Instrumental) » de Stellar Art Wars Free License, licence CC BY 3.0, https://www.jamendo.com/track/693405
+- `musique/jeu4.mp3` : « The 12 Days Of Christmas » de JELLi, licence CC BY 3.0, https://www.jamendo.com/track/478598
+- `musique/jeu5.mp3` : « Little Christmas Town » de Roman Ram Lobashkov, licence CC BY 3.0, https://www.jamendo.com/track/1399219
+- `musique/jeu6.mp3` : « Christmas Mix » de Blik, licence CC BY 3.0, https://www.jamendo.com/track/700572

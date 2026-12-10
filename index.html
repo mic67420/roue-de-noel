@@ -253,7 +253,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.91';
+const VERSION='3.92';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -923,14 +923,22 @@ const AE=(()=>{
     const s=ctx.createBufferSource();s.buffer=SFXB[name];s.playbackRate.value=rate;
     const g=ctx.createGain();g.gain.value=v;s.connect(g);g.connect(fx);s.start(ctx.currentTime+t);
   }
+  /* v3.92 : vraies musiques de Noël (Openverse, voir CREDITS.md), un fichier par morceau dans musique/.
+     Roue et menus : « Douce nuit » d'abord, puis les autres morceaux calmes. Mini-jeux : morceaux rythmés. */
+  const MLIST={roue:['douce_nuit','calme2','calme3','calme4','calme5','calme6','calme7'],jeu:['jeu1','jeu2','jeu3','jeu4','jeu5','jeu6']};
   function startBgMusic(){
     if(bgStarted)return;bgStarted=true;
-    return;   /* v3.90 : plus aucune musique de fond (Mic repart de zéro sur la partie sonore) ; seuls les bruitages restent */
-    /* v3.77 : 3 musiques maison. Roue/menus : noel puis feerique en alternance ; mini-jeux : action en boucle. */
-    /* v3.84 : la 1re musique part tout de suite (Android bloque la lecture trop longtemps après le toucher), les 2 autres à +9 s et +14 s */
-    ['douce_nuit','feerique','noel','action'].forEach((n,k)=>setTimeout(()=>{
-      fetch('musique_'+n+'.mp3').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{MB[n]=b;if(!userMusic&&(!el||!el.src||(mmode==='jeu'&&n==='action')))defTrack(mmode==='jeu')}).catch(()=>{});
-    },k===0?0:4000+k*5000));
+    /* téléchargement l'un après l'autre : Douce nuit tout de suite, puis 2 calmes, puis les rythmés, puis le reste */
+    const ordre=['douce_nuit','calme2','calme3','jeu1','jeu2','calme4','jeu3','calme5','jeu4','calme6','jeu5','calme7','jeu6'];
+    let i=0;
+    (function suite(){
+      if(i>=ordre.length)return;const n=ordre[i++];
+      fetch('musique/'+n+'.mp3').then(r=>r.ok?r.blob():Promise.reject()).then(b=>{
+        MB[n]=b;
+        if(!userMusic){const l=mmode==='jeu'?MLIST.jeu:MLIST.roue;
+          if(!el||!el.src||(l.indexOf(n)>=0&&(!curTrack||l.indexOf(curTrack)<0)))defTrack(mmode==='jeu')}
+      }).catch(()=>{}).then(()=>setTimeout(suite,i<=2?500:3000));
+    })();
   }
   const MB={};let mmode='roue',midx=0,curTrack='';
   function ensureEl(){
@@ -941,7 +949,7 @@ const AE=(()=>{
   }
   function defTrack(force,res){
     if(userMusic||!ctx)return;
-    const list=mmode==='jeu'?['action']:['douce_nuit','feerique','noel'].filter(n=>MB[n]);
+    const list=(mmode==='jeu'?MLIST.jeu:MLIST.roue).filter(n=>MB[n]);
     const nom=list[midx%Math.max(1,list.length)];if(!nom||!MB[nom])return;
     if(nom===curTrack&&el&&!force&&!el.paused)return;
     ensureEl();curTrack=nom;
