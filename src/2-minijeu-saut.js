@@ -119,11 +119,11 @@ function mjsUpdate(s,dt){
   for(const o of s.obs){
     if(o.hit){o.ht0+=dt;continue}
     const dx=v*(1+o.ex)*dt;o.x-=dx;if(o.ex>0)o.rot-=dx/(o.hp/2);
-    if(!o.pass&&o.x+o.w/2<rx-hw){o.pass=true;s.passed++}
+    if(!o.pass&&o.x+o.w/2<rx-hw){o.pass=true;s.passed++;s.ev.push({k:'obs',n:o.k})}
     const HH=s.H,corps=(s.sl?MJS_H_GLISSE:MJS_H_DEBOUT)*HH;
     const touche=o.air?(s.y<MJS_AIR_TOP*HH&&s.y+corps>o.lo+o.hp*.12):s.y<o.ht;   // oiseau : on le touche si on est debout (ou en saut) dans sa zone ; glissé on passe dessous
     if(s.inv<=0&&Math.abs(o.x-rx)<o.hw+hw&&touche){
-      o.hit=true;o.ht0=0;s.lives--;s.hits++;s.inv=1.6;s.coup=.55;s.slow=1.3;s.ev.push({k:'touche'});
+      o.hit=true;o.ht0=0;s.lives--;s.hits++;s.inv=1.6;s.coup=.55;s.slow=1.3;s.ev.push({k:'touche'});s.ev.push({k:'obsHit',n:o.k});
       if(s.lives<=0){s.done='lose';return}
     }
   }

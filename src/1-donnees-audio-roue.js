@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.90';
+const VERSION='3.91';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -1094,3 +1094,6 @@ class Roue{
 
 /* v3.89 : la musique démarre dès l'ouverture (dans l'application, la lecture automatique est autorisée ; dans un navigateur elle part au 1er toucher) */
 try{AE.init()}catch(e){}
+
+/* v3.91 : petit clic sur tous les boutons et sur le choix des avatars */
+document.addEventListener('pointerdown',e=>{try{const t=e.target&&e.target.closest&&e.target.closest('button,.btn,.avb');if(t&&AE.p)AE.p('click',1,.45)}catch(_){}},true);

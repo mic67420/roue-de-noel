@@ -78,16 +78,19 @@ function mjUpdate(s,dt){
   if(s.t>=s.nextArch&&s.t<s.D-3){s.sc.push({k:'ARCHE',wx:0,hf:.5,z:.07});s.nextArch=s.t+5+Math.random()*3}
   for(const o of s.obj){
     o.z+=s.spd*dt;if(o.vx)o.wx+=o.vx*dt;
+    if(!o.sn&&o.frames&&o.z>.34){o.sn=1;s.ev.push({k:'anim',n:o.k})}   // v3.91 : un animal arrive sur la piste
     if(!o.done&&o.z>=MJ_ZS-.035){
       o.done=true;
       if(Math.abs(o.wx-s.x)<o.hw+s.hw){
-        if(o.type==='obst'){if(s.inv<=0){s.lives--;s.hits++;s.inv=1.4;s.ev.push({k:'hit',wx:o.wx});o.hit=true}}
+        if(o.type==='obst'){if(s.inv<=0){s.lives--;s.hits++;s.inv=1.4;s.ev.push({k:'hit',n:o.k,wx:o.wx});o.hit=true}}
         else if(o.type==='cadeau'){s.score++;s.ev.push({k:'cadeau'});o.got=true}
         else{s.stars++;if(s.lives<s.max)s.lives++;s.ev.push({k:'etoile'});o.got=true}
-      }
+      }else if(o.type==='obst'&&Math.abs(o.wx-s.x)<o.hw+s.hw+.35)s.ev.push({k:'frole'});   // v3.91 : sifflement quand on frôle un obstacle
     }
   }
-  for(const o of s.sc)o.z+=s.spd*dt;
+  for(const o of s.sc){o.z+=s.spd*dt;if(o.k==='ARCHE'&&!o.sn&&o.z>=MJ_ZS-.05){o.sn=1;s.ev.push({k:'arche'})}}
+  s.gT=(s.gT||0)-dt;if(s.gT<=0){s.gT=1.25;s.ev.push({k:'glisse'})}   // v3.91 : bruit des patins sur la neige
+  s.cT=(s.cT||2)-dt;if(s.cT<=0){s.cT=3.2;s.ev.push({k:'clochettes'})}
   s.obj=s.obj.filter(o=>o.z<1.3&&!o.got);s.sc=s.sc.filter(o=>o.z<1.6);
   if(s.lives<=0)s.done='lose';else if(s.t>=s.D)s.done='win';
 }
@@ -223,13 +226,35 @@ function mjHud(g,s,W,H,me,tm){
    cfg = { nouveau(easy), maj(s,dt), dessin(g,s,W,H,tm), hud(g,s,W,H,me,tm), pointeur(s,fraction), cle(s,dir), evenement(e,s,fx,cv), intro:[titre,ligne1,ligne2], fin(s) } */
 /* v3.76 : vrais bruitages (Openverse, CC0) des mini-jeux. Chaque ligne : [nom du son, vitesse, volume, retard en s] */
 const MJ_SON={
-  traineau:{hit:[['hit_crate',1,.9],['thud_snow',1,.6]],cadeau:[['glimmer',1.1,.45]],etoile:[['chime',1.2,.6]]},
+  traineau:{hit:[['hit_crate',1,.9],['thud_snow',1,.6]],cadeau:[['glimmer',1.1,.45]],etoile:[['chime',1.2,.6]],
+    'hit.B1_sapin_grand':[['ob_twigs',.9,1],['hit_crate',.8,.6],['thud_snow',1,.7,.1]],'hit.B1_sapin_petit':[['ob_twigs',1.1,1],['thud_snow',1,.6,.05]],
+    'hit.B1_rocher':[['hit_crate',.7,.9],['ice_crack',1,.5,.05],['ob_metaldrop',.7,.4,.1]],'hit.B1_bonhomme':[['snowball_hit',.9,.9],['thud_snow',1,.8,.05],['giggle',1,.25,.2]],
+    'hit.B1_souche':[['ob_knock',.6,1],['hit_crate',1,.7],['thud_snow',.9,.5,.1]],'hit.MAISON':[['ob_slam',.7,1],['ob_break',.8,.9,.05],['thud_snow',.8,.8,.15]],
+    'hit.TRONC':[['ob_treefall',1.2,.6],['hit_crate',.8,.8]],
+    'hit.B7_renne_marche1':[['hit_punch',1,.6],['reindeer',1.1,.8,.05]],'hit.B7_renne_galop':[['hit_punch',1,.6],['reindeer',1.1,.8,.05]],
+    'hit.B7_pingouin_marche1':[['hit_punch',1,.6],['an_goose',1.7,.7,.05]],'hit.B7_pingouin_glisse':[['hit_punch',1,.6],['an_goose',1.9,.7,.05]],
+    'hit.B7_bebe_pingouin':[['thud_snow',1,.6],['ob_toy',1.3,.8,.02]],'hit.B7_pingouin_saute':[['hit_punch',1,.6],['an_goose',1.6,.7,.05]],
+    anim:[['an_goose',1.7,.5]],'anim.B7_renne_marche1':[['reindeer',1,.6]],'anim.B7_renne_galop':[['reindeer',1.2,.7],['step_snow',1.6,.4,.1]],
+    'anim.B7_pingouin_marche1':[['an_goose',1.7,.5]],'anim.B7_pingouin_glisse':[['an_goose',1.9,.5],['ob_glide',1,.4,.1]],'anim.B7_bebe_pingouin':[['ob_toy',1.4,.6]],'anim.B7_pingouin_saute':[['an_goose',1.6,.5],['ob_spring',1.3,.3,.15]],
+    frole:[['whoosh_swipe',1.1,.35]],arche:[['twinkle',1,.4],['chime',1.1,.5,.1]],glisse:[['ob_glide',.9,.22]],clochettes:[['sleigh_bells',1,.3]]},
   cadeaux:{bon:[['bells_hit',1.3,.35]],coeur:[['chime',1,.6]],foudre:[['eclair_zap',1,.9],['eclair_crack',1,1,.08],['thunder',.9,.6,.3]],meteo:[['meteo_choc',1,1],['explosion',1,.9,.05],['meteo_debris',1,.7,.2]],mal:[['hit_punch',1,.7]],sol:[['meteo_choc',.8,.6],['explosion_far',1.1,.6,.04],['meteo_debris',.9,.5,.25]],chute:[['meteo_chute',1,.45]],eclair:[['eclair_zap',1.3,.4]]},
-  catapulte:{tir:[['catapult',1,.7]],touche:[['snowball_hit',1,.8],['glimmer',1,.4]],rate:[['snowball_hit2',1,.5]]},
-  saut:{glisse:[['whoosh_swipe',.8,.6],['step_snow',.7,.5]],saut:[['whoosh_swipe',1,.5]],pose:[['thud_snow',1,.25]],touche:[['hit_punch',1,.8],['hit_crate',.9,.6]]},
-  traversee:{m_voiture:[['moteur_voiture',1,.5]],m_camion:[['moteur_camion',1,.6]],m_tracteur:[['moteur_tracteur',1,.5]],klaxon_v:[['klaxon_voiture',1,.6]],klaxon_c:[['truck_horn',1,.7]],sirene_p:[['sirene_pompiers',1,.7]],sirene_c:[['sirene_police',1,.5]],saut:[['step_snow',1.1,.4]],hit:[['hit_punch',1,.8],['car_horn',1,.5]],bump:[['hit_crate',1,.4]],rafale:[['whoosh_deep',1,.8],['hit_punch',.9,.5]],bio:[['chime',.9,.6]],fin:[['fireworks',1,.7],['hohoho',1,.8]]}
+  catapulte:{tend:[['ob_chest',.7,.45]],tir:[['catapult',1,.7],['whoosh_swipe',1.2,.4,.1]],touche:[['snowball_hit',1,.8],['ob_twigs',1,.8,.03],['glimmer',1,.4],['thud_snow',1,.6,.6],['ob_slam',1.4,.3,.62]],rate:[['snowball_hit2',1,.5]]},
+  saut:{obs:[['whoosh_swipe',1,.3]],obsHit:[['thud_snow',1,.3]],
+    'obs.voiture':[['car_pass',1,.7]],'obs.taxi':[['car_horn',1.1,.7],['car_pass',1,.4,.1]],'obs.scooter':[['moteur_voiture',1.8,.5]],'obs.tracteur':[['ob_bikebell',1,.6]],
+    'obs.traineauchien':[['sleigh_bells',1,.5],['an_dog',1,.6,.05]],'obs.luge2':[['ob_glide',1.1,.5],['kid_yay',1.3,.3,.1]],'obs.tondeuse':[['ob_mower',1.2,.6]],
+    'obs.bouche':[['ob_metaldrop',.8,.6]],'obs.ballon':[['ob_ball',1,.8],['ob_ball',.9,.6,.18]],'obs.buches':[['ob_knock',.7,.9]],'obs.cone':[['ob_toy',1.2,.6]],
+    'obs.lettres':[['ob_metal',1.3,.5]],'obs.tonneau':[['ob_knock',.6,1]],'obs.pot':[['ob_knock',1.4,.8],['ob_break',1.3,.4,.05]],'obs.pelle':[['thud_snow',1,.8]],
+    'obs.machine':[['ob_washing',1,.7]],'obs.cabine':[['ob_slam',1.3,.6],['click',.8,.5,.1]],'obs.flamant':[['an_goose',1.3,.6]],'obs.piano':[['ob_piano',1,.7]],
+    'obs.frigo':[['ob_fridge',1,.7]],'obs.parasol':[['whoosh_swipe',1.4,.5],['paper_tear',1.5,.3]],'obs.canne':[['whoosh_swipe',1.7,.5],['glimmer',1.2,.3,.05]],
+    'obs.bidon':[['ob_metaldrop',.8,.8]],'obs.lit':[['ob_spring',1,.8]],'obs.pingouin':[['an_goose',1.7,.6]],'obs.peinture':[['ob_metal',.8,.7]],'obs.seau':[['ob_metal',1.4,.7]],
+    'obs.robot':[['ob_beep',1,.6],['ob_beep',1.3,.6,.16]],'obs.fauteuil':[['ob_toy',.7,.7]],'obs.coffre':[['ob_chest',1,.7]],'obs.valise':[['ob_slam',1.5,.6]],
+    'obs.tv':[['ob_beep',.6,.6],['click',1,.4,.05]],'obs.bonhommet':[['thud_snow',1,.8],['giggle',1,.3,.1]],'obs.palmes':[['ob_glide',1,.5]],'obs.bouee':[['ob_toy',1.2,.6]],
+    'obs.ufo':[['ufo_warble',1,.7],['ufo_pass',1,.5]],'obs.alien':[['ufo_warble',1.5,.6],['an_parrot',.7,.5,.1]],
+    'obs.corbeau':[['an_crow',1,.9],['whoosh_swipe',.9,.4,.1]],'obs.oie':[['an_goose',1,.8],['whoosh_swipe',.9,.4,.1]],
+glisse:[['whoosh_swipe',.8,.6],['step_snow',.7,.5]],saut:[['whoosh_swipe',1,.5]],pose:[['thud_snow',1,.25]],touche:[['hit_punch',1,.8],['hit_crate',.9,.6]]},
+  traversee:{m_voiture:[['moteur_voiture',1,.5]],m_camion:[['moteur_camion',1,.6]],m_tracteur:[['moteur_tracteur',1,.5]],klaxon_v:[['klaxon_voiture',1,.6]],klaxon_c:[['truck_horn',1,.7]],sirene_p:[['sirene_pompiers',1,.7]],sirene_c:[['sirene_police',1,.5]],saut:[['whoosh_swipe',1.3,.25]],'pose.0':[['step_snow',1.1,.5]],'pose.1':[['pas_herbe',1,.7]],'pose.2':[['pas_beton',1,.7]],'pose.3':[['pas_gravier',1,.7]],hit:[['hit_punch',1,.8],['car_horn',1,.5]],bump:[['hit_crate',1,.4]],rafale:[['whoosh_deep',1,.8],['hit_punch',.9,.5]],bio:[['chime',.9,.6]],fin:[['fireworks',1,.7],['hohoho',1,.8]]}
 };
-function mjSon(cfg,e){const l=cfg.son&&cfg.son[e.k];if(!l||!AE.p)return;for(const [n,r,v,t] of l)AE.p(n,(r||1)*(e.r||1)*(.95+Math.random()*.1),v*(e.v==null?1:e.v),t||0)}
+function mjSon(cfg,e){const l=cfg.son&&(cfg.son[e.k+'.'+e.n]||cfg.son[e.k]);if(!l||!AE.p)return;for(const [n,r,v,t] of l)AE.p(n,(r||1)*(e.r||1)*(.95+Math.random()*.1),v*(e.v==null?1:e.v),t||0)}
 function mjRunner(me,cfg){
   return new Promise(async res=>{
     await mjLoad();

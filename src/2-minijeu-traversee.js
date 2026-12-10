@@ -108,7 +108,7 @@ function mjtUpdate(s,dt){
     s.hop.t+=dt;
     if(s.hop.t>=s.hop.dur){
       const h=s.hop;s.r=h.tr;s.c=h.tc;s.hop=null;
-      if(!h.back){s.ev.push({k:'pose'});if(s.r>s.best){s.best=s.r;const b=s.rows[s.r].bio;if(b!==s.bio){s.bio=b;s.bioT=s.t;s.ev.push({k:'bio',b})}}}
+      if(!h.back){s.ev.push({k:'pose',n:s.rows[s.r].bio});if(s.r>s.best){s.best=s.r;const b=s.rows[s.r].bio;if(b!==s.bio){s.bio=b;s.bioT=s.t;s.ev.push({k:'bio',b})}}}
       if(s.r>=s.N){s.fin={t:0};s.ev.push({k:'fin'});return}
     }
   }

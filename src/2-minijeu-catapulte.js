@@ -68,7 +68,7 @@ function mjkUpdate(s,dt){
   if(!s.ball&&s.balls<=0&&s.gifts.every(g=>g.st!=='fall'))s.done='lose';
   if(!s.done&&s.t>=s.D)s.done='temps';
 }
-function mjkDown(s,fx,fy,W,H){if(s.ball||s.balls<=0)return;s.pull={y0:fy*H,a0:.8,ang:.8,t:0,pw:0}}
+function mjkDown(s,fx,fy,W,H){if(s.ball||s.balls<=0)return;s.ev.push({k:'tend'});s.pull={y0:fy*H,a0:.8,ang:.8,t:0,pw:0}}
 function mjkDrag(s,fx,fy,W,H){const p=s.pull;if(!p)return;p.ang=Math.max(.2,Math.min(1.35,p.a0+(p.y0-fy*H)/H*2.4))}
 function mjkUp(s){const p=s.pull;s.pull=null;if(p&&p.t>.08){const v=mjkVit(p.ang,p.pw,s);mjkLance(s,v[0],v[1])}}
 /* ---- dessin ---- */
