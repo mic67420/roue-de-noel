@@ -268,3 +268,6 @@ Demande de Mic. `mjsVit` adultes = `1,44 × (520 + 1780·p^2,2)` : ≈ 750 px/s 
 
 ## v3.92 : vraies musiques de Noël (Openverse), « Douce nuit » en premier (demande de Mic)
 13 morceaux CC BY (Jamendo via Openverse, crédits dans `CREDITS.md`) dans `musique/` (mp3 56 kbit/s, volume égalisé −18 LUFS, ≈ 20 Mo, suivis par Git ; sources brutes hors dépôt dans `/home/claude/audio/ov/`). `MLIST` (fichier 1) : **roue/menus** = `douce_nuit` (Silent Night, Gerry Baird) puis `calme2..7` (piano, berceuse, minuit chrétien) ; **mini-jeux** = `jeu1..6` (morceaux rythmés, choisis au tempo/énergie mesurés par librosa — je ne peux pas écouter, Mic juge). `startBgMusic()` télécharge un fichier à la fois (Douce nuit tout de suite). `defTrack`/`mode`/`relance` réactivés (v3.89). Pour ne jouer QUE Douce nuit en boucle pendant la roue : `MLIST.roue=['douce_nuit']`. Les sections musique v3.63/3.77/3.84–3.90 sont périmées.
+
+## v3.93 : Douce nuit seule, en boucle, pendant les réglages et la roue (demande de Mic)
+`MLIST.roue=['douce_nuit']` ; seuls `douce_nuit` et `jeu1..6` sont téléchargés. Les fichiers `musique/calme2..7.mp3` restent dans le dépôt, inutilisés. Mic écoute la playlist des 13 morceaux (page publiée) et dira lesquels il garde/supprime : retirer ceux refusés de `MLIST.jeu`/`ordre` et de `musique/`.

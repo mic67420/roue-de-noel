@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.92';
+const VERSION='3.93';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -672,12 +672,12 @@ const AE=(()=>{
     const g=ctx.createGain();g.gain.value=v;s.connect(g);g.connect(fx);s.start(ctx.currentTime+t);
   }
   /* v3.92 : vraies musiques de Noël (Openverse, voir CREDITS.md), un fichier par morceau dans musique/.
-     Roue et menus : « Douce nuit » d'abord, puis les autres morceaux calmes. Mini-jeux : morceaux rythmés. */
-  const MLIST={roue:['douce_nuit','calme2','calme3','calme4','calme5','calme6','calme7'],jeu:['jeu1','jeu2','jeu3','jeu4','jeu5','jeu6']};
+     Roue et menus : « Douce nuit » toujours, en boucle (v3.93, demande de Mic). Mini-jeux : morceaux rythmés. */
+  const MLIST={roue:['douce_nuit'],jeu:['jeu1','jeu2','jeu3','jeu4','jeu5','jeu6']};
   function startBgMusic(){
     if(bgStarted)return;bgStarted=true;
     /* téléchargement l'un après l'autre : Douce nuit tout de suite, puis 2 calmes, puis les rythmés, puis le reste */
-    const ordre=['douce_nuit','calme2','calme3','jeu1','jeu2','calme4','jeu3','calme5','jeu4','calme6','jeu5','calme7','jeu6'];
+    const ordre=['douce_nuit','jeu1','jeu2','jeu3','jeu4','jeu5','jeu6'];
     let i=0;
     (function suite(){
       if(i>=ordre.length)return;const n=ordre[i++];
