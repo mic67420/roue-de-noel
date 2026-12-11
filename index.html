@@ -284,7 +284,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.97';
+const VERSION='3.98';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -3652,21 +3652,21 @@ function mjDraw(g,s,W,H,tm){
    Colonnes : 0..6 (le Père Noël est entre 0 et 6) ; les rangées vont de 0 (départ) à N (arche d'arrivée). */
 const TV_DIM={"B11_santa_dos":[123,205],"B11_santa_saut":[136,193],"B11_santa_atterrit":[197,174],"B11_santa_gauche":[139,187],"B11_santa_droite":[157,182],"B11_santa_ecrase":[238,156],"B11_santa_etourdi1":[168,203],"B11_santa_etourdi2":[153,211],"B11_santa_content":[206,213],"B11_cadeau":[196,201],"B11_etoile":[163,156],"B11_coeur_plein":[181,161],"B11_coeur_vide":[181,160],"B12_renne_trot":[221,220],"B12_renne_galop":[240,206],"B12_pingouin_marche":[130,178],"B12_pingouin_ventre":[213,123],"B12_renard":[230,123],"B12_lievre":[182,159],"B12_ours":[255,167],"B12_boule_neige":[205,197],"B12_traineau_vide":[209,151],"B12_sapin":[155,184],"B12_sapin_neige":[188,251],"B12_rocher":[207,158],"B13_mouton":[202,174],"B13_mouton_court":[220,166],"B13_vache":[237,178],"B13_oie":[143,182],"B13_lapin":[192,169],"B13_cheval":[260,196],"B13_tracteur":[209,169],"B13_charrette_ane":[270,172],"B13_botte":[197,175],"B13_epouvantail":[176,213],"B13_cloture":[189,183],"B13_arbre_givre":[201,222],"B14_voiture":[234,151],"B14_taxi":[271,137],"B14_camionnette":[259,171],"B14_bus":[259,178],"B14_chat":[229,133],"B14_chien":[230,157],"B14_pigeon":[178,186],"B14_cycliste":[195,219],"B14_passant":[145,229],"B14_lampadaire":[96,247],"B14_boite_lettres":[100,210],"B14_banc":[234,183],"B15_enfant_luge":[169,189],"B15_enfant_court":[139,190],"B15_chien":[221,153],"B15_poule":[143,180],"B15_cheval_traineau":[288,169],"B15_charrette":[248,158],"B15_bonhomme":[147,205],"B15_tonneau":[137,177],"B15_sapin_noel":[184,248],"B15_lanterne":[108,207],"B15_arche":[223,236],"B15_maisonnette":[180,239],"B16_immeuble_grand":[269,246],"B16_immeuble_magasin":[180,206],"B16_maison":[200,213],"B16_eglise":[176,227],"B16_grange":[227,194],"B16_moulin":[156,215],"B16_igloo":[246,168],"B16_sapins3":[237,227],"B16_rochers_glace":[245,182],"B16_panneau":[147,220],"B16_bosquet":[269,226],"B16_lampadaire_village":[77,228]};
 const TV_DIM2={"B17_maison_rouge":[244,245],"B17_maison_bleue":[261,237],"B17_maison_colombages":[239,239],"B17_maison_verte":[247,248],"B17_boulangerie":[261,237],"B17_marche":[244,243],"B17_sapin_geant":[188,268],"B17_lampadaire":[96,264],"B17_fontaine":[246,236],"B17_traineau":[258,209],"B17_renne_lumineux":[160,245],"B17_porte_cadeaux":[248,231],"B18_maison_finale":[261,259],"B18_maison_finale2":[253,241],"B18_cheminee":[184,254],"B18_toit":[251,190],"B18_cheminee_lutin":[241,255],"B18_fenetre_enfant":[225,251],"B18_bas_noel":[212,224],"B18_couronne":[241,242],"B18_tapis_neige":[267,153],"B18_boite_lettres":[161,246],"B18_sapin_pot":[166,262],"B18_cadeau_geant":[254,223],"B19_p_accroupi":[258,209],"B19_p_saut":[258,251],"B19_p_atterrit":[258,226],"B19_p_sac":[259,246],"B19_p_penche":[258,227],"B19_p_grimpe":[258,249],"B19_p_tete":[258,193],"B19_p_bonnet":[258,190],"B19_p_mains":[258,179],"B19_p_salut":[257,208],"B19_p_pouce":[258,244],"B19_p_sac_etoile":[258,175]};Object.assign(TV_DIM,TV_DIM2);
-Object.assign(TV_DIM,{"B36_berline_bleue":[275,140],"B36_break_vert":[269,148],"B36_camion_bache":[311,191],"B36_camionnette":[256,175],"B36_citerne":[283,177],"B36_demenagement":[262,189],"B36_deneigeuse":[284,177],"B36_pompiers":[291,174],"B36_police":[275,140],"B36_sport_jaune":[265,133],"B36_tracteur_rouge":[231,182],"B36_tracteur_vert":[241,188],"B36_voiture_rouge":[224,145]});
+Object.assign(TV_DIM,{"B36_berline_bleue":[275,140],"B36_break_vert":[269,148],"B36_camion_bache":[311,191],"B36_camionnette":[256,175],"B36_citerne":[283,177],"B36_demenagement":[262,189],"B36_deneigeuse":[284,177],"B36_pompiers":[291,174],"B36_police":[275,140],"B36_sport_jaune":[265,133],"B36_tracteur_rouge":[231,182],"B36_tracteur_vert":[241,188],"B36_voiture_rouge":[224,145],"B36_bus":[420,175],"B36_benne":[300,185],"B36_taxi":[275,140]});
 const TV_C=7,TV_CH=.13,TV_RH=.115,TV_HOP=.17,TV_P=24,TV_X0=-9;
 // [image, hauteur en rangées, vitesse min, vitesse max] (colonnes par seconde)
 const TV_BIO=[
  {nom:'❄️ Paysage enneigé',safe:['#f1f6ff','#e3edfc'],lane:'#b3c4e0',ligne:'rgba(255,255,255,.6)',
-  an:[['B36_deneigeuse',1.2,1.6,2.2],['B36_camion_bache',1.25,1.8,2.4],['B36_tracteur_rouge',1.1,1.2,1.7],['B36_break_vert',0.9,2.8,3.4],['B36_camionnette',1.0,2.4,3],['B36_berline_bleue',0.85,3.4,4.2]],
+  an:[['B36_deneigeuse',1.2,1.6,2.2],['B36_camion_bache',1.25,1.8,2.4],['B36_tracteur_rouge',1.1,1.2,1.7],['B36_break_vert',0.9,2.8,3.4],['B36_camionnette',1.0,2.4,3],['B36_berline_bleue',0.85,3.4,4.2],['B36_benne',1.2,1.8,2.4],['B36_bus',1.15,2,2.6]],
   blocs:[['B12_sapin',1.3],['B12_sapin_neige',1.7],['B12_rocher',.8]],marges:[['B16_sapins3',2.2],['B16_igloo',1.5],['B16_rochers_glace',1.7]]},
  {nom:'🌾 La plaine',safe:['#d4e6bd','#c8dfaa'],lane:'#b59a74',ligne:'rgba(90,65,40,.35)',
-  an:[['B36_tracteur_vert',1.1,1.3,1.8],['B36_tracteur_rouge',1.1,1.2,1.7],['B36_camionnette',1.0,2.4,3],['B36_break_vert',0.9,2.8,3.4],['B36_voiture_rouge',0.8,3.2,4],['B36_demenagement',1.25,1.9,2.5]],
+  an:[['B36_tracteur_vert',1.1,1.3,1.8],['B36_tracteur_rouge',1.1,1.2,1.7],['B36_camionnette',1.0,2.4,3],['B36_break_vert',0.9,2.8,3.4],['B36_voiture_rouge',0.8,3.2,4],['B36_demenagement',1.25,1.9,2.5],['B36_benne',1.2,1.8,2.4]],
   blocs:[['B13_botte',.85],['B13_cloture',.8],['B13_arbre_givre',1.7],['B13_epouvantail',1.5]],marges:[['B16_grange',2],['B16_moulin',2.8],['B16_bosquet',1.7]]},
  {nom:'🏙️ La ville',safe:['#cfcbc8','#c3bfbc'],lane:'#3b404c',ligne:'rgba(255,255,255,.75)',
-  an:[['B36_voiture_rouge',0.8,3.2,4],['B36_berline_bleue',0.85,3.4,4.2],['B36_sport_jaune',0.72,4,4.8],['B36_pompiers',1.2,2.8,3.5],['B36_police',.85,3.6,4.4],['B36_police',.85,3.6,4.4],['B36_camion_bache',1.25,1.8,2.4],['B36_citerne',1.15,1.7,2.2],['B36_camionnette',1.0,2.4,3]],
+  an:[['B36_voiture_rouge',0.8,3.2,4],['B36_berline_bleue',0.85,3.4,4.2],['B36_sport_jaune',0.72,4,4.8],['B36_pompiers',1.2,2.8,3.5],['B36_police',.85,3.6,4.4],['B36_police',.85,3.6,4.4],['B36_camion_bache',1.25,1.8,2.4],['B36_citerne',1.15,1.7,2.2],['B36_camionnette',1.0,2.4,3],['B36_bus',1.15,2.6,3.2],['B36_bus',1.15,2.6,3.2],['B36_taxi',.85,3.6,4.4],['B36_taxi',.85,3.6,4.4],['B36_benne',1.2,1.8,2.4]],
   blocs:[['B14_lampadaire',2],['B14_boite_lettres',1.05],['B14_banc',.8]],marges:[['B16_immeuble_grand',3.2],['B16_immeuble_magasin',2.2],['B16_lampadaire_village',2.2]]},
  {nom:'🎄 Le village de Noël',safe:['#eef3fb','#e0e9f6'],lane:'#8d6c4e',ligne:'rgba(255,255,255,.35)',
-  an:[['B36_deneigeuse',1.2,1.6,2.2],['B36_tracteur_vert',1.1,1.3,1.8],['B36_sport_jaune',0.72,4,4.8],['B36_voiture_rouge',0.8,3.2,4],['B36_camionnette',1.0,2.4,3],['B36_demenagement',1.25,1.9,2.5],['B36_pompiers',1.2,2.8,3.5],['B36_police',.85,3.6,4.4]],
+  an:[['B36_deneigeuse',1.2,1.6,2.2],['B36_tracteur_vert',1.1,1.3,1.8],['B36_sport_jaune',0.72,4,4.8],['B36_voiture_rouge',0.8,3.2,4],['B36_camionnette',1.0,2.4,3],['B36_demenagement',1.25,1.9,2.5],['B36_pompiers',1.2,2.8,3.5],['B36_police',.85,3.6,4.4],['B36_bus',1.15,2.4,3],['B36_taxi',.85,3.6,4.4],['B36_benne',1.2,1.8,2.4]],
   blocs:[['B15_bonhomme',1.3],['B15_tonneau',.85],['B15_sapin_noel',1.7],['B17_lampadaire',2],['B17_porte_cadeaux',1.3]],marges:[['B17_maison_rouge',2.2],['B17_maison_bleue',2.2],['B17_maison_colombages',2.2],['B17_maison_verte',2.5],['B17_boulangerie',1.9],['B17_marche',1.8],['B17_sapin_geant',3],['B17_fontaine',1.6],['B16_eglise',2.8]]}
 ];
 const tvAsp=k=>{const d=TV_DIM[k];return d?d[0]/d[1]:1};
@@ -3679,7 +3679,7 @@ function mjtLane(bio,easy){
   const vit=kinds.map(k=>(k[2]+Math.random()*(k[3]-k[2]))*fac);
   const sp=vit.reduce((a,b)=>a+b,0)/vit.length;
   const gap=(easy?6.5:3.6)+Math.random()*(easy?3:2.4),cnt=Math.max(2,Math.round(TV_P/gap));
-  for(let i=0;i<cnt;i++){const ki=i%kinds.length,k=kinds[ki];objs.push({x0:i*TV_P/cnt+(Math.random()-.5)*gap*.3,key:k[0],h:k[1]*(easy?1.15:1),hw:tvHW(k[0],k[1]*(easy?1.15:1),easy),v:vit[ki]})}
+  for(let i=0;i<cnt;i++){const ki=i%kinds.length,k=kinds[ki];objs.push({x0:i*TV_P/cnt+(Math.random()-.5)*gap*.3,key:k[0],vi:mjtVi(k[0]),h:k[1]*(easy?1.15:1),hw:tvHW(k[0],k[1]*(easy?1.15:1),easy),v:vit[ki]})}
   return{t:'lane',bio,dir,objs};
 }
 function mjtSafe(bio,first,easy){
@@ -3745,11 +3745,11 @@ function mjtUpdate(s,dt){
         const dx=mjtX(R,o,s.t)-s.c,d=Math.hypot(dx,(i-s.r)*1.3);if(d>8)continue;
         o.st=(o.st==null?Math.random()*2.5:o.st)-.3;o.hk=(o.hk||0)-.3;
         const vol=Math.max(.12,1-d/8),k=o.key,flic=k==='B36_police',pomp=k==='B36_pompiers';
-        if(i===s.r&&Math.abs(dx)<2.4&&o.hk<=0&&!flic&&!pomp&&Math.random()<.5){s.ev.push({k:/camion|citerne|demenag|deneig/.test(k)?'klaxon_c':'klaxon_v',v:Math.max(.5,vol)});o.hk=3;nb++;continue}
+        if(i===s.r&&Math.abs(dx)<2.4&&o.hk<=0&&!flic&&!pomp&&Math.random()<.5){s.ev.push({k:/camion|citerne|demenag|deneig|bus|benne/.test(k)?'klaxon_c':'klaxon_v',v:Math.max(.5,vol)});o.hk=3;nb++;continue}
         if(o.st>0)continue;o.st=2.4+Math.random()*1.4;nb++;
         if(flic||pomp)s.ev.push({k:flic?'sirene_c':'sirene_p',v:vol});
-        else s.ev.push({k:/tracteur/.test(k)?'m_tracteur':/camion|citerne|demenag|deneig/.test(k)?'m_camion':'m_voiture',v:vol,r:/sport/.test(k)?1.25:/deneig/.test(k)?.85:/camionnette/.test(k)?.85:1});
-        if(Math.random()<.07&&d<5&&!flic&&!pomp)s.ev.push({k:/camion|citerne|demenag|deneig/.test(k)?'klaxon_c':'klaxon_v',v:vol*.8})}}}
+        else s.ev.push({k:/tracteur/.test(k)?'m_tracteur':/camion|citerne|demenag|deneig|bus|benne/.test(k)?'m_camion':'m_voiture',v:vol,r:/sport/.test(k)?1.25:/deneig/.test(k)?.85:/camionnette/.test(k)?.85:1});
+        if(Math.random()<.07&&d<5&&!flic&&!pomp)s.ev.push({k:/camion|citerne|demenag|deneig|bus|benne/.test(k)?'klaxon_c':'klaxon_v',v:vol*.8})}}}
   if(s.hop){
     s.hop.t+=dt;
     if(s.hop.t>=s.hop.dur){
@@ -4062,8 +4062,10 @@ function mjt3Deco(g,C,key,X,z,h,t,side){
 }
 function mjtDraw(g,s,W,H,tm){
   s.asp=W/H;
-  if(!s.warm){s.warm=[];const seen={};for(const R of s.rows)if(R.t==='lane')for(const o of R.objs){const k=o.key+'|'+R.dir+'|'+o.h;if(!seen[k]){seen[k]=1;s.warm.push([o.key,R.dir,o.h])}}}
-  if(s.warm.length){const C0=mjt3Cam(s,W,H);for(let i=0;i<3&&s.warm.length;i++){const q=s.warm.pop();mjtVehCache(C0,q[0],q[1],q[2],tvAsp(q[0]))}}
+  /* préchauffage du cache des véhicules (v3.98) : seulement les 10 rangées devant le Père Noël, 2 véhicules par image au départ puis 1 */
+  {const C0=mjt3Cam(s,W,H);let nb=(s.wn=(s.wn||0)+1)<25?2:1;
+   for(let r=Math.max(0,s.r);r<=Math.min(s.N,s.r+10)&&nb>0;r++){const R=s.rows[r];if(!R||R.t!=='lane')continue;
+     for(const o of R.objs){if(nb<=0)break;if(!MJT_VC[mjtCK(C0,o.key,R.dir,o.h,o.vi)]&&MJT_VEH[o.key]){mjtVehCache(C0,o.key,R.dir,o.h,tvAsp(o.key),o.vi);nb--}}}}
   if(s.fin&&s.fin.t>.25){mjtFinale(g,s,W,H,tm);return}
   const C=mjt3Cam(s,W,H),ch=C.ch,zb=C.zb,cam=s.cam,U=.885*ch;
   const bioCur=Math.max(0,Math.min(3,Math.round(s.cam<0?0:(s.rows[Math.min(s.N,Math.max(0,Math.round(s.cam+3)))]||{bio:0}).bio)));
@@ -4138,7 +4140,7 @@ function mjtDraw(g,s,W,H,tm){
         if(x<-wpx||x>W+wpx)continue;
         const yb=C.Y(0,zc);
         g.fillStyle='rgba(20,30,70,.3)';g.beginPath();g.ellipse(x,yb,wpx*.46,ch*.16*f,0,0,6.283);g.fill();
-        if(!mjtVeh(g,C,o.key,X,zc,R.dir,o.h,tvAsp(o.key),tm))mjtSpr(g,o.key,x,yb+ch*.03*f,hgt,R.dir<0);
+        if(!mjtVeh(g,C,o.key,X,zc,R.dir,o.h,tvAsp(o.key),tm,o.vi))mjtSpr(g,o.key,x,yb+ch*.03*f,hgt,R.dir<0);
       }
     }
     if(r===rSan)drawSanta();
@@ -4204,20 +4206,51 @@ const MJT_VEH={
  'B36_deneigeuse':{wh:[[.12,.13],[.3,.13],[.7,.13]],parts:[{c:'#f08a1a',p:[[0,.3,.03],[0,.8,.04],[.56,.74,.05],[.56,.3,.03]],snow:1},MJT_CAB('#f08a1a',.56,.86,.92),
    {c:'#ffb300',p:[[.86,.18,.04],[.86,.7,.05],[1,.66,.06],[1,.12,.04]]}]}
 };
+
+/* v3.98 : bus, camion-benne, taxi de New York + couleurs variables.
+   Chaque modèle de base a une liste de couleurs (MJT_VAR) ; une couleur est tirée au hasard pour chaque véhicule (o.vi).
+   Les véhicules spécialisés (pompiers, police, déneigeuse, taxi) gardent leur couleur. */
+MJT_VEH['B36_bus']={wh:[[.14,.12],[.78,.12]],parts:[{c:'#d8352f',band:[.4,.47,'#f4f4f0'],p:[[0,.18,.03],[0,.94,.05],[1,.94,.05],[1,.18,.03]],
+  g:[[[.05,.58,.02],[.05,.84,.03],[.17,.84,.03],[.17,.58,.02]],[[.2,.58,.02],[.2,.84,.03],[.32,.84,.03],[.32,.58,.02]],[[.35,.58,.02],[.35,.84,.03],[.47,.84,.03],[.47,.58,.02]],
+   [[.5,.58,.02],[.5,.84,.03],[.62,.84,.03],[.62,.58,.02]],[[.65,.58,.02],[.65,.84,.03],[.77,.84,.03],[.77,.58,.02]],[[.84,.52,.02],[.84,.86,.03],[.97,.86,.04],[.97,.52,.02]]],seam:[.8,.18,.94]}]};
+MJT_VEH['B36_benne']={wh:[[.1,.13],[.24,.13],[.38,.13],[.8,.13]],parts:[{c:'#2a2d36',p:[[0,.14,.02],[0,.28,.02],[1,.28,.02],[1,.14,.02]]},
+  {c:'#f3c21a',band:[.8,.9,'#2a2d36'],p:[[0,.28,.03],[0,.97,.05],[.68,.85,.05],[.68,.28,.03]],seam:[.34,.28,.9]},MJT_CAB('#f3c21a',.7,1,.74)]};
+MJT_VEH['B36_taxi']={wh:[[.2,.19],[.8,.19]],parts:[{c:'#f7c41b',band:[.33,.37,'#23252b'],p:[[0,.2,.03],[0,.5,.08],[.1,.55,.1],[.3,.95,.17],[.6,.95,.17],[.78,.55,.12],[1,.46,.1],[1,.2,.03]],
+  g:[[[.32,.58,.03],[.37,.88,.05],[.47,.88,.03],[.47,.58,.02]],[[.51,.58,.02],[.51,.88,.03],[.6,.88,.05],[.72,.58,.03]]],seam:[.49,.2,.58]},
+  {c:'#fff3b0',p:[[.42,.95,.01],[.42,1.04,.02],[.58,1.04,.02],[.58,.95,.01]]}]};
+const MJT_VAR={};
+const mjtVi=k=>{const P=MJT_VAR[k];return P?Math.floor(Math.random()*P.length):0};   // couleur tirée au hasard pour un véhicule
+(function(){
+  const VOIT=['#d8352f','#2c5cc2','#f3c21a','#2f8a45','#f4f4f0','#23252b','#e0762a','#7a3fb0','#8a95a3'].map(c=>[c]);
+  const set=(key,groups,pal,extra)=>{MJT_VAR[key]=pal;const V=MJT_VEH[key];
+    groups.forEach((idx,gi)=>idx.forEach(i=>{V.parts[i].v=gi+1}));
+    for(const k in(extra||{}))(extra[k]||[]).forEach(i=>{V.parts[i].bv=+k});
+  };
+  ['B36_voiture_rouge','B36_berline_bleue','B36_sport_jaune','B36_break_vert'].forEach(k=>set(k,[[0]],VOIT));
+  set('B36_camionnette',[[0]],[['#f4f4f0','#f07d1a'],['#f4f4f0','#2c5cc2'],['#2c5cc2','#f4f4f0'],['#d8352f','#f4f4f0'],['#f3c21a','#23252b'],['#2f8a45','#f4f4f0'],['#8a95a3','#d8352f']],{2:[0]});
+  set('B36_camion_bache',[[2],[1]],[['#c8252b','#d9d4c4'],['#2c5cc2','#e8e8e8'],['#2f8a45','#d9d4c4'],['#e0762a','#c9d6e8'],['#23252b','#d9d4c4'],['#f3c21a','#e8e8e8']],{1:[1]});
+  set('B36_citerne',[[1],[2]],[['#3a7bd8','#2d63c4'],['#d8352f','#a82020'],['#f4f4f0','#2c5cc2'],['#2f8a45','#236a35'],['#f3c21a','#d19a10'],['#8a95a3','#d8352f']]);
+  set('B36_demenagement',[[1],[2]],[['#3aa05a','#2f8f4a'],['#2c5cc2','#244aa0'],['#d8352f','#a82020'],['#f4f4f0','#c8252b'],['#e0762a','#c05a10'],['#7a3fb0','#5d2f8a']]);
+  const TR=[['#c8252b','#e8e8e8'],['#2f8a35','#f1c40f'],['#2c5cc2','#e8e8e8'],['#e0762a','#23252b'],['#f3c21a','#23252b'],['#f4f4f0','#c8252b']];
+  ['B36_tracteur_rouge','B36_tracteur_vert'].forEach(k=>{set(k,[[0,1]],TR);MJT_VEH[k].rimv=true});
+  set('B36_bus',[[0]],[['#d8352f','#f4f4f0'],['#2c5cc2','#f4f4f0'],['#f3c21a','#23252b'],['#2f8a45','#f4f4f0'],['#f4f4f0','#2c5cc2'],['#e0762a','#f4f4f0']],{2:[0]});
+  set('B36_benne',[[2,1]],[['#f3c21a'],['#e0762a'],['#2f8a45'],['#2c5cc2'],['#d8352f'],['#8a95a3']]);
+})();
 function mjtPathV(g,C,pts,X,z,L,Hh,dir,f){
   const n=pts.length,P=pts.map(q=>[C.X(X+(q[0]-.5)*L*dir,z),C.Y(q[1]*Hh,z)]);
   g.beginPath();g.moveTo((P[n-1][0]+P[0][0])/2,(P[n-1][1]+P[0][1])/2);
   for(let i=0;i<n;i++){const nx=P[(i+1)%n];g.arcTo(P[i][0],P[i][1],(P[i][0]+nx[0])/2,(P[i][1]+nx[1])/2,Math.max(.5,pts[i][2]*Hh*C.ch*f))}
   g.closePath();
 }
-function mjtVehDraw(g,C,key,X,zc,dir,h,asp,t,cache){
+function mjtVehDraw(g,C,key,X,zc,dir,h,asp,t,cache,vi){
   const sp=MJT_VEH[key];if(!sp)return false;
+  const VP=MJT_VAR[key],vc=VP?VP[(vi||0)%VP.length]:null,col=pt=>(pt.v&&vc)?vc[pt.v-1]:pt.c,bcol=(pt,b)=>(pt.bv&&vc)?vc[pt.bv-1]:b;
   const Hh=h*.885,L=Hh*asp,d=Math.min(.5,L*.2),z0=zc-d/2,z1=zc+d/2,ch=C.ch,f0=C.zb/z0;
   const NS=8;
   // tranches du fond vers la face proche
   for(let i=NS;i>=1;i--){
     const zz=z0+(z1-z0)*i/NS,ff=C.zb/zz,k=.5+.3*(1-i/NS);
-    for(const pt of sp.parts){mjtPathV(g,C,pt.p,X,zz,L,Hh,dir,ff);g.fillStyle=mjtRGB(pt.c,k+(i===1?.06:0));g.fill()}
+    for(const pt of sp.parts){mjtPathV(g,C,pt.p,X,zz,L,Hh,dir,ff);g.fillStyle=mjtRGB(col(pt),k+(i===1?.06:0));g.fill()}
   }
   // face proche
   const px=l=>C.X(X+(l-.5)*L*dir,z0),py=v=>C.Y(v*Hh,z0),sx=L*ch*f0,sy=Hh*ch*f0;
@@ -4225,13 +4258,13 @@ function mjtVehDraw(g,C,key,X,zc,dir,h,asp,t,cache){
     mjtPathV(g,C,pt.p,X,z0,L,Hh,dir,f0);
     let ymin=1e9,ymax=-1e9;for(const q of pt.p){const y=py(q[1]);ymin=Math.min(ymin,y);ymax=Math.max(ymax,y)}
     const gr=g.createLinearGradient(0,ymin,0,ymax);
-    if(pt.tank){gr.addColorStop(0,mjtRGB(pt.c,1.45));gr.addColorStop(.3,mjtRGB(pt.c,1.1));gr.addColorStop(1,mjtRGB(pt.c,.55))}
-    else{gr.addColorStop(0,mjtRGB(pt.c,1.22));gr.addColorStop(.45,mjtRGB(pt.c,1));gr.addColorStop(1,mjtRGB(pt.c,.7))}
+    if(pt.tank){gr.addColorStop(0,mjtRGB(col(pt),1.45));gr.addColorStop(.3,mjtRGB(col(pt),1.1));gr.addColorStop(1,mjtRGB(col(pt),.55))}
+    else{gr.addColorStop(0,mjtRGB(col(pt),1.22));gr.addColorStop(.45,mjtRGB(col(pt),1));gr.addColorStop(1,mjtRGB(col(pt),.7))}
     g.fillStyle=gr;g.fill();
     g.save();g.clip();
     const xa=px(0),xb=px(1),xl=Math.min(xa,xb),xr=Math.max(xa,xb);
-    if(pt.band){g.fillStyle=pt.band[2];g.fillRect(xl,py(pt.band[1]),xr-xl,py(pt.band[0])-py(pt.band[1]))}
-    if(pt.band2){g.fillStyle=pt.band2[2];const a=px(pt.band2[0]),b=px(pt.band2[1]);g.fillRect(Math.min(a,b),ymin,Math.abs(b-a),ymax-ymin)}
+    if(pt.band){g.fillStyle=bcol(pt,pt.band[2]);g.fillRect(xl,py(pt.band[1]),xr-xl,py(pt.band[0])-py(pt.band[1]))}
+    if(pt.band2){g.fillStyle=bcol(pt,pt.band2[2]);const a=px(pt.band2[0]),b=px(pt.band2[1]);g.fillRect(Math.min(a,b),ymin,Math.abs(b-a),ymax-ymin)}
     if(pt.snow){g.fillStyle='#f4f8ff';g.fillRect(xl,ymin,xr-xl,(ymax-ymin)*.25)}
     if(pt.tank){g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=Math.max(1,sy*.02);for(const lx of[.15,.35,.55]){g.beginPath();g.moveTo(px(pt.p[0][0]+lx*.68),ymin);g.lineTo(px(pt.p[0][0]+lx*.68),ymax);g.stroke()}
       g.fillStyle='rgba(255,255,255,.35)';g.fillRect(xl,ymin+(ymax-ymin)*.12,xr-xl,(ymax-ymin)*.1)}
@@ -4239,7 +4272,7 @@ function mjtVehDraw(g,C,key,X,zc,dir,h,asp,t,cache){
     // reflet le long de l'épaule
     g.fillStyle='rgba(255,255,255,.16)';g.fillRect(xl,ymin+(ymax-ymin)*.3,xr-xl,(ymax-ymin)*.05);
     g.restore();
-    g.strokeStyle=mjtRGB(pt.c,.35);g.lineWidth=Math.max(1,sy*.015);mjtPathV(g,C,pt.p,X,z0,L,Hh,dir,f0);g.stroke();
+    g.strokeStyle=mjtRGB(col(pt),.35);g.lineWidth=Math.max(1,sy*.015);mjtPathV(g,C,pt.p,X,z0,L,Hh,dir,f0);g.stroke();
     for(const gl of pt.g||[]){
       mjtPathV(g,C,gl,X,z0,L,Hh,dir,f0);
       let a=1e9,b=-1e9;for(const q of gl){const y=py(q[1]);a=Math.min(a,y);b=Math.max(b,y)}
@@ -4261,7 +4294,7 @@ function mjtVehDraw(g,C,key,X,zc,dir,h,asp,t,cache){
     const r=w[1]*Hh,x=C.X(X+(w[0]-.5)*L*dir,z),y=C.Y(r,z),R=r*ch*f0;
     g.fillStyle='#0d0f14';g.beginPath();g.arc(x,y,R*1.1,0,6.283);g.fill();
     g.fillStyle='#1b1d23';g.beginPath();g.arc(x,y,R,0,6.283);g.fill();
-    g.fillStyle=sp.rim||'#c8cdd6';g.beginPath();g.arc(x,y,R*.62,0,6.283);g.fill();
+    g.fillStyle=(sp.rimv&&vc)?vc[1]:(sp.rim||'#c8cdd6');g.beginPath();g.arc(x,y,R*.62,0,6.283);g.fill();
     g.strokeStyle='rgba(60,66,78,.8)';g.lineWidth=Math.max(1,R*.08);
     const a0=t*0*0+w[0]*7;for(let q=0;q<5;q++){const a=a0+q*1.2566;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*R*.6,y+Math.sin(a)*R*.6);g.stroke()}
     g.fillStyle='#4b505c';g.beginPath();g.arc(x,y,R*.16,0,6.283);g.fill();
@@ -4276,19 +4309,20 @@ function mjtVehDraw(g,C,key,X,zc,dir,h,asp,t,cache){
 
 /* Cache : chaque véhicule (modèle + sens) est dessiné UNE fois dans une image à l'échelle de référence, puis seulement réduit/placé à chaque image (gros gain de fluidité). */
 const MJT_VC={};
-function mjtVehCache(C,key,dir,h,asp){
-  const ck=key+'|'+dir+'|'+Math.round(C.ch)+'|'+h,Hh=h*.885,L=Hh*asp,ch=C.ch,zb=C.zb;let e=MJT_VC[ck];
+const mjtCK=(C,key,dir,h,vi)=>key+'|'+dir+'|'+Math.round(C.ch)+'|'+h+'|'+(vi||0);
+function mjtVehCache(C,key,dir,h,asp,vi){
+  const ck=mjtCK(C,key,dir,h,vi),Hh=h*.885,L=Hh*asp,ch=C.ch,zb=C.zb;let e=MJT_VC[ck];
   if(!e){
     const cw=Math.ceil(L*ch+ch*.5),chh=Math.ceil(Hh*ch+ch*.9),gy=chh-ch*.1,camH=C.camH,cv=document.createElement('canvas');cv.width=cw;cv.height=chh;
     const C0={ch,zb,camH,X:(x,z)=>cw/2+x*ch*zb/z,Y:(y,z)=>gy+(camH-y*ch)*zb/z-camH};
-    mjtVehDraw(cv.getContext('2d'),C0,key,0,zb,dir,h,asp,0,true);
+    mjtVehDraw(cv.getContext('2d'),C0,key,0,zb,dir,h,asp,0,true,vi);
     e=MJT_VC[ck]={cv,cw,chh,gy};
   }
   return e;
 }
-function mjtVeh(g,C,key,X,zc,dir,h,asp,t){
+function mjtVeh(g,C,key,X,zc,dir,h,asp,t,vi){
   const sp=MJT_VEH[key];if(!sp)return false;
-  const Hh=h*.885,L=Hh*asp,ch=C.ch,zb=C.zb,e=mjtVehCache(C,key,dir,h,asp);
+  const Hh=h*.885,L=Hh*asp,ch=C.ch,zb=C.zb,e=mjtVehCache(C,key,dir,h,asp,vi);
   const f=zb/zc,xs=C.X(X,zc),yg=C.Y(0,zc);
   g.drawImage(e.cv,xs-e.cw/2*f,yg-e.gy*f,e.cw*f,e.chh*f);
   if(key==='B36_police'){
