@@ -1,6 +1,6 @@
 // Teste les règles du mini-jeu du traîneau sans écran : un joueur qui esquive doit gagner, un joueur immobile doit perdre.
 const { charger } = require('./_faux-navigateur.js');
-const T = charger(null, 'mjNew,mjUpdate,mjcNew,mjcUpdate,mjlNew,mjlUpdate,mjlTap,mjbNew,mjbUpdate,mjbTap,mjbMove,mjbUp,mjbaNew,mjbaUpdate,mjbaTap,mjbaMove,mjbaUp,mjtNew,mjtUpdate,mjtHop,mjkNew,mjkUpdate,mjkTir,mjkPos,mjrNew,mjrUpdate,mjrJump,mjrDown,mjrUp,mjrDrag,mjrSlide,mjrBox');
+const T = charger(null, 'mjNew,mjUpdate,mjcNew,mjcUpdate,mjlNew,mjlUpdate,mjlTap,mjbNew,mjbUpdate,mjbTap,mjbMove,mjbUp,mjbaNew,mjbaUpdate,mjbaTap,mjbaMove,mjbaUp,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpHop,mjkNew,mjkUpdate,mjkTir,mjkPos,mjrNew,mjrUpdate,mjrJump,mjrDown,mjrUp,mjrDrag,mjrSlide,mjrBox');
 let ok = true;
 const dt = 1 / 60, MJ_ZS = .86;
 function jouer(easy, bot) {
@@ -263,3 +263,34 @@ if (!ok) { console.error('ÉCHEC mini-jeu'); process.exit(1); }
   }
 }
 
+
+// --- mini-jeu : le pont de glace ---
+{
+  const dtp = 1 / 60;
+  function partiePont(easy, mode) {   // mode : 'bot' voit les dalles fragiles ; 'hasard' ; 'idle'
+    const s = T.mjpNew(easy); let n = 0;
+    while (!s.done && n++ < 60 * 400) {
+      if (mode !== 'idle' && !s.hop && !s.fall && !s.fin) {
+        const R = s.rows[s.r + 1];
+        if (mode === 'bot') { let c = 0; if (R.sl) { c = R.sl.findIndex(x => !x.bad && !x.gone); if (c < 0) c = 0; } T.mjpHop(s, c); }
+        else T.mjpHop(s, Math.floor(Math.random() * 3));
+      }
+      T.mjpUpdate(s, dtp); s.ev.length = 0;
+    }
+    return s;
+  }
+  let ok = true; const N = 40;
+  let b = 0, idle = 0, hasard = 0;
+  for (let i = 0; i < N; i++) { if (partiePont(false, 'bot').done === 'win') b++; if (partiePont(false, 'idle').done === 'temps') idle++; if (partiePont(false, 'hasard').done === 'win') hasard++; }
+  let a = 0, ai = 0; for (let i = 0; i < N; i++) { if (partiePont(true, 'hasard').done === 'win') a++; if (partiePont(true, 'bot').done === 'win') ai++; }
+  const bon = b === N && idle === N && hasard <= N * .3 && a === N && ai === N;
+  console.log(`Pont de glace : adultes qui voient les fissures ${b}/${N} gagnent, immobiles perdent ${idle}/${N}, au hasard gagnent ${hasard}/${N} ; Alix au hasard ${a}/${N}, précis ${ai}/${N}`, bon ? 'OK' : 'ÉCHEC');
+  if (!bon) process.exitCode = 1;
+  // dalle fragile : chute, cœur perdu, retour sur la dernière dalle solide, dalle disparue
+  const s = T.mjpNew(false); s.rows[1].sl.forEach((x, i) => { x.bad = i === 0; });
+  T.mjpHop(s, 0); for (let i = 0; i < 200; i++) T.mjpUpdate(s, dtp);
+  const chute = s.lives === 2 && s.r === 0 && s.rows[1].sl[0].gone && !s.done;
+  T.mjpHop(s, 0); const refus = !s.hop;
+  console.log('Pont de glace, dalle fragile (cœur perdu, retour au départ, dalle disparue, saut refusé dessus) :', chute && refus ? 'OK' : 'ÉCHEC');
+  if (!(chute && refus)) process.exitCode = 1;
+}
