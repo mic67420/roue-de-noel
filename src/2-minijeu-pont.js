@@ -224,12 +224,23 @@ function mjpDraw(g,s,W,H,tm){
     if(r===rSan)drawSanta();
   }
   if(!santaDone)drawSanta();
+  // flèches « touche ici » sur les 3 dalles de la rangée suivante (Alix : toute la partie ; adultes : les 3 premiers sauts)
+  if((easy||s.best<3)&&!s.fall&&!s.fin&&!s.hop&&s.r<s.N){
+    const nr=s.rows[s.r+1],dA=s.r+1-cam+MJP_D0,fA=G.f(dA),bob=Math.sin(tm*6)*G.cw*.04*fA;
+    for(let c=0;c<3;c++){
+      if(nr.t==='ice'&&nr.sl[c].gone)continue;
+      if(nr.t==='end'&&c!==1)continue;
+      const ax=G.X(c,dA),ay=G.Y(dA)-G.cw*.2*fA+bob,sz=G.cw*.13*fA;
+      g.save();g.lineJoin='round';g.lineWidth=Math.max(3,sz*.28);g.strokeStyle='#0a2250';g.fillStyle='#ffe48a';
+      g.beginPath();g.moveTo(ax-sz*.55,ay-sz*1.1);g.lineTo(ax+sz*.55,ay-sz*1.1);g.lineTo(ax+sz*.55,ay-sz*.4);g.lineTo(ax+sz*1.0,ay-sz*.4);g.lineTo(ax,ay+sz*.5);g.lineTo(ax-sz*1.0,ay-sz*.4);g.lineTo(ax-sz*.55,ay-sz*.4);g.closePath();g.stroke();g.fill();g.restore();
+    }
+  }
   // étincelles de la victoire
   if(s.fin){const q=s.fin.t;g.save();g.globalCompositeOperation='lighter';for(let i=0;i<26;i++){const a=i*2.399+q*1.3,rr=H*(.1+((q*.55+i*.137)%1)*.55);g.globalAlpha=Math.max(0,1-((q*.55+i*.137)%1));g.fillStyle=i%2?'#ffe48a':'#ffffff';g.beginPath();g.arc(W/2+Math.cos(a)*rr*1.3,H*.45-Math.abs(Math.sin(a))*rr*.8,Math.max(2,H*.007),0,6.283);g.fill()}g.restore()}
   // avertissement : la dalle craque (adultes qui ne bougent pas)
   if(s.warned&&!s.fall&&!s.easy){g.save();g.globalAlpha=.65+.35*Math.sin(tm*14);g.textAlign='center';g.textBaseline='middle';g.font=`italic 900 ${H*.07}px Georgia,serif`;g.lineWidth=H*.012;g.strokeStyle='#5a0f0f';const m='La glace craque ! Saute !';g.strokeText(m,W/2,H*.42);g.fillStyle='#ffd0c0';g.fillText(m,W/2,H*.42);g.restore()}
   // consignes
-  const hint=s.best===0&&s.t<7?(easy?'Touche une dalle pour sauter !':'Touche à gauche, au milieu ou à droite'):(easy&&s.best<3&&s.t<20?'Évite les dalles fissurées !':'');
+  const hint=s.best<2&&s.t<12?'Touche la dalle où tu veux sauter !':(easy&&s.best<3&&s.t<20?'Évite les dalles fissurées !':'');
   if(hint&&!s.fall){g.save();g.globalAlpha=.75+.25*Math.sin(tm*5);g.textAlign='center';g.textBaseline='middle';g.font=`bold ${H*.05}px Georgia,serif`;g.lineWidth=5;g.strokeStyle='#0a2250';g.strokeText(hint,W/2,H*.12);g.fillStyle='#fff';g.fillText(hint,W/2,H*.12);g.restore()}
 }
 function mjPont(me){
@@ -239,6 +250,6 @@ function mjPont(me){
     nouveau:mjpNew,maj:mjpUpdate,dessin:mjpDraw,hud:mjtHud,
     tap:(s,fx,fy,W,H)=>mjpTap(s,fx,fy,W,H),clavier:(s,k)=>mjpKey(s,k),
     evenement:(e,s,fx,cv)=>{if(e.k==='chute'){cv.style.transform='translate('+(Math.random()*12-6)+'px,'+(Math.random()*8-4)+'px)'}},
-    intro:['Le pont de glace !',alix?'Touche une dalle pour sauter dessus':'Touche à gauche, au milieu ou à droite pour sauter','Évite les dalles fissurées : elles cassent !']
+    intro:['Le pont de glace !','Touche la dalle où tu veux sauter','Évite les dalles fissurées : elles cassent !']
   });
 }
