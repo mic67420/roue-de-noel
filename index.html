@@ -195,6 +195,37 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 @keyframes swapB{0%{transform:translateX(0) rotate(0)}100%{transform:translateX(calc(var(--v)*-32)) rotate(-360deg)}}
 @keyframes flash{0%{opacity:.95}100%{opacity:0}}
 @keyframes wpulse{0%{transform:scale(1)}40%{transform:scale(1.03)}100%{transform:scale(1)}}
+/* v3.94 : écran de transition « cadeau géant qui s'ouvre » (avant chaque action de la roue et après chaque mini-jeu) */
+.ov.trn{background:radial-gradient(circle at 50% 45%,rgba(44,26,76,.9),rgba(3,6,22,.96))}
+.ov.trn.lose{background:radial-gradient(circle at 50% 45%,rgba(62,86,114,.93),rgba(14,22,38,.97))}
+.ov.trn .burst{opacity:0;animation:spin 18s linear infinite,trShow .5s 1s both}
+.trWho{position:relative;font-size:calc(var(--v)*4.4);font-weight:900;color:#fff;text-shadow:0 calc(var(--v)*.4) 0 #000;animation:trFade .5s both;min-height:calc(var(--v)*5)}
+.trStage{position:relative;width:calc(var(--v)*70);height:calc(var(--v)*52);flex:none}
+.trBeam{position:absolute;left:50%;bottom:calc(var(--v)*10);width:calc(var(--v)*110);height:calc(var(--v)*110);margin:0 0 calc(var(--v)*-55) calc(var(--v)*-55);background:repeating-conic-gradient(var(--c) 0 6deg,transparent 6deg 12deg);-webkit-mask-image:radial-gradient(circle,#000 6%,transparent 60%);mask-image:radial-gradient(circle,#000 6%,transparent 60%);opacity:0;animation:spin 14s linear infinite,trBeam .7s 1s both}
+.trRing{position:absolute;left:50%;bottom:calc(var(--v)*12);width:calc(var(--v)*10);height:calc(var(--v)*10);margin-left:calc(var(--v)*-5);border:calc(var(--v)*1.2) solid #fff;border-radius:50%;opacity:0;animation:trRing .9s 1s ease-out both}
+.trBox{position:absolute;left:50%;bottom:0;width:calc(var(--v)*26);height:calc(var(--v)*21);margin-left:calc(var(--v)*-13);animation:trDrop .9s cubic-bezier(.3,1.35,.5,1) both}
+.trBoxIn{position:absolute;inset:0;animation:trShake .45s .6s linear both}
+.trBody{position:absolute;inset:0;border-radius:calc(var(--v)*1.2);background:linear-gradient(90deg,transparent 41%,#ffd24a 41% 59%,transparent 59%),linear-gradient(#e8344f,#a01830);box-shadow:inset 0 calc(var(--v)*-2) calc(var(--v)*3) rgba(0,0,0,.3),0 calc(var(--v)*1) calc(var(--v)*3) rgba(0,0,0,.6)}
+.trLid{position:absolute;left:calc(var(--v)*-1.6);right:calc(var(--v)*-1.6);top:calc(var(--v)*-5.4);height:calc(var(--v)*6.4);border-radius:calc(var(--v)*1.2);background:linear-gradient(90deg,transparent 40%,#ffd24a 40% 60%,transparent 60%),linear-gradient(#f2485f,#b81f38);box-shadow:0 calc(var(--v)*.6) calc(var(--v)*1.6) rgba(0,0,0,.4);transform-origin:20% 100%;animation:trLid .8s 1s ease-in both}
+.trLid::before,.trLid::after{content:"";position:absolute;top:calc(var(--v)*-4.2);width:calc(var(--v)*6);height:calc(var(--v)*5);border:calc(var(--v)*1.3) solid #ffd24a;border-radius:50% 50% 50% 0}
+.trLid::before{left:calc(50% - calc(var(--v)*5.8));transform:rotate(-25deg)}
+.trLid::after{left:calc(50% - calc(var(--v)*.2));transform:rotate(25deg) scaleX(-1)}
+.trIco{position:absolute;left:50%;bottom:calc(var(--v)*8);width:calc(var(--v)*30);height:calc(var(--v)*30);margin-left:calc(var(--v)*-15);opacity:0;filter:drop-shadow(0 0 calc(var(--v)*3) var(--c)) drop-shadow(0 0 calc(var(--v)*1) #fff);animation:trUp .9s 1.05s cubic-bezier(.2,1.3,.4,1) both}
+.ov.trn h1{font-size:calc(var(--v)*8.6);color:#fff;text-shadow:0 0 calc(var(--v)*4) var(--c),0 0 calc(var(--v)*1.4) var(--c),0 calc(var(--v)*.6) 0 #000;opacity:0;animation:pop .6s 1.5s both}
+.trS{opacity:0;animation:trFade .6s 2s both}
+.ov.trn.lose h1{animation-delay:.9s}.ov.trn.lose .trS{animation-delay:1.4s}
+.ov.trn.lose .trIco{bottom:calc(var(--v)*12);transform-origin:50% 100%;filter:drop-shadow(0 0 calc(var(--v)*2) rgba(160,210,255,.8));animation:trMelt 2.8s .15s both}
+.trPud{position:absolute;left:50%;bottom:calc(var(--v)*9);width:calc(var(--v)*34);height:calc(var(--v)*5);margin-left:calc(var(--v)*-17);border-radius:50%;background:radial-gradient(ellipse,#bfe3ff 0,#5a88b8 68%,transparent 72%);transform:scale(0);animation:trPud 2.8s .15s both}
+@keyframes trShow{from{opacity:0}to{opacity:1}}
+@keyframes trFade{from{opacity:0;transform:translateY(calc(var(--v)*2))}to{opacity:1;transform:none}}
+@keyframes trBeam{from{opacity:0}to{opacity:.4}}
+@keyframes trRing{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(11)}}
+@keyframes trDrop{0%{transform:translateY(calc(var(--v)*-80)) scale(.6)}100%{transform:none}}
+@keyframes trShake{0%,100%{transform:none}20%{transform:rotate(-5deg) translateX(calc(var(--v)*-.6))}40%{transform:rotate(5deg) translateX(calc(var(--v)*.6))}60%{transform:rotate(-4deg)}80%{transform:rotate(4deg)}}
+@keyframes trLid{0%{transform:none;opacity:1}100%{transform:translate(calc(var(--v)*-16),calc(var(--v)*-58)) rotate(-55deg);opacity:0}}
+@keyframes trUp{0%{opacity:0;transform:translateY(calc(var(--v)*10)) scale(.2)}100%{opacity:1;transform:translateY(calc(var(--v)*-14)) scale(1)}}
+@keyframes trMelt{0%{opacity:0;transform:scale(.3)}22%{opacity:1;transform:scale(1)}55%{opacity:1;transform:scale(1.06,.88)}100%{opacity:1;transform:scale(1.55,.28)}}
+@keyframes trPud{0%,30%{transform:scale(0)}100%{transform:scale(1.15,1)}}
 @media (prefers-reduced-motion:reduce){.burst{animation:none}}
 </style>
 </head>
@@ -253,7 +284,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.93';
+const VERSION='3.94';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -3216,10 +3247,11 @@ function mjRunner(me,cfg){
         if(!s.notimer&&AE.p){const lf=Math.ceil(s.D-s.t);if(lf!==lastLeft){lastLeft=lf;if(lf>=1&&lf<=5)AE.p('countdown',1,.45)}}
         if(s.ev.length)setTimeout(()=>{cv.style.transform=''},120);
         s.ev.length=0;
-        if(s.done){state='end';endT=0;if(s.done==='win'){AE.bells&&AE.bells();AE.pops&&AE.pops(8,.9);boom();setTimeout(()=>{AE.bells&&AE.bells()},350);setTimeout(()=>{boom(1)},550);if(AE.p){AE.p('applause',1,.7,.3);AE.p(easy?'kid_yay':'cheer_kids',1,.9,.15);AE.p('chime',1,.6,.1);AE.p('sleigh_bells',1,.6,.5);AE.p('party_pop',1,.8,0);AE.p('party_pop',1.1,.8,.55)}}else{AE.sad&&AE.sad();if(AE.p)AE.p(s.done==='temps'?'buzzer':'fail_trombone',1,s.done==='temps'?.6:.75,s.done==='temps'?0:.1)}}
+        if(s.done){state='end';endT=0;if(s.done==='win'){flash=1}else{if(AE.p&&s.done==='temps')AE.p('buzzer',1,.6,0)}   /* v3.94 : plus de confettis, l'écran GAGNÉ ! / PERDU ! prend le relais */}
       }else if(state==='intro')tIntro+=dt;
       else if(state==='count'){tIntro+=dt;if(AE.p){const nn=3-Math.floor(tIntro/.8);if(nn!==lastN&&nn>=0){lastN=nn;if(nn>0)AE.p('countdown',1,.6);else{AE.p('whoosh_deep',1,.7);AE.p('bells_hit',1.1,.5)}}}if(tIntro>=2.4){state='play'}}
-      else if(state==='end'){endT+=dt;if(endT>(s.done==='win'?3.6:2.4))return finish(s.done==='win')}
+      else if(state==='end'){endT+=dt;if(endT>(s.done==='win'?.45:1.1)&&!s._tr){s._tr=1;const w=s.done==='win';const sub=w?'':(MJ.essai===0?'Une deuxième chance, avec un autre jeu !':(MJ.essai===1?'Pas de cadeau : tu passes ton tour':undefined));
+        Promise.resolve().then(()=>trans(w?'gagne':'perdu',me,sub)).catch(()=>{}).then(()=>finish(w))}}
       g.clearRect(0,0,W,H);cfg.dessin(g,s,W,H,tm);cfg.hud(g,s,W,H,me,tm);
       for(const f of fx){f.t+=dt;const i=MJ.img.B6_nuage;if(i&&i.naturalWidth&&f.t<.7){const sc=H*.2*(1+f.t*1.4);g.globalAlpha=1-f.t/.7;g.drawImage(i,f.x*W-sc/2,H*f.y-sc*(.4+f.t),sc,sc*i.naturalHeight/i.naturalWidth);g.globalAlpha=1}}
       fx=fx.filter(f=>f.t<.7);
@@ -3238,10 +3270,8 @@ function mjRunner(me,cfg){
         if(n>0)txt(String(n),H*.42,H*.30*(1-((tIntro%.8)/.8)*.25));else txt('Go !',H*.42,H*.2,'#9dffb0');
       }else if(state==='end'){
         g.fillStyle='rgba(6,10,36,.45)';g.fillRect(0,0,W,H);
-        if(s.done==='win'){giftShow(endT);txt('BRAVO !',H*.14,H*.15);boomDraw(dt);
-          if(flash>0){g.fillStyle='rgba(255,255,255,'+flash*.8+')';g.fillRect(0,0,W,H);flash=Math.max(0,flash-dt*3.5)}
-          if(endT<.5)cv.style.transform='translate('+(Math.random()*20-10)*(1-endT*2)+'px,'+(Math.random()*14-7)*(1-endT*2)+'px)';else cv.style.transform=''}
-        else txt(s.done==='temps'?'Trop tard…':'Oh non…',H*.45,H*.16,'#ffb0a0');
+        if(flash>0){g.fillStyle='rgba(255,255,255,'+flash*.8+')';g.fillRect(0,0,W,H);flash=Math.max(0,flash-dt*3.5)}
+        if(s.done!=='win')txt(s.done==='temps'?'Trop tard…':'Oh non…',H*.45,H*.16,'#ffb0a0');
       }
       raf=requestAnimationFrame(loop);
     }
@@ -3276,16 +3306,15 @@ const mjDernier={};   // dernier mini-jeu joué par chaque joueur (jamais deux f
 function mjChoisir(me){const L=mjListe(),ch=L.length>1?L.filter(x=>x.id!==mjDernier[me]):L,jeu=ch[Math.floor(Math.random()*ch.length)];mjDernier[me]=jeu.id;return jeu}
 /* Cadeau « sous condition » : un mini-jeu au hasard (jamais deux fois le même d'affilée), 2 essais */
 async function mjCase(me){
-    let jeu=mjChoisir(me);
+  /* v3.94 : le mini-jeu affiche lui-même GAGNÉ ! ou PERDU ! (MJ.essai = 0 : 1re chance, 1 : 2e chance) */
+  let jeu=mjChoisir(me);
   for(let essai=0;essai<2;essai++){
     if(essai===1)jeu=mjChoisir(me);
+    MJ.essai=essai;
     const ok=await jeu.fn(me);clearUI();
-    if(ok)return true;
-    if(essai===0){
-      const el=ov(`<div class="emo">${jeu.emo}</div><h2>Raté !</h2><div class="sub">${av(me)} ${nm(me)}, une deuxième chance, avec un autre jeu !</div>${tapHint()}`,'light');
-      await waitTap(el,700);clearUI();
-    }
+    if(ok){MJ.essai=undefined;return true}
   }
+  MJ.essai=undefined;
   return false;
 }
 /* Menu de test (écran des réglages) : lancer un mini-jeu sans tourner la roue */
@@ -3306,7 +3335,7 @@ async function mjMenu(){
     msg=ok?'✅ Réussi ! Tu veux rejouer ?':'❌ Raté. Tu veux réessayer ?';
   }
 }
-window.MJ_TEST={mjDraw,mjChoisir,mjNew,mjUpdate,mjTraineau,mjCadeaux,mjlNew,mjlUpdate,mjlTap,mjLutins,mjBonhomme,mjbNew,mjbUpdate,mjbTap,mjbMove,mjbUp,mjbaNew,mjbaUpdate,mjbaTap,mjbaMove,mjbaUp,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDraw,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjCourse,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjrNew,mjrUpdate,mjrJump,mjrDown,mjrUp,mjrDrag,mjrSlide,mjrKey,mjrBox,mjrPano,mjrDraw,mjLoad,MJ,MJR_AIR,mjMenu};
+window.MJ_TEST={trans,mjDraw,mjChoisir,mjNew,mjUpdate,mjTraineau,mjCadeaux,mjlNew,mjlUpdate,mjlTap,mjLutins,mjBonhomme,mjbNew,mjbUpdate,mjbTap,mjbMove,mjbUp,mjbaNew,mjbaUpdate,mjbaTap,mjbaMove,mjbaUp,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDraw,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjCourse,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjrNew,mjrUpdate,mjrJump,mjrDown,mjrUp,mjrDrag,mjrSlide,mjrKey,mjrBox,mjrPano,mjrDraw,mjLoad,MJ,MJR_AIR,mjMenu};
 /* ====== Course de traîneau en VRAIE 3D (v3.51) ======
    Caméra derrière et au-dessus du traîneau. Unités = pixels à la profondeur du traîneau (f=1).
    X = vers la droite, Y = hauteur, D = distance devant le traîneau. Projection : f=c/(c+D). */
@@ -4699,24 +4728,50 @@ async function revealNum(n,sub){
   const el=ov(`<div class="burst"></div><div class="emo">🎁</div><div class="sub">${sub}</div><div class="numBig">${n}</div>${tapHint()}`,'gift');
   await waitTap(el,900);
 }
+/* v3.94 : écran de transition « cadeau géant qui s'ouvre » : titre clair de ce qui arrive (JOUE AU JEU, VOL, ÉCHANGE…, GAGNÉ, PERDU) */
+const TR={
+  gift:{t:'JOUE AU JEU !',s:'Réussis pour gagner un cadeau',c:'#35c070',ic:'gift'},
+  vol:{t:'VOL !',s:'Vole un cadeau à un autre joueur',c:'#b45cf0',ic:'vol'},
+  echange:{t:'ÉCHANGE !',s:'Échange un cadeau avec un autre joueur',c:'#4a90ff',ic:'echange'},
+  bouclier:{t:'BOUCLIER !',s:'Protège un de tes cadeaux',c:'#5ab0f0',ic:'bouclier'},
+  autre:{t:'CADEAU POUR UN AUTRE !',s:'Offre un cadeau surprise',c:'#f0589e',ic:'autre'},
+  double:{t:'DOUBLE CADEAU !',s:'Tu gagnes 2 cadeaux',c:'#ffc030',ic:'double'},
+  pas:{t:'PERDU !',s:'Tu passes ton tour',c:'#8cc0f0',ic:'pas',lose:1},
+  gagne:{t:'GAGNÉ !',s:'Bravo, tu as réussi !',c:'#3ae070',ic:'gift',win:1},
+  perdu:{t:'PERDU !',s:'Raté…',c:'#8cc0f0',ic:'pas',lose:1}
+};
+function trans(kind,me,sub){
+  const K=TR[kind]||TR.gift,lose=!!K.lose;
+  const cv=document.createElement('canvas');cv.width=cv.height=420;
+  try{const g=cv.getContext('2d');g.translate(210,210);ICON.draw(g,K.ic,380,0)}catch(e){}
+  const who=(me>=0&&PLAYERS[me])?`${av(me)} ${nm(me)}`:'';
+  const stage=lose
+    ?`<div class="flakes">${Array.from({length:16},()=>`<i style="left:${rnd(96)}%;animation-delay:${(Math.random()*2.6).toFixed(2)}s">❄️</i>`).join('')}</div><div class="trPud"></div>`
+    :`<div class="trBeam"></div><div class="trRing"></div><div class="trBox"><div class="trBoxIn"><div class="trBody"></div><div class="trLid"></div></div></div>`;
+  const el=ov(`${lose?'':'<div class="burst"></div>'}<div class="trWho">${who}</div><div class="trStage">${stage}</div><h1>${K.t}</h1><div class="sub trS">${sub||K.s}</div>`,'trn '+(lose?'lose':'win'));
+  el.style.setProperty('--c',K.c);
+  cv.className='trIco';el.querySelector('.trStage').appendChild(cv);
+  if(AE.p){AE.p(lose?'whoosh_swipe':'whoosh_deep',1,.5)}
+  if(lose){setTimeout(()=>{if(el.isConnected){AE.sad&&AE.sad();AE.p&&AE.p('fail_trombone',1,.55,0)}},900)}
+  else setTimeout(()=>{if(!el.isConnected)return;flash(el);AE.bells&&AE.bells();if(AE.p){AE.p('gift_open',1,.9);if(K.win)AE.p('cheer_kids',1,.7,.2)}},1000);
+  return Promise.race([sleep(lose?3300:3700),waitTap(el,lose?1300:1700)]).then(()=>{el.remove()});
+}
 async function resolveSeg(seg){
   const me=S.current,pl=S.players;
   lightHit(seg.k);
   switch(seg.k){
     case'gift':{
       if(!S.pool.length)return relaunch('🎁','Plus de cadeau à tirer…<br>on relance la roue !');
-      // v3.7 : le cadeau se gagne en réussissant le mini-jeu du traîneau (2 essais)
-      if(!await mjCase(me)){
-        const el=ov(`<div class="cloud">🌨️</div><h2>Pas de cadeau…</h2><div class="sub">${av(me)} ${nm(me)} passe son tour, le cadeau reste sous le sapin</div>${tapHint()}`,'sad');
-        AE.sad();AE.p&&AE.p('fail_trombone',1,.55,.1);await waitTap(el,1500);return'ok';
-      }
+      await trans('gift',me);
+      // v3.7 : le cadeau se gagne en réussissant un mini-jeu (2 essais) ; v3.94 : GAGNÉ / PERDU affichés par le mini-jeu lui-même
+      if(!await mjCase(me))return'ok';
       const n=drawFromPool();pl[me].gifts.push(n);
-      AE.bells();if(AE.p){AE.p('gift_open',1,.9);AE.p('cheer_kids',1,.6,.3)}confetti(110);
       await revealNum(n,`${av(me)} ${nm(me)} ouvre le cadeau`);return'ok';
     }
     case'vol':{
       const o=others(me);
       if(!o.length)return relaunch('🖐️','Personne à voler pour l’instant…<br>on relance la roue !');
+      await trans('vol',me);
       const el=ov(`<h2>🖐️ Vol !</h2><div class="sub s">${av(me)} ${nm(me)}, touche le cadeau que tu veux voler</div><div class="rows">${groupHTML(me)}</div>`);
       const b=await pick(el),g=gv(b.dataset.g),from=+b.dataset.p;
       pl[from].gifts.splice(pl[from].gifts.indexOf(g),1);pl[me].gifts.push(g);
@@ -4727,6 +4782,7 @@ async function resolveSeg(seg){
     case'echange':{
       const mine=unprot(me),o=others(me);
       if(!mine.length||!o.length)return relaunch('🔄','Échange impossible pour l’instant…<br>on relance la roue !');
+      await trans('echange',me);
       const e1=ov(`<h2>🔄 Échange !</h2><div class="sub s">1. Touche TON cadeau à donner</div><div class="grid">${ownGrid(me)}</div>`);
       const b1=await pick(e1),g1=gv(b1.dataset.g);
       clearUI();
@@ -4739,6 +4795,7 @@ async function resolveSeg(seg){
     }
     case'double':{
       if(!S.pool.length)return relaunch('🎆','Plus de cadeau à tirer…<br>on relance la roue !');
+      await trans('double',me);
       const k=Math.min(2,S.pool.length),got=[];
       for(let i=0;i<k;i++){got.push(drawFromPool());}
       got.forEach(n=>pl[me].gifts.push(n));
@@ -4754,6 +4811,7 @@ async function resolveSeg(seg){
     case'bouclier':{
       const mine=unprot(me);
       if(!mine.length)return relaunch('🔒','Rien à protéger pour l’instant…<br>on relance la roue !');
+      await trans('bouclier',me);
       const e1=ov(`<h2>🔒 Bouclier !</h2><div class="sub s">Touche le cadeau à protéger jusqu’à la fin</div><div class="grid">${ownGrid(me)}</div>`);
       const b=await pick(e1),g=gv(b.dataset.g);
       S.shields.push(g);clearUI();
@@ -4772,15 +4830,15 @@ async function resolveSeg(seg){
     }
     case'autre':{
       if(!S.pool.length)return relaunch('💝','Plus de cadeau à offrir…<br>on relance la roue !');
+      await trans('autre',me);
       const el=ov(`<h2>💝 Cadeau pour un autre !</h2><div class="sub s">${av(me)} ${nm(me)}, à qui veux-tu l’offrir ?</div><div class="whoRow">${PLAYERS.map((p,i)=>i===me?'':`<button class="who" style="--c:${p.col}" data-p="${i}"><span class="a">${p.av}</span>${p.name}</button>`).join('')}</div>`);
       const b=await pick(el),r=+b.dataset.p,n=drawFromPool();
       pl[r].gifts.push(n);
-      clearUI();AE.bells();if(AE.p){AE.p('gift_open',1,.9);AE.p('cheer_kids',1,.6,.3)}confetti(110);
+      clearUI();
       await revealNum(n,`💝 ${av(me)} ${nm(me)} offre un cadeau à ${av(r)} ${nm(r)} !`);return'ok';
     }
     case'pas':{
-      const el=ov(`<div class="flakes">${Array.from({length:16},()=>`<i style="left:${rnd(96)}%;animation-delay:${(Math.random()*2.6).toFixed(2)}s">❄️</i>`).join('')}</div><div class="cloud">🌨️</div><h2>Pas de chance !</h2><div class="sub">${av(me)} ${nm(me)} passe son tour</div>${tapHint()}`,'sad');
-      AE.sad();AE.p&&AE.p('fail_trombone',1,.55,.1);await waitTap(el,1800);return'ok';
+      await trans('pas',me);return'ok';
     }
   }
   return'ok';

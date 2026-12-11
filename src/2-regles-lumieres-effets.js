@@ -429,24 +429,50 @@ async function revealNum(n,sub){
   const el=ov(`<div class="burst"></div><div class="emo">🎁</div><div class="sub">${sub}</div><div class="numBig">${n}</div>${tapHint()}`,'gift');
   await waitTap(el,900);
 }
+/* v3.94 : écran de transition « cadeau géant qui s'ouvre » : titre clair de ce qui arrive (JOUE AU JEU, VOL, ÉCHANGE…, GAGNÉ, PERDU) */
+const TR={
+  gift:{t:'JOUE AU JEU !',s:'Réussis pour gagner un cadeau',c:'#35c070',ic:'gift'},
+  vol:{t:'VOL !',s:'Vole un cadeau à un autre joueur',c:'#b45cf0',ic:'vol'},
+  echange:{t:'ÉCHANGE !',s:'Échange un cadeau avec un autre joueur',c:'#4a90ff',ic:'echange'},
+  bouclier:{t:'BOUCLIER !',s:'Protège un de tes cadeaux',c:'#5ab0f0',ic:'bouclier'},
+  autre:{t:'CADEAU POUR UN AUTRE !',s:'Offre un cadeau surprise',c:'#f0589e',ic:'autre'},
+  double:{t:'DOUBLE CADEAU !',s:'Tu gagnes 2 cadeaux',c:'#ffc030',ic:'double'},
+  pas:{t:'PERDU !',s:'Tu passes ton tour',c:'#8cc0f0',ic:'pas',lose:1},
+  gagne:{t:'GAGNÉ !',s:'Bravo, tu as réussi !',c:'#3ae070',ic:'gift',win:1},
+  perdu:{t:'PERDU !',s:'Raté…',c:'#8cc0f0',ic:'pas',lose:1}
+};
+function trans(kind,me,sub){
+  const K=TR[kind]||TR.gift,lose=!!K.lose;
+  const cv=document.createElement('canvas');cv.width=cv.height=420;
+  try{const g=cv.getContext('2d');g.translate(210,210);ICON.draw(g,K.ic,380,0)}catch(e){}
+  const who=(me>=0&&PLAYERS[me])?`${av(me)} ${nm(me)}`:'';
+  const stage=lose
+    ?`<div class="flakes">${Array.from({length:16},()=>`<i style="left:${rnd(96)}%;animation-delay:${(Math.random()*2.6).toFixed(2)}s">❄️</i>`).join('')}</div><div class="trPud"></div>`
+    :`<div class="trBeam"></div><div class="trRing"></div><div class="trBox"><div class="trBoxIn"><div class="trBody"></div><div class="trLid"></div></div></div>`;
+  const el=ov(`${lose?'':'<div class="burst"></div>'}<div class="trWho">${who}</div><div class="trStage">${stage}</div><h1>${K.t}</h1><div class="sub trS">${sub||K.s}</div>`,'trn '+(lose?'lose':'win'));
+  el.style.setProperty('--c',K.c);
+  cv.className='trIco';el.querySelector('.trStage').appendChild(cv);
+  if(AE.p){AE.p(lose?'whoosh_swipe':'whoosh_deep',1,.5)}
+  if(lose){setTimeout(()=>{if(el.isConnected){AE.sad&&AE.sad();AE.p&&AE.p('fail_trombone',1,.55,0)}},900)}
+  else setTimeout(()=>{if(!el.isConnected)return;flash(el);AE.bells&&AE.bells();if(AE.p){AE.p('gift_open',1,.9);if(K.win)AE.p('cheer_kids',1,.7,.2)}},1000);
+  return Promise.race([sleep(lose?3300:3700),waitTap(el,lose?1300:1700)]).then(()=>{el.remove()});
+}
 async function resolveSeg(seg){
   const me=S.current,pl=S.players;
   lightHit(seg.k);
   switch(seg.k){
     case'gift':{
       if(!S.pool.length)return relaunch('🎁','Plus de cadeau à tirer…<br>on relance la roue !');
-      // v3.7 : le cadeau se gagne en réussissant le mini-jeu du traîneau (2 essais)
-      if(!await mjCase(me)){
-        const el=ov(`<div class="cloud">🌨️</div><h2>Pas de cadeau…</h2><div class="sub">${av(me)} ${nm(me)} passe son tour, le cadeau reste sous le sapin</div>${tapHint()}`,'sad');
-        AE.sad();AE.p&&AE.p('fail_trombone',1,.55,.1);await waitTap(el,1500);return'ok';
-      }
+      await trans('gift',me);
+      // v3.7 : le cadeau se gagne en réussissant un mini-jeu (2 essais) ; v3.94 : GAGNÉ / PERDU affichés par le mini-jeu lui-même
+      if(!await mjCase(me))return'ok';
       const n=drawFromPool();pl[me].gifts.push(n);
-      AE.bells();if(AE.p){AE.p('gift_open',1,.9);AE.p('cheer_kids',1,.6,.3)}confetti(110);
       await revealNum(n,`${av(me)} ${nm(me)} ouvre le cadeau`);return'ok';
     }
     case'vol':{
       const o=others(me);
       if(!o.length)return relaunch('🖐️','Personne à voler pour l’instant…<br>on relance la roue !');
+      await trans('vol',me);
       const el=ov(`<h2>🖐️ Vol !</h2><div class="sub s">${av(me)} ${nm(me)}, touche le cadeau que tu veux voler</div><div class="rows">${groupHTML(me)}</div>`);
       const b=await pick(el),g=gv(b.dataset.g),from=+b.dataset.p;
       pl[from].gifts.splice(pl[from].gifts.indexOf(g),1);pl[me].gifts.push(g);
@@ -457,6 +483,7 @@ async function resolveSeg(seg){
     case'echange':{
       const mine=unprot(me),o=others(me);
       if(!mine.length||!o.length)return relaunch('🔄','Échange impossible pour l’instant…<br>on relance la roue !');
+      await trans('echange',me);
       const e1=ov(`<h2>🔄 Échange !</h2><div class="sub s">1. Touche TON cadeau à donner</div><div class="grid">${ownGrid(me)}</div>`);
       const b1=await pick(e1),g1=gv(b1.dataset.g);
       clearUI();
@@ -469,6 +496,7 @@ async function resolveSeg(seg){
     }
     case'double':{
       if(!S.pool.length)return relaunch('🎆','Plus de cadeau à tirer…<br>on relance la roue !');
+      await trans('double',me);
       const k=Math.min(2,S.pool.length),got=[];
       for(let i=0;i<k;i++){got.push(drawFromPool());}
       got.forEach(n=>pl[me].gifts.push(n));
@@ -484,6 +512,7 @@ async function resolveSeg(seg){
     case'bouclier':{
       const mine=unprot(me);
       if(!mine.length)return relaunch('🔒','Rien à protéger pour l’instant…<br>on relance la roue !');
+      await trans('bouclier',me);
       const e1=ov(`<h2>🔒 Bouclier !</h2><div class="sub s">Touche le cadeau à protéger jusqu’à la fin</div><div class="grid">${ownGrid(me)}</div>`);
       const b=await pick(e1),g=gv(b.dataset.g);
       S.shields.push(g);clearUI();
@@ -502,15 +531,15 @@ async function resolveSeg(seg){
     }
     case'autre':{
       if(!S.pool.length)return relaunch('💝','Plus de cadeau à offrir…<br>on relance la roue !');
+      await trans('autre',me);
       const el=ov(`<h2>💝 Cadeau pour un autre !</h2><div class="sub s">${av(me)} ${nm(me)}, à qui veux-tu l’offrir ?</div><div class="whoRow">${PLAYERS.map((p,i)=>i===me?'':`<button class="who" style="--c:${p.col}" data-p="${i}"><span class="a">${p.av}</span>${p.name}</button>`).join('')}</div>`);
       const b=await pick(el),r=+b.dataset.p,n=drawFromPool();
       pl[r].gifts.push(n);
-      clearUI();AE.bells();if(AE.p){AE.p('gift_open',1,.9);AE.p('cheer_kids',1,.6,.3)}confetti(110);
+      clearUI();
       await revealNum(n,`💝 ${av(me)} ${nm(me)} offre un cadeau à ${av(r)} ${nm(r)} !`);return'ok';
     }
     case'pas':{
-      const el=ov(`<div class="flakes">${Array.from({length:16},()=>`<i style="left:${rnd(96)}%;animation-delay:${(Math.random()*2.6).toFixed(2)}s">❄️</i>`).join('')}</div><div class="cloud">🌨️</div><h2>Pas de chance !</h2><div class="sub">${av(me)} ${nm(me)} passe son tour</div>${tapHint()}`,'sad');
-      AE.sad();AE.p&&AE.p('fail_trombone',1,.55,.1);await waitTap(el,1800);return'ok';
+      await trans('pas',me);return'ok';
     }
   }
   return'ok';

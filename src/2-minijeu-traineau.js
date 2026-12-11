@@ -333,10 +333,11 @@ function mjRunner(me,cfg){
         if(!s.notimer&&AE.p){const lf=Math.ceil(s.D-s.t);if(lf!==lastLeft){lastLeft=lf;if(lf>=1&&lf<=5)AE.p('countdown',1,.45)}}
         if(s.ev.length)setTimeout(()=>{cv.style.transform=''},120);
         s.ev.length=0;
-        if(s.done){state='end';endT=0;if(s.done==='win'){AE.bells&&AE.bells();AE.pops&&AE.pops(8,.9);boom();setTimeout(()=>{AE.bells&&AE.bells()},350);setTimeout(()=>{boom(1)},550);if(AE.p){AE.p('applause',1,.7,.3);AE.p(easy?'kid_yay':'cheer_kids',1,.9,.15);AE.p('chime',1,.6,.1);AE.p('sleigh_bells',1,.6,.5);AE.p('party_pop',1,.8,0);AE.p('party_pop',1.1,.8,.55)}}else{AE.sad&&AE.sad();if(AE.p)AE.p(s.done==='temps'?'buzzer':'fail_trombone',1,s.done==='temps'?.6:.75,s.done==='temps'?0:.1)}}
+        if(s.done){state='end';endT=0;if(s.done==='win'){flash=1}else{if(AE.p&&s.done==='temps')AE.p('buzzer',1,.6,0)}   /* v3.94 : plus de confettis, l'écran GAGNÉ ! / PERDU ! prend le relais */}
       }else if(state==='intro')tIntro+=dt;
       else if(state==='count'){tIntro+=dt;if(AE.p){const nn=3-Math.floor(tIntro/.8);if(nn!==lastN&&nn>=0){lastN=nn;if(nn>0)AE.p('countdown',1,.6);else{AE.p('whoosh_deep',1,.7);AE.p('bells_hit',1.1,.5)}}}if(tIntro>=2.4){state='play'}}
-      else if(state==='end'){endT+=dt;if(endT>(s.done==='win'?3.6:2.4))return finish(s.done==='win')}
+      else if(state==='end'){endT+=dt;if(endT>(s.done==='win'?.45:1.1)&&!s._tr){s._tr=1;const w=s.done==='win';const sub=w?'':(MJ.essai===0?'Une deuxième chance, avec un autre jeu !':(MJ.essai===1?'Pas de cadeau : tu passes ton tour':undefined));
+        Promise.resolve().then(()=>trans(w?'gagne':'perdu',me,sub)).catch(()=>{}).then(()=>finish(w))}}
       g.clearRect(0,0,W,H);cfg.dessin(g,s,W,H,tm);cfg.hud(g,s,W,H,me,tm);
       for(const f of fx){f.t+=dt;const i=MJ.img.B6_nuage;if(i&&i.naturalWidth&&f.t<.7){const sc=H*.2*(1+f.t*1.4);g.globalAlpha=1-f.t/.7;g.drawImage(i,f.x*W-sc/2,H*f.y-sc*(.4+f.t),sc,sc*i.naturalHeight/i.naturalWidth);g.globalAlpha=1}}
       fx=fx.filter(f=>f.t<.7);
@@ -355,10 +356,8 @@ function mjRunner(me,cfg){
         if(n>0)txt(String(n),H*.42,H*.30*(1-((tIntro%.8)/.8)*.25));else txt('Go !',H*.42,H*.2,'#9dffb0');
       }else if(state==='end'){
         g.fillStyle='rgba(6,10,36,.45)';g.fillRect(0,0,W,H);
-        if(s.done==='win'){giftShow(endT);txt('BRAVO !',H*.14,H*.15);boomDraw(dt);
-          if(flash>0){g.fillStyle='rgba(255,255,255,'+flash*.8+')';g.fillRect(0,0,W,H);flash=Math.max(0,flash-dt*3.5)}
-          if(endT<.5)cv.style.transform='translate('+(Math.random()*20-10)*(1-endT*2)+'px,'+(Math.random()*14-7)*(1-endT*2)+'px)';else cv.style.transform=''}
-        else txt(s.done==='temps'?'Trop tard…':'Oh non…',H*.45,H*.16,'#ffb0a0');
+        if(flash>0){g.fillStyle='rgba(255,255,255,'+flash*.8+')';g.fillRect(0,0,W,H);flash=Math.max(0,flash-dt*3.5)}
+        if(s.done!=='win')txt(s.done==='temps'?'Trop tard…':'Oh non…',H*.45,H*.16,'#ffb0a0');
       }
       raf=requestAnimationFrame(loop);
     }
@@ -393,16 +392,15 @@ const mjDernier={};   // dernier mini-jeu joué par chaque joueur (jamais deux f
 function mjChoisir(me){const L=mjListe(),ch=L.length>1?L.filter(x=>x.id!==mjDernier[me]):L,jeu=ch[Math.floor(Math.random()*ch.length)];mjDernier[me]=jeu.id;return jeu}
 /* Cadeau « sous condition » : un mini-jeu au hasard (jamais deux fois le même d'affilée), 2 essais */
 async function mjCase(me){
-    let jeu=mjChoisir(me);
+  /* v3.94 : le mini-jeu affiche lui-même GAGNÉ ! ou PERDU ! (MJ.essai = 0 : 1re chance, 1 : 2e chance) */
+  let jeu=mjChoisir(me);
   for(let essai=0;essai<2;essai++){
     if(essai===1)jeu=mjChoisir(me);
+    MJ.essai=essai;
     const ok=await jeu.fn(me);clearUI();
-    if(ok)return true;
-    if(essai===0){
-      const el=ov(`<div class="emo">${jeu.emo}</div><h2>Raté !</h2><div class="sub">${av(me)} ${nm(me)}, une deuxième chance, avec un autre jeu !</div>${tapHint()}`,'light');
-      await waitTap(el,700);clearUI();
-    }
+    if(ok){MJ.essai=undefined;return true}
   }
+  MJ.essai=undefined;
   return false;
 }
 /* Menu de test (écran des réglages) : lancer un mini-jeu sans tourner la roue */
@@ -423,4 +421,4 @@ async function mjMenu(){
     msg=ok?'✅ Réussi ! Tu veux rejouer ?':'❌ Raté. Tu veux réessayer ?';
   }
 }
-window.MJ_TEST={mjDraw,mjChoisir,mjNew,mjUpdate,mjTraineau,mjCadeaux,mjlNew,mjlUpdate,mjlTap,mjLutins,mjBonhomme,mjbNew,mjbUpdate,mjbTap,mjbMove,mjbUp,mjbaNew,mjbaUpdate,mjbaTap,mjbaMove,mjbaUp,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDraw,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjCourse,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjrNew,mjrUpdate,mjrJump,mjrDown,mjrUp,mjrDrag,mjrSlide,mjrKey,mjrBox,mjrPano,mjrDraw,mjLoad,MJ,MJR_AIR,mjMenu};
+window.MJ_TEST={trans,mjDraw,mjChoisir,mjNew,mjUpdate,mjTraineau,mjCadeaux,mjlNew,mjlUpdate,mjlTap,mjLutins,mjBonhomme,mjbNew,mjbUpdate,mjbTap,mjbMove,mjbUp,mjbaNew,mjbaUpdate,mjbaTap,mjbaMove,mjbaUp,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDraw,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjCourse,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjrNew,mjrUpdate,mjrJump,mjrDown,mjrUp,mjrDrag,mjrSlide,mjrKey,mjrBox,mjrPano,mjrDraw,mjLoad,MJ,MJR_AIR,mjMenu};
