@@ -1,6 +1,6 @@
 // Teste les règles du mini-jeu du traîneau sans écran : un joueur qui esquive doit gagner, un joueur immobile doit perdre.
 const { charger } = require('./_faux-navigateur.js');
-const T = charger(null, 'mjNew,mjUpdate,mjcNew,mjcUpdate,mjlNew,mjlUpdate,mjlTap,mjbNew,mjbUpdate,mjbTap,mjbMove,mjbUp,mjbaNew,mjbaUpdate,mjbaTap,mjbaMove,mjbaUp,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjkNew,mjkUpdate,mjkTir,mjkPos,mjrNew,mjrUpdate,mjrJump,mjrDown,mjrUp,mjrDrag,mjrSlide,mjrBox');
+const T = charger(null, 'mjNew,mjUpdate,mjcNew,mjcUpdate,mjlNew,mjlUpdate,mjlTap,mjbNew,mjbUpdate,mjbTap,mjbMove,mjbUp,mjbaNew,mjbaUpdate,mjbaTap,mjbaMove,mjbaUp,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjkNew,mjkUpdate,mjkTir,mjkPos,mjrNew,mjrUpdate,mjrJump,mjrDown,mjrUp,mjrDrag,mjrSlide,mjrBox');
 let ok = true;
 const dt = 1 / 60, MJ_ZS = .86;
 function jouer(easy, bot) {
@@ -294,4 +294,48 @@ if (!ok) { console.error('ÉCHEC mini-jeu'); process.exit(1); }
   const chute = s.lives === 2 && s.rows[1].sl[1].gone && !s.done && s.chutes === 1;
   console.log('Pont de glace, dalle fragile (cœur perdu, dalle disparue, la partie continue) :', chute ? 'OK' : 'ÉCHEC', s.lives, s.chutes, s.done);
   if (!chute) process.exitCode = 1;
+}
+
+// --- mini-jeu : la descente en luge (réflexe, parcours aléatoire) ---
+{
+  const dtg = 1 / 60;
+  function partieLuge(easy, mode) {   // 'bot' réagit ~0,3 s à l'avance ; 'hasard' change de voie au hasard ; 'idle' ne bouge pas
+    const s = T.mjgNew(easy); let n = 0, prochain = 0;
+    while (!s.done && n++ < 60 * 400) {
+      if (mode === 'bot') {
+        const L = Math.ceil(s.speed * .3) + 1; let bons = [0, 1, 2];
+        for (let k = s.nk; k <= Math.min(s.last, s.nk + L); k++) { const R = s.rows[k]; for (const o of R.o) bons = bons.filter(c => c !== o.lane); }
+        let cible = bons.includes(s.lane) ? s.lane : (bons.includes(1) ? 1 : bons[0]);
+        for (let k = s.nk; k <= Math.min(s.last, s.nk + Math.ceil(s.speed * .6)); k++) { const R = s.rows[k]; if (R.g >= 0 && bons.includes(R.g)) { cible = R.g; break; } }
+        if (cible != null) T.mjgLane(s, cible);
+      } else if (mode === 'hasard' && s.t >= prochain) { T.mjgLane(s, Math.floor(Math.random() * 3)); prochain = s.t + .25; }
+      T.mjgUpdate(s, dtg); s.ev.length = 0;
+    }
+    return s;
+  }
+  let b = 0, idle = 0, hasard = 0, portes = 0, ch = 0; const N = 40;
+  for (let i = 0; i < N; i++) {
+    const x = partieLuge(false, 'bot'); if (x.done === 'win') b++; portes += x.gates;
+    if (partieLuge(false, 'idle').done === 'lose') idle++;
+    if (partieLuge(false, 'hasard').done === 'win') hasard++;
+  }
+  let a = 0, ai = 0; for (let i = 0; i < N; i++) { const x = partieLuge(true, 'idle'); if (x.done === 'win') a++; ch += x.hits; if (partieLuge(true, 'bot').done === 'win') ai++; }
+  const bon = b >= N * .9 && idle >= N * .95 && hasard <= N * .3 && a === N && ai === N && ch > 0;
+  console.log(`Luge (réflexe) : adultes réactifs ${b}/${N} gagnent (${(portes / N).toFixed(1)} portes), immobiles perdent ${idle}/${N}, au hasard gagnent ${hasard}/${N} ; Alix immobile gagne ${a}/${N} (${ch} chocs), réactif ${ai}/${N}`, bon ? 'OK' : 'ÉCHEC');
+  if (!bon) process.exitCode = 1;
+  // un obstacle sur sa voie : cœur perdu, la partie continue ; une voie libre : rien
+  const s = T.mjgNew(false); for (const R of s.rows) { R.o = []; R.g = -1; R.r = -1; R.st = -1; }
+  s.rows[5].o.push({ kind: 'rock', lane: 1, seed: 1, hit: false });
+  for (let i = 0; i < 200; i++) T.mjgUpdate(s, dtg);
+  const choc = s.lives === 2 && s.hits === 1 && !s.done;
+  const s2 = T.mjgNew(false); for (const R of s2.rows) { R.o = []; R.g = -1; R.r = -1; R.st = -1; }
+  s2.rows[5].o.push({ kind: 'rock', lane: 1, seed: 1, hit: false }); T.mjgLane(s2, 0);
+  for (let i = 0; i < 200; i++) T.mjgUpdate(s2, dtg);
+  // un tremplin : on décolle puis l'obstacle suivant est survolé
+  const s3 = T.mjgNew(false); for (const R of s3.rows) { R.o = []; R.g = -1; R.r = -1; R.st = -1; }
+  s3.rows[5].r = 1; s3.rows[7].o.push({ kind: 'rock', lane: 1, seed: 1, hit: false }); s3.rows[7].st = 1;
+  let vole = false; for (let i = 0; i < 240; i++) { T.mjgUpdate(s3, dtg); if (s3.air) vole = true; }
+  const ok = choc && s2.lives === 3 && vole && s3.hits === 0;
+  console.log('Luge, règles (choc = −1 cœur, voie libre = rien, tremplin = survol) :', ok ? 'OK' : 'ÉCHEC', s.lives, s2.lives, vole, s3.hits);
+  if (!ok) process.exitCode = 1;
 }
