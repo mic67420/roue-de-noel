@@ -62,14 +62,12 @@ function askNew(){
 /* ============ REGLAGES ============ */
 function showSettings(){
   showScreen('settings');
-  const cfg=Object.assign({total:25,thr:3,boost:2},store.get(KEYCFG)||{});
+  const cfg=Object.assign({total:25},store.get(KEYCFG)||{});
   const el=$('settings');
-  const lim={total:[6,40],thr:[0,10],boost:[1,5]};
+  const lim={total:[6,40]};
   const draw=()=>{
     el.innerHTML=`<div class="panel"><h2>Réglages de la partie</h2>
       <div class="setRow"><div>Nombre de cadeaux<small>tous numérotés, de 1 à ${cfg.total}</small></div><div class="step"><button data-k="total" data-d="-1">−</button><b>${cfg.total}</b><button data-k="total" data-d="1">+</button></div></div>
-      <div class="setRow"><div>Fin de partie « chaude » à partir de<small>cadeaux restants (les cases spéciales deviennent plus fréquentes)</small></div><div class="step"><button data-k="thr" data-d="-1">−</button><b>${cfg.thr}</b><button data-k="thr" data-d="1">+</button></div></div>
-      <div class="setRow"><div>Multiplicateur des cases spéciales<small>1 = aucun changement</small></div><div class="step"><button data-k="boost" data-d="-1">−</button><b>×${cfg.boost}</b><button data-k="boost" data-d="1">+</button></div></div>
       ${installEv&&!isStandalone()?'<div class="btnRow"><button class="btn r" id="sInstall">📲 Installer l’application</button></div>':''}${(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!isStandalone())?'<div class="sub s">📲 iPhone : touche Partager, puis « Sur l’écran d’accueil »</div>':''}
       <div class="btnRow"><button class="btn g" id="sMus">🎵 Musique</button><button class="btn g" id="sVid">🎬 Père Noël (vidéo)</button><button class="btn" id="sGo">🎄 Lancer la partie</button></div>
       <div class="btnRow"><button class="btn g" id="sMJ">🎮 Tester les mini-jeux</button><button class="btn g" id="sMaj">🔄 Mettre à jour</button></div></div>`;

@@ -35,7 +35,7 @@ console.log('Roue : 10 cases (6 spéciales + 4 cadeaux), jamais deux cadeaux cô
   const stats = {};
   for (const total of [6, 12, 25, 40]) {
     for (let g = 0; g < 50; g++) {
-      const S = T.newState({ total, thr: 3, boost: 2 }); T.setS(S);
+      const S = T.newState({ total }); T.setS(S);
       let n = 0, guard = 0;
       while (!T.gameOver() && guard < 5000) { guard++; S.current = Math.floor(Math.random() * 5); const r = await T.resolveSeg(S.layout[T.pickSeg()]); if (r !== 'relaunch') n++; }
       const all = S.players.flatMap(p => p.gifts), set = new Set(all);

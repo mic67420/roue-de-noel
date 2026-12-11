@@ -299,7 +299,7 @@ function buildLayout(){
   return slots;
 }
 function newState(cfg){
-  return{ver:VERSION,set:{total:cfg.total,thr:cfg.thr,boost:cfg.boost},
+  return{ver:VERSION,set:{total:cfg.total},
     players:PLAYERS.map(()=>({gifts:[]})),pool:Array.from({length:cfg.total},(_,i)=>i+1),
     shields:[],layout:buildLayout(),current:-1,phase:'smallReady'};
 }
@@ -317,12 +317,7 @@ function weightedPlayer(){
   return PLAYERS.length-1;
 }
 function pickSeg(){
-  const left=S.pool.length;
-  const boost=left<=S.set.thr?S.set.boost:1;
-  const w=S.layout.map(s=>s.k==='gift'?1:boost),tot=w.reduce((a,b)=>a+b,0);
-  let r=Math.random()*tot;
-  for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}
-  return w.length-1;
+  return rnd(S.layout.length);      // v3.97 : les 10 cases ont toujours la même chance (plus de « fin chaude »)
 }
 const gameOver=()=>S.pool.length===0;
 

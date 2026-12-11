@@ -284,7 +284,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.96';
+const VERSION='3.97';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -4600,7 +4600,7 @@ function buildLayout(){
   return slots;
 }
 function newState(cfg){
-  return{ver:VERSION,set:{total:cfg.total,thr:cfg.thr,boost:cfg.boost},
+  return{ver:VERSION,set:{total:cfg.total},
     players:PLAYERS.map(()=>({gifts:[]})),pool:Array.from({length:cfg.total},(_,i)=>i+1),
     shields:[],layout:buildLayout(),current:-1,phase:'smallReady'};
 }
@@ -4618,12 +4618,7 @@ function weightedPlayer(){
   return PLAYERS.length-1;
 }
 function pickSeg(){
-  const left=S.pool.length;
-  const boost=left<=S.set.thr?S.set.boost:1;
-  const w=S.layout.map(s=>s.k==='gift'?1:boost),tot=w.reduce((a,b)=>a+b,0);
-  let r=Math.random()*tot;
-  for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}
-  return w.length-1;
+  return rnd(S.layout.length);      // v3.97 : les 10 cases ont toujours la même chance (plus de « fin chaude »)
 }
 const gameOver=()=>S.pool.length===0;
 
@@ -4909,14 +4904,12 @@ function askNew(){
 /* ============ REGLAGES ============ */
 function showSettings(){
   showScreen('settings');
-  const cfg=Object.assign({total:25,thr:3,boost:2},store.get(KEYCFG)||{});
+  const cfg=Object.assign({total:25},store.get(KEYCFG)||{});
   const el=$('settings');
-  const lim={total:[6,40],thr:[0,10],boost:[1,5]};
+  const lim={total:[6,40]};
   const draw=()=>{
     el.innerHTML=`<div class="panel"><h2>Réglages de la partie</h2>
       <div class="setRow"><div>Nombre de cadeaux<small>tous numérotés, de 1 à ${cfg.total}</small></div><div class="step"><button data-k="total" data-d="-1">−</button><b>${cfg.total}</b><button data-k="total" data-d="1">+</button></div></div>
-      <div class="setRow"><div>Fin de partie « chaude » à partir de<small>cadeaux restants (les cases spéciales deviennent plus fréquentes)</small></div><div class="step"><button data-k="thr" data-d="-1">−</button><b>${cfg.thr}</b><button data-k="thr" data-d="1">+</button></div></div>
-      <div class="setRow"><div>Multiplicateur des cases spéciales<small>1 = aucun changement</small></div><div class="step"><button data-k="boost" data-d="-1">−</button><b>×${cfg.boost}</b><button data-k="boost" data-d="1">+</button></div></div>
       ${installEv&&!isStandalone()?'<div class="btnRow"><button class="btn r" id="sInstall">📲 Installer l’application</button></div>':''}${(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!isStandalone())?'<div class="sub s">📲 iPhone : touche Partager, puis « Sur l’écran d’accueil »</div>':''}
       <div class="btnRow"><button class="btn g" id="sMus">🎵 Musique</button><button class="btn g" id="sVid">🎬 Père Noël (vidéo)</button><button class="btn" id="sGo">🎄 Lancer la partie</button></div>
       <div class="btnRow"><button class="btn g" id="sMJ">🎮 Tester les mini-jeux</button><button class="btn g" id="sMaj">🔄 Mettre à jour</button></div></div>`;
