@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.94';
+const VERSION='3.95';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -673,11 +673,11 @@ const AE=(()=>{
   }
   /* v3.92 : vraies musiques de Noël (Openverse, voir CREDITS.md), un fichier par morceau dans musique/.
      Roue et menus : « Douce nuit » toujours, en boucle (v3.93, demande de Mic). Mini-jeux : morceaux rythmés. */
-  const MLIST={roue:['douce_nuit'],jeu:['jeu1','jeu2','jeu3','jeu4','jeu5','jeu6']};
+  const MLIST={roue:['douce_nuit'],jeu:['jeu1','jeu2','jeu3','jeu4','jeu5','jeu6','calme2','calme3','calme4','calme5','calme6','calme7']}; /* v3.95 : mini-jeux = les 12 autres morceaux, au hasard */
   function startBgMusic(){
     if(bgStarted)return;bgStarted=true;
     /* téléchargement l'un après l'autre : Douce nuit tout de suite, puis 2 calmes, puis les rythmés, puis le reste */
-    const ordre=['douce_nuit','jeu1','jeu2','jeu3','jeu4','jeu5','jeu6'];
+    const ordre=['douce_nuit'].concat(MLIST.jeu);
     let i=0;
     (function suite(){
       if(i>=ordre.length)return;const n=ordre[i++];
@@ -698,7 +698,9 @@ const AE=(()=>{
   function defTrack(force,res){
     if(userMusic||!ctx)return;
     const list=(mmode==='jeu'?MLIST.jeu:MLIST.roue).filter(n=>MB[n]);
-    const nom=list[midx%Math.max(1,list.length)];if(!nom||!MB[nom])return;
+    let nom=list[midx%Math.max(1,list.length)];
+    if(mmode==='jeu'&&list.length>1&&!(res&&res.n)){const l2=list.filter(n=>n!==curTrack);nom=l2[Math.floor(Math.random()*l2.length)]}
+    if(!nom||!MB[nom])return;
     if(nom===curTrack&&el&&!force&&!el.paused)return;
     ensureEl();curTrack=nom;
     if(el._u)URL.revokeObjectURL(el._u);
