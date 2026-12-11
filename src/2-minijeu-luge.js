@@ -1,14 +1,15 @@
 /* ---- Mini-jeu : LA DESCENTE EN LUGE (v3.102) ----
    Vue 3D derrière le Père Noël sur sa luge. La pente défile toute seule et accélère ; 3 voies (gauche, milieu, droite) :
-   on touche la gauche / le milieu / la droite de l'écran (ou on glisse) et il change de voie tout de suite.
+   il change de voie tout de suite.
    Le parcours est tiré au hasard à chaque partie (virages, 4 décors qui se succèdent dans un ordre différent) :
    - PORTES de slalom (deux piquets) : passer entre les piquets = une porte de gagnée ;
    - TREMPLINS : on décolle, on est en l'air environ 1 s (aucun obstacle ne touche) et on ramasse des étoiles (6 étoiles = +1 cœur) ;
    - OBSTACLES : rochers, troncs, bonhommes de neige, rennes qui traversent la piste. Un choc = −1 cœur et la luge ralentit.
-   Adultes : 3 cœurs, ≈ 60 s, 12 portes, il en faut 8 pour gagner, vitesse 3 → 7 rangées/s, obstacles de plus en plus serrés.
+   v3.103 : 4 VOIES ; adultes : deux flèches (gauche / droite, comme le traîneau), chaque appui = UNE voie de décalage (`mjgMove`) ; Alix : il touche directement la voie voulue (écran en 4 zones).
+   Adultes : 3 cœurs, ≈ 60 s, 12 portes, il en faut 8 pour gagner, vitesse 3,6 → 9 rangées/s, obstacles de plus en plus serrés (jamais impossibles à atteindre à une voie par appui).
    Alix : vitesse 1,8 → 3,2, pas de chrono ni de cœurs (un choc ne fait que ralentir), 3 portes larges (bonus), il gagne en arrivant en bas.
    Règles : mjgNew / mjgUpdate / mjgLane (testables sans écran) ; dessin : mjgDraw. Tout est dessiné en code (sauf le Père Noël, images déjà embarquées). */
-const MJG_ADU={v0:3,v1:7,T:60,gap0:.8,gap1:.45,gates:12,need:8,ramps:5},MJG_ALIX={v0:1.8,v1:3.2,T:45,gap0:1.6,gap1:1.2,gates:3,need:0,ramps:4};
+const MJG_ADU={v0:3.6,v1:9,T:60,gap0:.8,gap1:.45,gates:12,need:8,ramps:5},MJG_ALIX={v0:1.8,v1:3.2,T:45,gap0:1.6,gap1:1.2,gates:3,need:0,ramps:4};
 const MJG_D0=2.6,MJG_FIN=2;
 function mjgV(t,easy){const P=easy?MJG_ALIX:MJG_ADU,p=Math.min(1,t/P.T);return P.v0+(P.v1-P.v0)*Math.pow(p,1.3)}
 function mjgOff(s,r){return(Math.sin(r*.035+s.ph[0])+.5*Math.sin(r*.09+s.ph[1]))*Math.min(1,Math.max(0,(r-8)/25))}   // décalage latéral de la piste (virages), en voies
@@ -20,26 +21,34 @@ function mjgNew(easy){
   const N=Math.floor(posT)-4,rows=[];
   for(let k=0;k<=N+2;k++)rows.push({o:[],g:-1,gs:null,r:-1,st:-1,stg:false});
   const vAt=k=>mjgV(tr[Math.min(k,tr.length-1)],easy),lib=new Array(N+3).fill(false),gateRows=[];
-  for(let i=0;i<P.gates;i++){const k=Math.round(14+(N-30)*(i+.5)/P.gates+(Math.random()-.5)*4);rows[k].g=Math.floor(Math.random()*3);gateRows.push(k)}
+  for(let i=0;i<P.gates;i++){const k=Math.round(14+(N-30)*(i+.5)/P.gates+(Math.random()-.5)*4);rows[k].g=Math.floor(Math.random()*4);gateRows.push(k)}
   for(let i=0;i<P.ramps;i++){
     let k=Math.round(20+(N-44)*(i+.5)/P.ramps+(Math.random()-.5)*6);
     if(gateRows.some(q=>Math.abs(q-k)<4))k+=5;
-    const c=Math.floor(Math.random()*3);rows[k].r=c;for(let j=2;j<=4;j++)rows[k+j].st=c;
+    const c=Math.floor(Math.random()*4);rows[k].r=c;for(let j=2;j<=4;j++)rows[k+j].st=c;
     const L=Math.ceil(vAt(k)*1.0)+3;for(let j=-2;j<=L&&k+j<=N;j++)lib[k+j]=true;
   }
-  let k=9;
+  let k=9,sure=1;   // sure = voie de départ supposée du joueur (pour garder le parcours atteignable à une voie par appui)
   while(k<N-5){
     const p=k/N,vloc=vAt(k),gapT=P.gap0+(P.gap1-P.gap0)*p,gaps=Math.max(2,Math.ceil(gapT*vloc));
     if(lib[k]){k++;continue}
-    const n2=!easy&&Math.random()<.2+.5*p;
-    let lanes=[0,1,2].sort(()=>Math.random()-.5).slice(0,n2?2:1);
-    const gz=gateRows.filter(q=>k>=q-3&&k<=q+1).map(q=>rows[q].g);   // la voie d'une porte toute proche reste libre
-    lanes=lanes.filter(c=>!gz.includes(c));
-    for(const c of lanes){
+    const gz=gateRows.filter(q=>k>=q-3&&k<=q+1).map(q=>rows[q].g);   // la voie d'une porte proche reste libre
+    const maxMove=easy?3:Math.max(1,Math.min(3,Math.floor(gapT/.3)));
+    let bloques=null;
+    for(let essai=0;essai<12&&!bloques;essai++){
+      const nb=easy?1:(Math.random()<.15+.5*p?(Math.random()<.25+.3*p?3:2):1);
+      let bl=[0,1,2,3].sort(()=>Math.random()-.5).slice(0,nb).filter(c=>!gz.includes(c));
+      const libres=[0,1,2,3].filter(c=>!bl.includes(c));
+      if(libres.length&&libres.some(c=>Math.abs(c-sure)<=maxMove))bloques=bl;
+    }
+    if(!bloques)bloques=[[0,1,2,3].filter(c=>c!==sure&&!gz.includes(c))[0]].filter(c=>c!=null);
+    for(const c of bloques){
       const kind=['rock','trunk','snow','deer'][Math.floor(Math.random()*4)],o={kind,lane:c,seed:Math.random()*100,hit:false};
-      if(kind==='deer')o.from=(c+1+Math.floor(Math.random()*2))%3;
+      if(kind==='deer'){const autres=[0,1,2,3].filter(x=>x!==c);o.from=autres[Math.floor(Math.random()*autres.length)]}
       rows[k].o.push(o);
     }
+    const libres=[0,1,2,3].filter(c=>!bloques.includes(c)).sort((x,y)=>Math.abs(x-sure)-Math.abs(y-sure));
+    if(libres.length)sure=libres[0];
     k+=gaps;
   }
   const order=[0,1,2,3].sort(()=>Math.random()-.5);
@@ -48,12 +57,12 @@ function mjgNew(easy){
 }
 function mjgLane(s,c){
   if(s.done||s.fin||s.dead>0)return false;
-  c=Math.max(0,Math.min(2,c));if(c===s.lane)return false;
+  c=Math.max(0,Math.min(3,c));if(c===s.lane)return false;
   s.lane=c;s.ev.push({k:'voie'});return true;
 }
+function mjgMove(s,d){return mjgLane(s,s.lane+d)}   // une flèche = une voie de décalage
 function mjgKey(s,k){
-  if(k==='ArrowLeft'||k==='a')mjgLane(s,s.lane-1);else if(k==='ArrowRight'||k==='d')mjgLane(s,s.lane+1);
-  else if(k==='ArrowUp'||k==='w'||k==='ArrowDown'||k==='s')mjgLane(s,1);
+  if(k==='ArrowLeft'||k==='a'||k==='q')mjgMove(s,-1);else if(k==='ArrowRight'||k==='d')mjgMove(s,1);
 }
 function mjgCross(s,k){
   const R=s.rows[k];
@@ -164,7 +173,7 @@ function mjgStar(g,x,y,r,rot){
 }
 function mjgDraw(g,s,W,H,tm){
   const D0=MJG_D0,cw=H*.34,hy=H*.2,yS=H*.88,pos=s.pos,easy=s.easy,offP=mjgOff(s,pos);
-  const P=(c,r)=>{const d=r-pos+D0;return[W/2+(c-1+mjgOff(s,r)-offP)*cw*D0/d,hy+(yS-hy)*D0/d,D0/d]};
+  const P=(c,r)=>{const d=r-pos+D0;return[W/2+(c-1.5+mjgOff(s,r)-offP)*cw*D0/d,hy+(yS-hy)*D0/d,D0/d]};
   // décor du fond (fondu quand le décor change)
   const th=mjgTheme(s,pos+10);
   if(s.thCur==null){s.thCur=th;s.thPrev=th;s.thT0=-9}
@@ -178,11 +187,11 @@ function mjgDraw(g,s,W,H,tm){
   // la piste
   for(let r=r1;r>=r0;r--){
     const rn=Math.max(r-.5,pos-D0+.7),rf=r+.5;if(rn>=rf)continue;
-    const a=P(-.6,rn),b=P(2.6,rn),c=P(2.6,rf),d=P(-.6,rf),v=Math.round(246+Math.sin(r*.3)*3);
+    const a=P(-.6,rn),b=P(3.6,rn),c=P(3.6,rf),d=P(-.6,rf),v=Math.round(246+Math.sin(r*.3)*3);
     g.fillStyle='rgb('+(v-4)+','+v+',255)';g.beginPath();g.moveTo(a[0]-1,a[1]+1);g.lineTo(b[0]+1,b[1]+1);g.lineTo(c[0]+1,c[1]);g.lineTo(d[0]-1,d[1]);g.closePath();g.fill();
   }
   const line=(c,col,w)=>{g.strokeStyle=col;g.beginPath();let st=false;for(let r=r1+.5;r>=Math.max(r0,pos-D0+.8);r-=.5){const p=P(c,r);g.lineWidth=Math.max(1,w*p[2]);st?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]);st=true}g.stroke()};
-  g.lineCap='round';line(.5,'rgba(120,160,205,.22)',3);line(1.5,'rgba(120,160,205,.22)',3);line(-.6,'rgba(90,130,185,.55)',7);line(2.6,'rgba(90,130,185,.55)',7);
+  g.lineCap='round';line(.5,'rgba(120,160,205,.22)',3);line(1.5,'rgba(120,160,205,.22)',3);line(2.5,'rgba(120,160,205,.22)',3);line(-.6,'rgba(90,130,185,.55)',7);line(3.6,'rgba(90,130,185,.55)',7);
   // brume de l'horizon
   const fg=g.createLinearGradient(0,hy-4,0,hy+H*.09);fg.addColorStop(0,'rgba(220,235,250,.9)');fg.addColorStop(1,'rgba(220,235,250,0)');g.fillStyle=fg;g.fillRect(0,hy-4,W,H*.09);
   let santaDone=false;
@@ -213,35 +222,35 @@ function mjgDraw(g,s,W,H,tm){
     const p=P(1,r),d=r-pos+D0;if(d<.8)continue;const f=p[2],T=mjgTheme(s,r);
     // décor des bords
     if(r>2){
-      const L=P(-1.6-mjtHash(r,1)*1.2,r),Rr=P(3.6+mjtHash(r,2)*1.2,r),hs=cw*f;
+      const L=P(-1.6-mjtHash(r,1)*1.2,r),Rr=P(4.6+mjtHash(r,2)*1.2,r),hs=cw*f;
       if(T===0){
         if(mjtHash(r,3)<.7)mjgSapin(g,L[0],L[1],hs*(1.2+mjtHash(r,5)*.7));
         if(mjtHash(r,4)<.7)mjgSapin(g,Rr[0],Rr[1],hs*(1.2+mjtHash(r,6)*.7));
       }else if(T===1){
-        for(const sd of[0,1]){const a=P(sd?2.9:-.9,r-.5),b=P(sd?2.9:-.9,r+.5),hh=cw*(1.7+mjtHash(r,7+sd)*.5);
+        for(const sd of[0,1]){const a=P(sd?3.9:-.9,r-.5),b=P(sd?3.9:-.9,r+.5),hh=cw*(1.7+mjtHash(r,7+sd)*.5);
           const hn=hh*a[2],hf=hh*b[2],v=Math.round(96+mjtHash(r,8+sd)*10);
           g.fillStyle='rgb('+v+','+(v+8)+','+(v+24)+')';g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(b[0],b[1]-hf);g.lineTo(a[0],a[1]-hn);g.closePath();g.fill();
           g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.moveTo(a[0],a[1]-hn);g.lineTo(b[0],b[1]-hf);g.lineTo(b[0],b[1]-hf+hf*.12);g.lineTo(a[0],a[1]-hn+hn*.12);g.closePath();g.fill()}
       }else if(T===2){
-        if(r%3===0){for(const sd of[0,1]){const q=sd?P(3.4,r):P(-1.5,r),w=hs*1.1,hh=hs*.8;
+        if(r%3===0){for(const sd of[0,1]){const q=sd?P(4.4,r):P(-1.5,r),w=hs*1.1,hh=hs*.8;
           g.fillStyle=['#b4583a','#4a6fa5','#a8893a','#6a8f5a'][Math.floor(mjtHash(r,10+sd)*4)];g.fillRect(q[0]-w/2,q[1]-hh,w,hh);
           g.fillStyle='#f4fbff';g.beginPath();g.moveTo(q[0]-w*.62,q[1]-hh);g.lineTo(q[0]+w*.62,q[1]-hh);g.lineTo(q[0],q[1]-hh-hs*.5);g.closePath();g.fill();
           g.fillStyle='#ffd878';g.fillRect(q[0]-w*.32,q[1]-hh*.7,w*.2,w*.2);g.fillRect(q[0]+w*.12,q[1]-hh*.7,w*.2,w*.2);g.fillStyle='#5a3a20';g.fillRect(q[0]-w*.08,q[1]-hh*.4,w*.16,hh*.4)}}
         if(r%4===1){const q=P(-.95,r);g.strokeStyle='#4a5566';g.lineWidth=Math.max(1.5,4*f);g.beginPath();g.moveTo(q[0],q[1]);g.lineTo(q[0],q[1]-hs*.9);g.stroke();
           const gl=g.createRadialGradient(q[0],q[1]-hs*.9,0,q[0],q[1]-hs*.9,hs*.35);gl.addColorStop(0,'rgba(255,225,140,.95)');gl.addColorStop(1,'rgba(255,225,140,0)');g.fillStyle=gl;g.beginPath();g.arc(q[0],q[1]-hs*.9,hs*.35,0,6.283);g.fill()}
       }else{
-        for(const sd of[0,1]){const a=P(sd?2.8:-.8,r-.5),b=P(sd?2.8:-.8,r+.5),hh=cw*2.2,hn=hh*a[2],hf=hh*b[2];
+        for(const sd of[0,1]){const a=P(sd?3.8:-.8,r-.5),b=P(sd?3.8:-.8,r+.5),hh=cw*2.2,hn=hh*a[2],hf=hh*b[2];
           g.fillStyle='rgb('+(110+Math.round(mjtHash(r,9+sd)*10))+',185,230)';g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(b[0],b[1]-hf);g.lineTo(a[0],a[1]-hn);g.closePath();g.fill()}
         if(r%3===0){const base=P(1,r);g.lineCap='round';
-          g.strokeStyle='rgba(40,110,170,.75)';g.lineWidth=Math.max(3,22*f);g.beginPath();for(let i=0;i<=16;i++){const a=Math.PI-i*Math.PI/16,q=P(1+1.85*Math.cos(a),r);const yy=q[1]-Math.sin(a)*cw*1.5*f;i?g.lineTo(q[0],yy):g.moveTo(q[0],yy)}g.stroke();
-          g.strokeStyle='rgba(200,240,255,.95)';g.lineWidth=Math.max(1.5,8*f);g.beginPath();for(let i=0;i<=16;i++){const a=Math.PI-i*Math.PI/16,q=P(1+1.85*Math.cos(a),r);const yy=q[1]-Math.sin(a)*cw*1.5*f;i?g.lineTo(q[0],yy):g.moveTo(q[0],yy)}g.stroke()}
+          g.strokeStyle='rgba(40,110,170,.75)';g.lineWidth=Math.max(3,22*f);g.beginPath();for(let i=0;i<=16;i++){const a=Math.PI-i*Math.PI/16,q=P(1.5+2.35*Math.cos(a),r);const yy=q[1]-Math.sin(a)*cw*1.5*f;i?g.lineTo(q[0],yy):g.moveTo(q[0],yy)}g.stroke();
+          g.strokeStyle='rgba(200,240,255,.95)';g.lineWidth=Math.max(1.5,8*f);g.beginPath();for(let i=0;i<=16;i++){const a=Math.PI-i*Math.PI/16,q=P(1.5+2.35*Math.cos(a),r);const yy=q[1]-Math.sin(a)*cw*1.5*f;i?g.lineTo(q[0],yy):g.moveTo(q[0],yy)}g.stroke()}
       }
-      if(r%4===0){for(const c of[-.75,2.75]){const q=P(c,r),hh=cw*.55*f;g.fillStyle='#fff';g.fillRect(q[0]-3*f,q[1]-hh,6*f,hh);g.fillStyle='#d83a3a';g.fillRect(q[0]-3*f,q[1]-hh,6*f,hh*.35);g.fillRect(q[0]-3*f,q[1]-hh*.55,6*f,hh*.2)}}
+      if(r%4===0){for(const c of[-.75,3.75]){const q=P(c,r),hh=cw*.55*f;g.fillStyle='#fff';g.fillRect(q[0]-3*f,q[1]-hh,6*f,hh);g.fillStyle='#d83a3a';g.fillRect(q[0]-3*f,q[1]-hh,6*f,hh*.35);g.fillRect(q[0]-3*f,q[1]-hh*.55,6*f,hh*.2)}}
     }
     if(r===s.N+1||r===s.N){
       if(r===s.N+1)continue;
       // ligne d'arrivée : portique à damier
-      const a=P(-.75,r),b=P(2.75,r),hh=cw*1.35*f,bh=cw*.3*f;
+      const a=P(-.75,r),b=P(3.75,r),hh=cw*1.35*f,bh=cw*.3*f;
       g.fillStyle='#fff';g.fillRect(a[0]-5*f,a[1]-hh,10*f,hh);g.fillRect(b[0]-5*f,b[1]-hh,10*f,hh);
       g.fillStyle='#d83a3a';for(let i=0;i<5;i++){g.fillRect(a[0]-5*f,a[1]-hh+i*hh/5,10*f,hh/10);g.fillRect(b[0]-5*f,b[1]-hh+i*hh/5,10*f,hh/10)}
       const n=14,w=(b[0]-a[0])/n;for(let i=0;i<n;i++)for(let j=0;j<2;j++){g.fillStyle=(i+j)%2?'#fff':'#222';g.fillRect(a[0]+i*w,a[1]-hh+j*bh/2,w+.5,bh/2+.5)}
@@ -295,32 +304,25 @@ function mjgDraw(g,s,W,H,tm){
     if(s.stars>0){g.fillStyle='#ffd23a';g.font=`bold ${22*u}px Georgia,serif`;g.fillText('★ '+s.stars,W/2,228*u)}
     g.restore();
   }
-  // les 3 zones à toucher
-  {
-    const fade=easy?.55:Math.max(0,Math.min(1,(12-s.t)/4))*.9+.12;
-    if(fade>.02&&!s.fin){
-      g.save();g.textAlign='center';g.textBaseline='middle';g.font=`bold ${H*.04}px Georgia,serif`;
-      const nom=['GAUCHE','MILIEU','DROITE'],ww=W/3,y0=H*.8,hh=H*.17;
-      for(let c=0;c<3;c++){
-        const act=c===s.lane;g.globalAlpha=Math.min(1,fade)*(act?1:.7);
-        g.fillStyle=act?'rgba(255,228,138,.38)':'rgba(255,255,255,.14)';rrect(g,c*ww+W*.012,y0,ww-W*.024,hh,H*.03);g.fill();
-        g.lineWidth=3;g.strokeStyle=act?'rgba(255,228,138,.9)':'rgba(255,255,255,.4)';g.stroke();
-        g.fillStyle='#fff';g.fillText(nom[c],c*ww+ww/2,y0+hh/2);
-      }
-      g.restore();
-    }
+  // Alix : l'écran est coupé en 4 zones (il touche la voie voulue) ; les adultes ont les deux flèches du HUD
+  if(easy&&!s.fin){
+    g.save();const ww=W/4,y0=H*.8,hh=H*.17;
+    for(let c=0;c<4;c++){const act=c===s.lane;g.globalAlpha=act?.95:.6;g.fillStyle=act?'rgba(255,228,138,.38)':'rgba(255,255,255,.14)';rrect(g,c*ww+W*.008,y0,ww-W*.016,hh,H*.03);g.fill();g.lineWidth=3;g.strokeStyle=act?'rgba(255,228,138,.9)':'rgba(255,255,255,.4)';g.stroke()}
+    g.restore();
   }
   if(s.t<(easy?12:8)&&!s.fin){g.save();g.globalAlpha=.75+.25*Math.sin(tm*5);g.textAlign='center';g.textBaseline='middle';g.font=`bold ${H*.046}px Georgia,serif`;g.lineWidth=5;g.strokeStyle='#0a2250';const m='Passe entre les piquets, évite les obstacles !';g.strokeText(m,W/2,H*.12);g.fillStyle='#fff';g.fillText(m,W/2,H*.12);g.restore()}
   if(s.fin&&s.fin.lose){g.save();g.textAlign='center';g.textBaseline='middle';g.font=`bold ${H*.07}px Georgia,serif`;g.lineWidth=7;g.strokeStyle='#0a2250';const m='Pas assez de portes !';g.strokeText(m,W/2,H*.4);g.fillStyle='#ffb0a0';g.fillText(m,W/2,H*.4);g.restore()}
 }
+function mjgHud(g,s,W,H,me,tm){mjtHud(g,s,W,H,me,tm);if(!s.easy)mjBtnDessin(g,s,W,H)}   // adultes : les deux flèches rondes du traîneau
 function mjLuge(me){
   return mjRunner(me,{
     son:{voie:[['whoosh_swipe',1.4,.2]],porte:[['chime',1.2,.5]],rate:[['thud_snow',.8,.35]],saut:[['whoosh_deep',1.1,.55],['sleigh_bells',1,.5,.05]],atterri:[['thud_snow',1,.5]],etoile:[['twinkle',1.2,.5]],coeur:[['bells_hit',1.1,.6]],
       'choc.rock':[['hit_crate',1,.8]],'choc.trunk':[['ob_treefall',1,.6],['hit_crate',.8,.6]],'choc.snow':[['snowball_hit2',.8,.8]],'choc.deer':[['reindeer',1,.6],['thud_snow',.9,.6]],
       fin:[['fireworks',1,.7],['hohoho',1,.8]]},
-    nouveau:mjgNew,maj:mjgUpdate,dessin:mjgDraw,hud:mjtHud,
-    pointeur:(s,f)=>mjgLane(s,f<1/3?0:(f>2/3?2:1)),clavier:(s,k)=>mjgKey(s,k),
+    nouveau:mjgNew,maj:mjgUpdate,dessin:mjgDraw,hud:mjgHud,
+    boutons:true,moitie:true,bouton:(s,c)=>mjgMove(s,c==='l'?-1:1),   // adultes : moitié gauche / droite de l'écran = une voie
+    pointeur:(s,f)=>{if(s.easy)mjgLane(s,Math.min(3,Math.floor(f*4)))},clavier:(s,k)=>mjgKey(s,k),
     evenement:(e,s,fx,cv)=>{if(e.k==='choc'){cv.style.transform='translate('+(Math.random()*12-6)+'px,'+(Math.random()*8-4)+'px)'}},
-    intro:['La descente en luge !','Touche à gauche, au milieu ou à droite pour changer de voie','Passe entre les piquets, saute sur les tremplins, évite les obstacles !']
+    intro:['La descente en luge !',PLAYERS[me].name==='Alix'?'Touche l\'écran là où tu veux aller (4 zones)':'Appuie sur la flèche gauche ou droite : une voie à chaque appui','Passe entre les piquets, saute sur les tremplins, évite les obstacles !']
   });
 }

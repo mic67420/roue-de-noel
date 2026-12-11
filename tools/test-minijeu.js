@@ -1,6 +1,6 @@
 // Teste les règles du mini-jeu du traîneau sans écran : un joueur qui esquive doit gagner, un joueur immobile doit perdre.
 const { charger } = require('./_faux-navigateur.js');
-const T = charger(null, 'mjNew,mjUpdate,mjcNew,mjcUpdate,mjlNew,mjlUpdate,mjlTap,mjbNew,mjbUpdate,mjbTap,mjbMove,mjbUp,mjbaNew,mjbaUpdate,mjbaTap,mjbaMove,mjbaUp,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjkNew,mjkUpdate,mjkTir,mjkPos,mjrNew,mjrUpdate,mjrJump,mjrDown,mjrUp,mjrDrag,mjrSlide,mjrBox');
+const T = charger(null, 'mjNew,mjUpdate,mjcNew,mjcUpdate,mjlNew,mjlUpdate,mjlTap,mjbNew,mjbUpdate,mjbTap,mjbMove,mjbUp,mjbaNew,mjbaUpdate,mjbaTap,mjbaMove,mjbaUp,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjrNew,mjrUpdate,mjrJump,mjrDown,mjrUp,mjrDrag,mjrSlide,mjrBox');
 let ok = true;
 const dt = 1 / 60, MJ_ZS = .86;
 function jouer(easy, bot) {
@@ -303,12 +303,12 @@ if (!ok) { console.error('ÉCHEC mini-jeu'); process.exit(1); }
     const s = T.mjgNew(easy); let n = 0, prochain = 0;
     while (!s.done && n++ < 60 * 400) {
       if (mode === 'bot') {
-        const L = Math.ceil(s.speed * .3) + 1; let bons = [0, 1, 2];
+        const L = Math.ceil(s.speed * .3) + 1; let bons = [0, 1, 2, 3];
         for (let k = s.nk; k <= Math.min(s.last, s.nk + L); k++) { const R = s.rows[k]; for (const o of R.o) bons = bons.filter(c => c !== o.lane); }
-        let cible = bons.includes(s.lane) ? s.lane : (bons.includes(1) ? 1 : bons[0]);
+        let cible = bons.includes(s.lane) ? s.lane : bons.slice().sort((p, q) => Math.abs(p - s.lane) - Math.abs(q - s.lane))[0];
         for (let k = s.nk; k <= Math.min(s.last, s.nk + Math.ceil(s.speed * .6)); k++) { const R = s.rows[k]; if (R.g >= 0 && bons.includes(R.g)) { cible = R.g; break; } }
-        if (cible != null) T.mjgLane(s, cible);
-      } else if (mode === 'hasard' && s.t >= prochain) { T.mjgLane(s, Math.floor(Math.random() * 3)); prochain = s.t + .25; }
+        if (cible != null && s.t >= prochain && cible !== s.lane) { T.mjgMove(s, Math.sign(cible - s.lane)); prochain = s.t + .12; }   // une flèche = une voie, 8 appuis/s maxi
+      } else if (mode === 'hasard' && s.t >= prochain) { T.mjgMove(s, Math.random() < .5 ? -1 : 1); prochain = s.t + .25; }
       T.mjgUpdate(s, dtg); s.ev.length = 0;
     }
     return s;
