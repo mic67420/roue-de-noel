@@ -51,7 +51,13 @@ function mjqDrop(s){
     const sg=p>c?1:-1;
     if(ax==='x')mjqNewPc(s,p,y+MJQ_BH/2,top.z,m.w,MJQ_BH,m.d,sg*.8,0,[236,214,160]);else mjqNewPc(s,top.x,y+MJQ_BH/2,p,m.w,MJQ_BH,m.d,0,sg*.8,[236,214,160]);
     s.mv=null;mjqSpawn(s);return;
-  }else{   // trop décalée : la tour s'écroule
+  }else if(!s.chanceUsed){   // première erreur : la tour vacille mais tient ; la pierre tombe, on réessaie
+    s.chanceUsed=true;s.wob={t:0};s.msgT=3;s.perf=0;
+    s.ev.push({k:'vacille'});
+    const sg=p>c?1:-1;
+    if(ax==='x')mjqNewPc(s,p,y+MJQ_BH/2,top.z,m.w,MJQ_BH,m.d,sg*.9,0,[236,214,160]);else mjqNewPc(s,top.x,y+MJQ_BH/2,p,m.w,MJQ_BH,m.d,0,sg*.9,[236,214,160]);
+    s.mv=null;mjqSpawn(s);return;
+  }else{   // deuxième erreur : la tour s'écroule
     mjqCollapse(s,m,c);return;
   }
   if(kind==='parfait'){s.ev.push({k:'parfait',r:1+Math.min(s.perf,8)*.06});s.rings.push({t:0,i:s.blocks.length})}
@@ -118,6 +124,8 @@ function mjqPhys(s,dt){
 }
 function mjqUpdate(s,dt){
   s.t+=dt;
+  if(s.wob){s.wob.t+=dt;if(s.wob.t>2)s.wob=null}
+  if(s.msgT>0)s.msgT-=dt;
   const m=s.mv;
   if(m){m.pos+=m.dir*m.v*dt;if(m.pos>s.A){m.pos=2*s.A-m.pos;m.dir=-1}else if(m.pos<-s.A){m.pos=-2*s.A-m.pos;m.dir=1}}
   if(s.col)mjqColStep(s,dt);
@@ -136,6 +144,83 @@ function mjqUpdate(s,dt){
     if(s.fin.t>5.2&&!s.done)s.done='win';
   }
 }
+
+
+/* ---------- village de Noël (décor en volume léger, trié du loin au proche) ---------- */
+const MJQ_VIL=(()=>{
+  const L=[],H=mjqHash,pal=[[186,98,78],[120,140,176],[176,150,92],[150,120,100],[170,110,90],[110,150,130],[190,120,90],[200,170,120],[150,100,130],[120,160,170]];
+  const libre=(x,z)=>!(Math.abs(x)<2.4&&Math.abs(z)<2.4)&&!(x>-6.6&&x<-.4&&z>-7&&z<-.8);
+  let k=0;
+  for(let gz=0;gz<9;gz++)for(let gx=0;gx<13;gx++){
+    const x=-15+gx*2.45+(H(gx,gz)-.5)*1.1,z=-3.2-gz*2.7+(H(gz,gx+9)-.5)*1.2;k++;
+    if(!libre(x,z))continue;
+    const r=H(gx*3.1,gz*1.7+5);
+    if(r<.46)L.push({t:'maison',x,z,w:1.0+H(k,1)*.7,d:.9+H(k,2)*.6,h:.8+H(k,3)*.55,c:pal[(H(k,4)*pal.length)|0],sd:k+3,ch:H(k,5)>.4});
+    else if(r<.70)L.push({t:'sapin',x,z,h:1.1+H(k,6)*1.1,sd:k});
+    else if(r<.80)L.push({t:'lampe',x,z,sd:k});
+    else if(r<.87)L.push({t:'bonhomme',x,z,sd:k});
+    else if(r<.93)L.push({t:'etal',x,z,sd:k});
+  }
+  // côtés de la tour, au premier plan
+  for(const [x,z,h] of [[-4.4,1.6,1.7],[4.2,.9,1.9],[5.6,-2.2,1.5],[-6.2,2.8,1.4],[3.6,3.2,1.2]])L.push({t:'sapin',x,z,h,sd:x*7});
+  for(const [x,z] of [[-3.2,1.4],[3,-1.2],[4.6,1.9],[-5,-.4]])L.push({t:'lampe',x,z,sd:x});
+  L.push({t:'grandsapin',x:4.6,z:-4.6,h:3.2,sd:99},{t:'grandsapin',x:-9,z:-9.5,h:3.4,sd:98});
+  return L;
+})();
+function mjqVillage(g,P,s,W,H,tm,pu,u){
+  const items=MJQ_VIL.map(o=>({o,d:P(o.x,0,o.z)[2]})).sort((a,b)=>b.d-a.d);
+  const poly=(pts,col)=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=col;g.fill()};
+  const lumiere=(x,y,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+  for(const {o,d} of items){
+    const q=P(o.x,0,o.z),sc=pu;if(q[0]<-200||q[0]>W+200)continue;
+    const brume=Math.max(0,Math.min(.55,(d-7)/30));
+    g.globalAlpha=1-brume*.6;
+    if(o.t==='maison'){
+      const {x,z,w,d:dd,h}=o,out=mjqBox(g,P,x-w/2,x+w/2,0,h,z-dd/2,z+dd/2,o.c,{plat:true,k:.92});
+      const rh=h*.6,a=P(x-w/2-.06,h,z+dd/2+.06),b=P(x+w/2+.06,h,z+dd/2+.06),c=P(x-w/2-.06,h,z-dd/2-.06),e=P(x+w/2+.06,h,z-dd/2-.06),r1=P(x-w/2-.06,h+rh,z),r2=P(x+w/2+.06,h+rh,z);
+      poly([c,e,r2,r1],'#dfe7f5');poly([a,b,r2,r1],'#f6f9ff');
+      g.strokeStyle='rgba(60,70,110,.45)';g.lineWidth=1;g.beginPath();g.moveTo(r1[0],r1[1]);g.lineTo(r2[0],r2[1]);g.stroke();
+      // neige qui pend du toit, guirlande de lumières sur la façade
+      for(const k2 of['pz','px','nx']){const f=out[k2];if(!f)continue;
+        const Q=(uu,v)=>[f[0][0]*(1-uu)*(1-v)+f[1][0]*uu*(1-v)+f[2][0]*uu*v+f[3][0]*(1-uu)*v,f[0][1]*(1-uu)*(1-v)+f[1][1]*uu*(1-v)+f[2][1]*uu*v+f[3][1]*(1-uu)*v];
+        const nf=Math.max(1,Math.round((k2==='pz'?w:dd)/.45));
+        for(let i=0;i<nf;i++){const cu=(i+.5)/nf,w1=.22/nf*1.4,
+          fq=[Q(cu-w1,.30),Q(cu+w1,.30),Q(cu+w1,.68),Q(cu-w1,.68)];poly(fq,'#ffcf6a');
+          if(sc>26){g.fillStyle='rgba(255,210,110,.20)';const cc=Q(cu,.49);g.beginPath();g.arc(cc[0],cc[1],sc*.18,0,7);g.fill()}}
+        if(sc>20&&k2!=='nx'){const nl=nf*3+2;for(let i=0;i<=nl;i++){const uu=i/nl,pp=Q(uu,.93+Math.sin(uu*Math.PI*nf)*-.05);lumiere(pp[0],pp[1],Math.max(1.2,sc*.025),['#ff5a5a','#ffd24a','#6aff8a','#6ab8ff'][(i+(Math.sin(tm*3+o.sd)>0?1:0))%4])}}
+      }
+      if(o.ch){const ch=P(x+w*.25,h+rh*.55,z),cb=P(x+w*.25,h+rh*.55-.2,z);poly([[ch[0]-sc*.06,ch[1]],[ch[0]+sc*.06,ch[1]],[ch[0]+sc*.06,ch[1]-sc*.22],[ch[0]-sc*.06,ch[1]-sc*.22]],'#8a4a3c');
+        for(let i=0;i<3;i++){const ph=(tm*.4+i/3)%1;g.fillStyle=`rgba(235,240,255,${.30*(1-ph)})`;g.beginPath();g.arc(ch[0]+ph*sc*.12,ch[1]-sc*.28-ph*sc*.45,sc*(.025+.045*ph),0,7);g.fill()}}
+    }else if(o.t==='sapin'||o.t==='grandsapin'){
+      const hh=o.h,b0=P(o.x,0,o.z),ap=P(o.x,hh,o.z),hw=hh*.30*sc;
+      g.fillStyle='#4a3020';g.fillRect(b0[0]-hw*.07,b0[1]-hh*.12*sc,hw*.14,hh*.12*sc);
+      for(let k2=0;k2<3;k2++){const y1=ap[1]+(b0[1]-ap[1])*(k2*.28),y2=ap[1]+(b0[1]-ap[1])*(.42+k2*.3),wk=hw*(.45+k2*.28);
+        poly([[b0[0],y1],[b0[0]+wk,y2],[b0[0]-wk,y2]],['#1f6a45','#1a5a3b','#154c32'][k2]);poly([[b0[0],y1],[b0[0]+wk*.5,y1+(y2-y1)*.45],[b0[0]-wk*.5,y1+(y2-y1)*.45]],'rgba(240,246,255,.75)');}
+      const nl=o.t==='grandsapin'?26:10;
+      for(let i=0;i<nl;i++){const r=H2(o.sd,i),yy=ap[1]+(b0[1]-ap[1])*(.18+.7*r),wy=hw*(.1+.8*r)*(.9),xx=b0[0]+(H2(o.sd,i+50)-.5)*2*wy;
+        g.fillStyle=['#ff5a5a','#ffd24a','#6aff8a','#6ab8ff','#ff9af0'][(i+((tm*2+i*.7|0)%2))%5];g.beginPath();g.arc(xx,yy,Math.max(1.3,sc*(o.t==='grandsapin'?.05:.035)),0,7);g.fill()}
+      lumiere(ap[0],ap[1]-sc*.02,Math.max(2,sc*(o.t==='grandsapin'?.1:.06)),'#ffe27a');
+      if(o.t==='grandsapin'){g.fillStyle='rgba(255,226,122,.18)';g.beginPath();g.arc(ap[0],ap[1],sc*.28,0,7);g.fill()}
+    }else if(o.t==='lampe'){
+      const b0=P(o.x,0,o.z),ap=P(o.x,.95,o.z);g.strokeStyle='#2a2a3a';g.lineWidth=Math.max(1.5,sc*.03);g.beginPath();g.moveTo(b0[0],b0[1]);g.lineTo(ap[0],ap[1]);g.stroke();
+      const gl=g.createRadialGradient(ap[0],ap[1],0,ap[0],ap[1],sc*.55);gl.addColorStop(0,'rgba(255,214,120,.65)');gl.addColorStop(1,'rgba(255,214,120,0)');g.fillStyle=gl;g.beginPath();g.arc(ap[0],ap[1],sc*.55,0,7);g.fill();
+      lumiere(ap[0],ap[1],Math.max(2,sc*.05),'#fff1b0');
+    }else if(o.t==='bonhomme'){
+      const b0=P(o.x,0,o.z),r1=sc*.17,r2=sc*.12;g.fillStyle='#f4f8ff';g.beginPath();g.arc(b0[0],b0[1]-r1,r1,0,7);g.fill();g.beginPath();g.arc(b0[0],b0[1]-r1*2-r2*.7,r2,0,7);g.fill();
+      g.fillStyle='#e0782a';g.fillRect(b0[0],b0[1]-r1*2-r2*.7,r2*.9,Math.max(1,r2*.2));g.fillStyle='#222';g.fillRect(b0[0]-r2*.7,b0[1]-r1*2-r2*1.9,r2*1.4,r2*.5);g.fillStyle='#c8102e';g.fillRect(b0[0]-r2*.8,b0[1]-r1*2-r2*.2,r2*1.6,r2*.28);
+    }else if(o.t==='etal'){
+      const x=o.x,z=o.z,out=mjqBox(g,P,x-.45,x+.45,0,.42,z-.3,z+.3,[150,100,60],{plat:true,k:.9});
+      const a=P(x-.55,.42,z+.4),b=P(x+.55,.42,z+.4),c=P(x-.55,.85,z+.05),e=P(x+.55,.85,z+.05);poly([a,b,e,c],'#d8202c');
+      for(let i=0;i<6;i+=2){const u0=i/6,u1=(i+1)/6;poly([[a[0]+(b[0]-a[0])*u0,a[1]+(b[1]-a[1])*u0],[a[0]+(b[0]-a[0])*u1,a[1]+(b[1]-a[1])*u1],[c[0]+(e[0]-c[0])*u1,c[1]+(e[1]-c[1])*u1],[c[0]+(e[0]-c[0])*u0,c[1]+(e[1]-c[1])*u0]],'#fff')}
+      lumiere((a[0]+b[0])/2,a[1]+sc*.08,Math.max(2,sc*.05),'#ffd24a');
+    }
+    g.globalAlpha=1;
+  }
+  // brume du soir à l'horizon
+  const F=H*.27*MJQ_D,yh=H*.64-F*Math.tan(MJQ_PI);
+  const br=g.createLinearGradient(0,yh-H*.02,0,yh+H*.22);br.addColorStop(0,'rgba(120,130,185,.0)');br.addColorStop(.25,'rgba(120,130,185,.28)');br.addColorStop(1,'rgba(120,130,185,0)');g.fillStyle=br;g.fillRect(0,Math.max(0,yh-H*.02),W,H*.24);
+}
+const H2=mjqHash;
 
 /* ---------- dessin 3D ---------- */
 function mjqCam(s,W,H){
@@ -190,7 +275,7 @@ function mjqBox(g,P,x0,x1,y0,y1,z0,z1,rgb,o){
   for(const k of['nz','nx','pz','px','top']){
     const q=F[k];if(Math.sign(mjqArea4(q))!==sg)continue;
     const nr=o.rn?o.rn(NR[k]):NR[k],lum=.52+.48*Math.max(0,nr[0]*MJQ_L[0]+nr[1]*MJQ_L[1]+nr[2]*MJQ_L[2]);
-    mjqFace(g,q,rgb,o.k?o.k*lum:lum,k==='top'?{px:sc}:{pierres:true,larg:WID[k],seed:(o.seed||1)+(k==='px'?3:k==='nx'?5:k==='nz'?7:0),fenetre:o.fenetre,px:sc});
+    mjqFace(g,q,rgb,o.k?o.k*lum:lum,k==='top'?{px:sc}:o.plat?null:{pierres:true,larg:WID[k],seed:(o.seed||1)+(k==='px'?3:k==='nx'?5:k==='nz'?7:0),fenetre:o.fenetre,px:sc});
     out[k]=q;
   }
   return out;
@@ -296,9 +381,8 @@ function mjqDraw(g,s,W,H,tm){
   {const F=H*.27*MJQ_D,yh=H*.64-F*Math.tan(MJQ_PI);
    const gr=g.createLinearGradient(0,yh,0,yh+H*.6);gr.addColorStop(0,'#5f6f9c');gr.addColorStop(.5,'#a9b8dc');gr.addColorStop(1,'#e4ebfb');g.fillStyle=gr;g.fillRect(0,Math.max(0,yh),W,H);
    if(yh>-4){const bd=g.createLinearGradient(0,yh-H*.06,0,yh+4);bd.addColorStop(0,'rgba(255,170,130,0)');bd.addColorStop(1,'rgba(255,200,160,.55)');g.fillStyle=bd;g.fillRect(0,yh-H*.06,W,H*.06+4)}}
-  // village et nef de l'église, derrière la tour
-  const hs=[[-5.2,-6,1.1,1.1,.8,[186,98,78]],[-3.6,-7.5,1.3,1.1,1,[120,140,176]],[3.8,-6.5,1.2,1.2,.9,[176,150,92]],[5.6,-4.2,1.1,1.0,.8,[150,120,100]],[-7,-3.5,1.2,1,.85,[170,110,90]],[7.2,-8,1.4,1.2,1,[110,150,130]],[0,-9,1.5,1.2,1.1,[190,120,90]]];
-  for(let i=0;i<hs.length;i++)mjqMaison(g,P,hs[i][0],hs[i][1],hs[i][2],hs[i][3],hs[i][4],hs[i][5],i+3);
+  mjqVillage(g,P,s,W,H,tm,pu,u);
+  // nef de l'église, derrière la tour
   mjqBox(g,P,-4.6,-2.0,0,1.2,-5.2,-2.4,[200,184,158],{seed:21,fenetre:true});
   {const x0=-4.7,x1=-1.9,z0=-5.3,z1=-2.3,y=1.2,ry=2.0,a=P(x0,y,z1),b=P(x1,y,z1),c=P(x0,y,z0),e=P(x1,y,z0),r1=P(x0,ry,(z0+z1)/2),r2=P(x1,ry,(z0+z1)/2);
    const poly=(pts,col2)=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=col2;g.fill()};
@@ -309,9 +393,10 @@ function mjqDraw(g,s,W,H,tm){
     g.fillStyle=`rgba(20,25,50,${.30*(1-Math.min(1,h/5))})`;g.beginPath();g.ellipse(q[0],q[1],r,r*.35,0,0,7);g.fill()}
   // la tour (ou, pendant le début de l'écroulement, ses pierres qui s'inclinent)
   if(!col){
+    const wb=s.wob,Ph=wb?(x,y,z)=>{const k=Math.pow(y/Math.max(1,bl.length*MJQ_BH),1.4);return P(x+Math.sin(wb.t*26)*Math.exp(-wb.t*2.2)*.20*k,y,z+Math.sin(wb.t*21+1)*Math.exp(-wb.t*2.2)*.08*k)}:P;
     for(let i=0;i<bl.length;i++){
       const b=bl[i],y0=i*MJQ_BH,rgb=MJQ_STONE[(b.seed|0)%5];
-      mjqBox(g,P,b.x-b.w/2,b.x+b.w/2,y0,y0+MJQ_BH,b.z-b.d/2,b.z+b.d/2,rgb,{seed:(b.seed*7|0)+i,fenetre:i>0});
+      mjqBox(g,Ph,b.x-b.w/2,b.x+b.w/2,y0,y0+MJQ_BH,b.z-b.d/2,b.z+b.d/2,rgb,{seed:(b.seed*7|0)+i,fenetre:i>0});
     }
   }else if(col.phase===0)for(const p of col.tw)mjqPiece(g,P,p,sgv);
   for(const r of s.rings){   // anneaux dorés des poses parfaites
@@ -368,15 +453,18 @@ function mjqHud(g,s,W,H,me,tm){
   mjHudNom(g,PLAYERS[me],W,H);
   mjHudBarre(g,s,W,H,s.n/s.N,null,0,false);
   mjHudPastille(g,W,H,190*u,'Étage '+Math.min(s.n+1,s.N)+' / '+s.N,null);
+  if(!s.easy)mjHudPastille(g,W,H,252*u,s.chanceUsed?'⚠ 0 chance':'🛡 1 chance',null,s.chanceUsed?'#ff9a8a':'#9dffb0');
+  if(s.msgT>0){g.save();g.globalAlpha=Math.min(1,s.msgT);g.font=`bold ${40*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.lineWidth=7*u;g.strokeStyle='#3a0a0a';
+    const tx=(W-262*u)/2,ty=H*.17;g.strokeText('La tour vacille ! Dernière chance !',tx,ty);g.fillStyle='#ffd27a';g.fillText('La tour vacille ! Dernière chance !',tx,ty);g.restore()}
 }
 function mjClocher(me){
   return mjRunner(me,{
-    son:{pose:[['ob_knock',.55,.9],['thud_snow',.9,.5,.02]],parfait:[['chime',1.1,.7],['ob_knock',.5,.7]],rate:[['ob_break',.8,.8],['thud_snow',.7,.7,.1]],
+    son:{pose:[['ob_knock',.55,.9],['thud_snow',.9,.5,.02]],parfait:[['chime',1.1,.7],['ob_knock',.5,.7]],rate:[['ob_break',.8,.8],['thud_snow',.7,.7,.1]],vacille:[['ice_crack',.6,.9],['ob_knock',.4,.9,.15],['thud_snow',.7,.7,.3]],
       toit:[['whoosh_swipe',.8,.7],['ob_slam',.7,.5,.4]],cloche:[['bells_hit',.8,1],['bells_hit',1.2,.6,.3],['fireworks',1,.6,.6],['hohoho',1,.7,.9]],
       crac:[['ice_crack',.7,.9],['ob_break',.5,.5,.25]],effondre:[['ob_slam',.55,1],['thud_snow',.6,.9,.1],['ob_break',.6,.9,.25],['ob_slam',.8,.7,.6]],choc:[['ob_knock',.45,.55],['thud_snow',.8,.5]]},
-    evenement:(e,s,fx,cv)=>{if(e.k==='crac'||e.k==='effondre'||e.k==='choc'){cv.style.transform='translate('+(Math.random()*14-7)+'px,'+(Math.random()*9-4.5)+'px)'}},
+    evenement:(e,s,fx,cv)=>{if(e.k==='crac'||e.k==='effondre'||e.k==='choc'||e.k==='vacille'){cv.style.transform='translate('+(Math.random()*14-7)+'px,'+(Math.random()*9-4.5)+'px)'}},
     nouveau:mjqNew,maj:mjqUpdate,dessin:mjqDraw,hud:mjqHud,
     tap:s=>mjqDrop(s),clavier:s=>mjqDrop(s),
-    intro:['Le clocher !','Touche l’écran pour poser la pierre quand le repère est vert','Rate et la tour s’écroule !']
+    intro:['Le clocher !','Touche l’écran pour poser la pierre quand le repère est vert','Une seule erreur permise : la tour vacille. À la deuxième, elle s’écroule !']
   });
 }
