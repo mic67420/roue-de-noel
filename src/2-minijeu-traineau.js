@@ -279,7 +279,9 @@ function mjRunner(me,cfg){
     await mjLoad();
     const easy=PLAYERS[me].name==='Alix';MJ.active=true;document.body.classList.add('mjOn');
     const el=ov('<canvas class="mjc"></canvas>','mj'),cv=el.querySelector('canvas'),g=cv.getContext('2d');
-    const H=720,W=Math.round(H*Math.max(1.5,BW/BH));cv.width=W;cv.height=H;
+    const H=720,W=Math.round(H*Math.max(1.5,BW/BH));
+    /* v3.115 : résolution adaptative. Le jeu se dessine toujours en W×H « logiques » ; seule la toile (pixels réels) rétrécit si le téléphone n'arrive pas à tenir ~45 images/s. */
+    let rs=MJ.rsMem||1,accDt=0,nDt=0,calme=40;const applyRes=()=>{cv.width=Math.round(W*rs);cv.height=Math.round(H*rs)};applyRes();
     const s=cfg.nouveau(easy);
     let state='intro',tIntro=0,last=performance.now(),tm=0,raf=0,endT=0,fx=[],parts=[],flash=0,lastLeft=99999,lastN=4;
     const setX=cx=>{const r=cv.getBoundingClientRect();cfg.pointeur&&cfg.pointeur(s,(cx-r.left)/r.width,W)};
@@ -345,7 +347,8 @@ function mjRunner(me,cfg){
       g.save();g.translate(W/2,H*.5+(k<1?(1-k)*H*.25:Math.sin(t*4)*H*.01));g.rotate(Math.sin(t*6)*.06*Math.max(0,1.2-t));g.shadowColor='#ffe48a';g.shadowBlur=H*.08;g.drawImage(im,-w/2,-h/2,w,h);g.restore();
     }
     function loop(now){
-      const dt=Math.min(.05,(now-last)/1000);last=now;tm+=dt;
+      const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;tm+=dt;
+      if(calme>0)calme--;else if(raw<.12){accDt+=raw;if(++nDt>=24){const moy=accDt/nDt;accDt=0;nDt=0;if(moy>.024&&rs>.6){rs=rs>.9?.75:.6;MJ.rsMem=rs;applyRes();calme=30}}}
       if(state==='play'){
         cfg.maj(s,dt);
         for(const e of s.ev){mjSon(cfg,e);cfg.evenement&&cfg.evenement(e,s,fx,cv)}
@@ -357,7 +360,7 @@ function mjRunner(me,cfg){
       else if(state==='count'){tIntro+=dt;if(AE.p){const nn=3-Math.floor(tIntro/.8);if(nn!==lastN&&nn>=0){lastN=nn;if(nn>0)AE.p('countdown',1,.6);else{AE.p('whoosh_deep',1,.7);AE.p('bells_hit',1.1,.5)}}}if(tIntro>=2.4){state='play'}}
       else if(state==='end'){endT+=dt;if(endT>(s.done==='win'?.45:1.1)&&!s._tr){s._tr=1;const w=s.done==='win';const sub=w?'':(MJ.essai===0?(MJ.memeJeu?'Une deuxième chance !':'Une deuxième chance, avec un autre jeu !'):(MJ.essai===1?'Pas de cadeau : tu passes ton tour':undefined));
         Promise.resolve().then(()=>trans(w?'gagne':'perdu',me,sub)).catch(()=>{}).then(()=>finish(w))}}
-      g.clearRect(0,0,W,H);cfg.dessin(g,s,W,H,tm);cfg.hud(g,s,W,H,me,tm);
+      g.setTransform(rs,0,0,rs,0,0);g.clearRect(0,0,W,H);cfg.dessin(g,s,W,H,tm);cfg.hud(g,s,W,H,me,tm);
       for(const f of fx){f.t+=dt;const i=MJ.img.B6_nuage;if(i&&i.naturalWidth&&f.t<.7){const sc=H*.2*(1+f.t*1.4);g.globalAlpha=1-f.t/.7;g.drawImage(i,f.x*W-sc/2,H*f.y-sc*(.4+f.t),sc,sc*i.naturalHeight/i.naturalWidth);g.globalAlpha=1}}
       fx=fx.filter(f=>f.t<.7);
       if((state==='play'||state==='count')&&!s.notimer)countdown();
