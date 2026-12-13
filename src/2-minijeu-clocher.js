@@ -155,11 +155,11 @@ const MJQ_VIL=(()=>{
     const x=-15+gx*2.45+(H(gx,gz)-.5)*1.1,z=-3.2-gz*2.7+(H(gz,gx+9)-.5)*1.2;k++;
     if(!libre(x,z))continue;
     const r=H(gx*3.1,gz*1.7+5);
-    if(r<.46)L.push({t:'maison',x,z,w:1.0+H(k,1)*.7,d:.9+H(k,2)*.6,h:.8+H(k,3)*.55,c:pal[(H(k,4)*pal.length)|0],sd:k+3,ch:H(k,5)>.4});
-    else if(r<.70)L.push({t:'sapin',x,z,h:1.1+H(k,6)*1.1,sd:k});
-    else if(r<.80)L.push({t:'lampe',x,z,sd:k});
-    else if(r<.87)L.push({t:'bonhomme',x,z,sd:k});
-    else if(r<.93)L.push({t:'etal',x,z,sd:k});
+    if(r<.60)L.push({t:'maison',x,z,w:1.2+H(k,1)*.7,d:1.0+H(k,2)*.5,h:.95+H(k,3)*.5,c:pal[(H(k,4)*pal.length)|0],sd:k+3,ch:H(k,5)>.4});
+    else if(r<.80)L.push({t:'sapin',x,z,h:1.1+H(k,6)*1.1,sd:k});
+    else if(r<.87)L.push({t:'lampe',x,z,sd:k});
+    else if(r<.92)L.push({t:'bonhomme',x,z,sd:k});
+    else if(r<.96)L.push({t:'etal',x,z,sd:k});
   }
   // côtés de la tour, au premier plan
   for(const [x,z,h] of [[-4.4,1.6,1.7],[4.2,.9,1.9],[5.6,-2.2,1.5],[-6.2,2.8,1.4],[3.6,3.2,1.2]])L.push({t:'sapin',x,z,h,sd:x*7});
@@ -174,23 +174,57 @@ function mjqVillage(g,P,s,W,H,tm,pu,u){
   for(const {o,d} of items){
     const q=P(o.x,0,o.z),sc=pu;if(q[0]<-200||q[0]>W+200)continue;
     const brume=Math.max(0,Math.min(.55,(d-7)/30));
-    g.globalAlpha=1-brume*.6;
+    g.globalAlpha=1;
+    const HZ=[120,130,185];
+    const F=c=>{if(typeof c==='string'){const n=parseInt(c.slice(1),16);c=[n>>16&255,n>>8&255,n&255]}const t=brume*.75;return`rgb(${Math.round(c[0]*(1-t)+HZ[0]*t)},${Math.round(c[1]*(1-t)+HZ[1]*t)},${Math.round(c[2]*(1-t)+HZ[2]*t)})`};
     if(o.t==='maison'){
-      const {x,z,w,d:dd,h}=o,out=mjqBox(g,P,x-w/2,x+w/2,0,h,z-dd/2,z+dd/2,o.c,{plat:true,k:.92});
-      const rh=h*.6,a=P(x-w/2-.06,h,z+dd/2+.06),b=P(x+w/2+.06,h,z+dd/2+.06),c=P(x-w/2-.06,h,z-dd/2-.06),e=P(x+w/2+.06,h,z-dd/2-.06),r1=P(x-w/2-.06,h+rh,z),r2=P(x+w/2+.06,h+rh,z);
-      poly([c,e,r2,r1],'#dfe7f5');poly([a,b,r2,r1],'#f6f9ff');
-      g.strokeStyle='rgba(60,70,110,.45)';g.lineWidth=1;g.beginPath();g.moveTo(r1[0],r1[1]);g.lineTo(r2[0],r2[1]);g.stroke();
-      // neige qui pend du toit, guirlande de lumières sur la façade
+      const {x,z,w,d:dd,h}=o,x0=x-w/2,x1=x+w/2,z0=z-dd/2,z1=z+dd/2,rh=h*.62;
+      // neige au sol sous la maison
+      {const c0=P(x,0,z),r=sc*(w*.85);g.fillStyle=F([226,234,248]);g.beginPath();g.ellipse(c0[0],c0[1],r,r*.32,0,0,7);g.fill()}
+      const out=mjqBox(g,P,x0,x1,0,h,z0,z1,o.c.map(v=>v),{plat:true,k:.92});
+      // lames de bois sur les murs visibles
       for(const k2 of['pz','px','nx']){const f=out[k2];if(!f)continue;
         const Q=(uu,v)=>[f[0][0]*(1-uu)*(1-v)+f[1][0]*uu*(1-v)+f[2][0]*uu*v+f[3][0]*(1-uu)*v,f[0][1]*(1-uu)*(1-v)+f[1][1]*uu*(1-v)+f[2][1]*uu*v+f[3][1]*(1-uu)*v];
-        const nf=Math.max(1,Math.round((k2==='pz'?w:dd)/.45));
-        for(let i=0;i<nf;i++){const cu=(i+.5)/nf,w1=.22/nf*1.4,
-          fq=[Q(cu-w1,.30),Q(cu+w1,.30),Q(cu+w1,.68),Q(cu-w1,.68)];poly(fq,'#ffcf6a');
-          if(sc>26){g.fillStyle='rgba(255,210,110,.20)';const cc=Q(cu,.49);g.beginPath();g.arc(cc[0],cc[1],sc*.18,0,7);g.fill()}}
-        if(sc>20&&k2!=='nx'){const nl=nf*3+2;for(let i=0;i<=nl;i++){const uu=i/nl,pp=Q(uu,.93+Math.sin(uu*Math.PI*nf)*-.05);lumiere(pp[0],pp[1],Math.max(1.2,sc*.025),['#ff5a5a','#ffd24a','#6aff8a','#6ab8ff'][(i+(Math.sin(tm*3+o.sd)>0?1:0))%4])}}
+        if(sc>20){g.strokeStyle='rgba(40,25,20,.22)';g.lineWidth=1;g.beginPath();for(let i=1;i<6;i++){const a=Q(0,i/6),b=Q(1,i/6);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}g.stroke()}
+        // soubassement de pierre
+        poly([Q(0,0),Q(1,0),Q(1,.12),Q(0,.12)],F([120,112,108]));
+        const nf=Math.max(1,Math.round((k2==='pz'?w:dd)/.5));
+        for(let i=0;i<nf;i++){const cu=(i+.5)/nf,hw=.15/nf*1.5;
+          // fenêtres de l'étage et du rez-de-chaussée (la porte remplace celle du centre en façade)
+          const rangs=(k2==='pz'&&i===(nf>>1))?[[.62,.88]]:[[.20,.46],[.62,.88]];
+          for(const [v0,v1] of rangs){
+            const cadre=[Q(cu-hw-.03,v0-.03),Q(cu+hw+.03,v0-.03),Q(cu+hw+.03,v1+.03),Q(cu-hw-.03,v1+.03)];poly(cadre,F([245,240,230]));
+            const vit=[Q(cu-hw,v0),Q(cu+hw,v0),Q(cu+hw,v1),Q(cu-hw,v1)];poly(vit,F([255,205,100]));
+            if(sc>22){g.strokeStyle='rgba(245,240,230,.95)';g.lineWidth=Math.max(1,sc*.012);g.beginPath();const a=Q(cu,v0),b=Q(cu,v1),c1=Q(cu-hw,(v0+v1)/2),c2=Q(cu+hw,(v0+v1)/2);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.moveTo(c1[0],c1[1]);g.lineTo(c2[0],c2[1]);g.stroke();
+              g.fillStyle='rgba(255,215,120,.18)';const cc=Q(cu,(v0+v1)/2);g.beginPath();g.arc(cc[0],cc[1],sc*.2,0,7);g.fill()}}
+          if(k2==='pz'&&i===(nf>>1)){const dw=hw*.9;poly([Q(cu-dw,.12),Q(cu+dw,.12),Q(cu+dw,.50),Q(cu-dw,.50)],F([92,52,36]));
+            if(sc>22){const kn=Q(cu+dw*.55,.30);g.fillStyle=F([240,200,90]);g.beginPath();g.arc(kn[0],kn[1],Math.max(1,sc*.012),0,7);g.fill();
+              const wr=Q(cu,.52);g.strokeStyle=F([40,140,70]);g.lineWidth=Math.max(1.5,sc*.03);g.beginPath();g.arc(wr[0],wr[1]+sc*.01,sc*.06,0,7);g.stroke()}}
+        }
       }
-      if(o.ch){const ch=P(x+w*.25,h+rh*.55,z),cb=P(x+w*.25,h+rh*.55-.2,z);poly([[ch[0]-sc*.06,ch[1]],[ch[0]+sc*.06,ch[1]],[ch[0]+sc*.06,ch[1]-sc*.22],[ch[0]-sc*.06,ch[1]-sc*.22]],'#8a4a3c');
-        for(let i=0;i<3;i++){const ph=(tm*.4+i/3)%1;g.fillStyle=`rgba(235,240,255,${.30*(1-ph)})`;g.beginPath();g.arc(ch[0]+ph*sc*.12,ch[1]-sc*.28-ph*sc*.45,sc*(.025+.045*ph),0,7);g.fill()}}
+      // toit : pente arrière, pignons, pente avant (ordre selon la face visible)
+      const e=.07,A=P(x0-e,h,z1+e),B=P(x1+e,h,z1+e),C=P(x0-e,h,z0-e),D=P(x1+e,h,z0-e),R1=P(x0-e,h+rh,z),R2=P(x1+e,h+rh,z);
+      const avant=!!out.pz||!out.nz;
+      const pente=(a,b,r2,r1,col,cl2)=>{poly([a,b,r2,r1],F(col));
+        // tuiles
+        if(sc>20){g.strokeStyle='rgba(70,80,120,.28)';g.lineWidth=1;g.beginPath();for(let i=1;i<4;i++){const t=i/4;g.moveTo(a[0]+(r1[0]-a[0])*t,a[1]+(r1[1]-a[1])*t);g.lineTo(b[0]+(r2[0]-b[0])*t,b[1]+(r2[1]-b[1])*t)}g.stroke()}
+        // épaisseur de neige sur le bord bas
+        g.strokeStyle=F([250,252,255]);g.lineWidth=Math.max(2,sc*.045);g.lineCap='round';g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();g.lineCap='butt'};
+      if(avant)pente(C,D,R2,R1,[205,216,238]);else pente(A,B,R2,R1,[205,216,238]);
+      for(const[k2,xx]of[['px',x1],['nx',x0]]){if(!out[k2])continue;
+        const pa=P(xx,h,z1),pb=P(xx,h,z0),pt=P(xx,h+rh,z);poly([pa,pb,pt],F(o.c.map(v=>v*.9)));
+        g.strokeStyle=F([245,248,255]);g.lineWidth=Math.max(1.5,sc*.03);g.beginPath();g.moveTo(pa[0],pa[1]);g.lineTo(pt[0],pt[1]);g.lineTo(pb[0],pb[1]);g.stroke();
+        if(sc>24){const w2=P(xx,h+rh*.3,z);poly([[w2[0]-sc*.05,w2[1]],[w2[0]+sc*.05,w2[1]],[w2[0]+sc*.05,w2[1]-sc*.1],[w2[0]-sc*.05,w2[1]-sc*.1]],F([255,205,100]))}}
+      if(avant)pente(A,B,R2,R1,[246,249,255]);else pente(C,D,R2,R1,[246,249,255]);
+      g.strokeStyle=F([245,248,255]);g.lineWidth=Math.max(2,sc*.05);g.beginPath();g.moveTo(R1[0],R1[1]);g.lineTo(R2[0],R2[1]);g.stroke();
+      // cheminée en briques, avec neige et fumée
+      if(o.ch){const bx=x+w*.25,cb=P(bx,h+rh*.35,z),ct=P(bx,h+rh*.8,z),cw=sc*.07;
+        poly([[cb[0]-cw,cb[1]],[cb[0]+cw,cb[1]],[ct[0]+cw,ct[1]],[ct[0]-cw,ct[1]]],F([140,70,55]));
+        poly([[ct[0]-cw*1.3,ct[1]],[ct[0]+cw*1.3,ct[1]],[ct[0]+cw*1.3,ct[1]-sc*.03],[ct[0]-cw*1.3,ct[1]-sc*.03]],F([250,252,255]));
+        for(let i=0;i<3;i++){const ph=(tm*.4+i/3)%1;g.fillStyle=`rgba(235,240,255,${.35*(1-ph)})`;g.beginPath();g.arc(ct[0]+ph*sc*.12,ct[1]-sc*.06-ph*sc*.5,sc*(.03+.05*ph),0,7);g.fill()}}
+      // guirlande de lumières le long de la gouttière de la façade
+      if(sc>18){const pa=out.pz?out.pz:null;if(pa){const nl=Math.max(4,Math.round(w*5));for(let i=0;i<=nl;i++){const uu=i/nl,bx=A[0]+(B[0]-A[0])*uu,by=A[1]+(B[1]-A[1])*uu+Math.sin(uu*Math.PI*Math.max(2,Math.round(w*2)))*-0+sc*.03;
+        lumiere(bx,by,Math.max(1.2,sc*.022),['#ff5a5a','#ffd24a','#6aff8a','#6ab8ff'][(i+(Math.sin(tm*3+o.sd)>0?1:0))%4])}}}
     }else if(o.t==='sapin'||o.t==='grandsapin'){
       const hh=o.h,b0=P(o.x,0,o.z),ap=P(o.x,hh,o.z),hw=hh*.30*sc;
       g.fillStyle='#4a3020';g.fillRect(b0[0]-hw*.07,b0[1]-hh*.12*sc,hw*.14,hh*.12*sc);
