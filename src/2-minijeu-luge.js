@@ -518,12 +518,11 @@ function mjgDraw(g,s,W,H,tm){
   g.fillStyle='#fff';for(let i=0;i<34;i++){const x=(mjtHash(i,1)*W+Math.sin(tm*.8+i)*18+W)%W,y=(mjtHash(i,2)*H+tm*(90+mjtHash(i,3)*110)+s.speed*30)%H;g.globalAlpha=.35+mjtHash(i,4)*.4;const rf=1.5+mjtHash(i,5)*2.2;if(i%4===0){g.strokeStyle='#fff';g.lineWidth=1.2;g.beginPath();for(let a=0;a<3;a++){const an=a*1.047+tm*.5;g.moveTo(x-Math.cos(an)*rf*2.4,y-Math.sin(an)*rf*2.4);g.lineTo(x+Math.cos(an)*rf*2.4,y+Math.sin(an)*rf*2.4)}g.stroke()}else{g.beginPath();g.arc(x,y,rf,0,6.283);g.fill()}}g.globalAlpha=1;
   // flash en cas de choc
   if(s.inv>.7){g.fillStyle='rgba(255,60,40,'+((s.inv-.7)*1.6)+')';g.fillRect(0,0,W,H)}
-  // compteur de portes
+  // compteur de portes (v3.108 : colonne de droite)
   {
-    const u=H/720,tx=s.nG>0?(s.gates+' / '+s.nG):'',w=150*u;
-    g.save();g.fillStyle='rgba(8,14,46,.7)';rrect(g,W/2-w/2,168*u,w,42*u,21*u);g.fill();g.textAlign='center';g.textBaseline='middle';g.font=`bold ${26*u}px Georgia,serif`;g.fillStyle=s.easy||s.gates>=s.need?'#ffe48a':'#fff';g.fillText('🚩 '+tx,W/2,190*u);
-    if(s.stars>0){g.fillStyle='#ffd23a';g.font=`bold ${22*u}px Georgia,serif`;g.fillText('★ '+s.stars,W/2,228*u)}
-    g.restore();
+    const u=H/720,tx=s.nG>0?(s.gates+' / '+s.nG):'';
+    mjHudPastille(g,W,H,310*u,'🚩 '+tx,null,s.easy||s.gates>=s.need?'#ffe48a':'#fff');
+    if(s.stars>0){g.save();g.fillStyle='#ffd23a';g.font=`bold ${24*u}px Georgia,serif`;g.textAlign='right';g.textBaseline='middle';g.fillText('★ '+s.stars,W-24*u,380*u);g.restore()}
   }
   if(s.t<(easy?12:8)&&!s.fin){g.save();g.globalAlpha=.75+.25*Math.sin(tm*5);g.textAlign='center';g.textBaseline='middle';g.font=`bold ${H*.046}px Georgia,serif`;g.lineWidth=5;g.strokeStyle='#0a2250';const m='Passe entre les piquets, évite les obstacles !';g.strokeText(m,W/2,H*.12);g.fillStyle='#fff';g.fillText(m,W/2,H*.12);g.restore()}
   if(s.fin&&s.fin.lose){g.save();g.textAlign='center';g.textBaseline='middle';g.font=`bold ${H*.07}px Georgia,serif`;g.lineWidth=7;g.strokeStyle='#0a2250';const m='Pas assez de portes !';g.strokeText(m,W/2,H*.4);g.fillStyle='#ffb0a0';g.fillText(m,W/2,H*.4);g.restore()}

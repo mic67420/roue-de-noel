@@ -162,13 +162,11 @@ function mjbDraw(g,s,W,H,tm){
     g.strokeText('Touche les accessoires !',W*.3,H*.72);g.fillText('Touche les accessoires !',W*.3,H*.72);g.restore()}
 }
 function mjbHud(g,s,W,H,me,tm){
-  const p=PLAYERS[me],u=H/720;
-  g.fillStyle='rgba(8,14,46,.65)';rrect(g,14*u,14*u,230*u,62*u,31*u);g.fill();
-  g.font=`${40*u}px sans-serif`;g.textBaseline='middle';g.textAlign='left';g.fillStyle='#fff';avDraw(g,p,24*u,46*u,40*u);
-  g.font=`bold ${30*u}px Georgia,serif`;g.fillText(p.name,80*u,47*u);
+  const p=PLAYERS[me],u=H/720,c=mjCol(W,H);
+  mjHudNom(g,p,W,H);
   const n=s.stack.length,m=s.acc.filter(a=>a.placed).length;
-  g.fillStyle='rgba(8,14,46,.65)';rrect(g,14*u,86*u,230*u,44*u,22*u);g.fill();
-  g.fillStyle='#fff';g.font=`bold ${24*u}px Georgia,serif`;g.fillText(`⛄ ${n}/3 · 🎩 ${m}/4`,28*u,109*u);
+  g.fillStyle='rgba(8,14,46,.65)';rrect(g,c.x0,86*u,c.w,44*u,22*u);g.fill();
+  g.fillStyle='#fff';g.font=`bold ${24*u}px Georgia,serif`;g.textAlign='left';g.textBaseline='middle';g.fillText(`⛄ ${n}/3 · 🎩 ${m}/4`,c.x0+14*u,109*u);
 }
 function mjBonhomme(me){
   if(PLAYERS[me].name==='Alix')return mjBonhommeAlix(me);
@@ -323,12 +321,10 @@ function mjbaDraw(g,s,W,H,tm){
     g.strokeText(msg,W*.3,H*.55);g.fillText(msg,W*.3,H*.55);g.restore()}
 }
 function mjbaHud(g,s,W,H,me,tm){
-  const p=PLAYERS[me],u=H/720,pr=s.got/s.need;
-  g.fillStyle='rgba(8,14,46,.65)';rrect(g,14*u,14*u,230*u,62*u,31*u);g.fill();
-  g.font=`${40*u}px sans-serif`;g.textBaseline='middle';g.textAlign='left';g.fillStyle='#fff';avDraw(g,p,24*u,46*u,40*u);
-  g.font=`bold ${30*u}px Georgia,serif`;g.fillText(p.name,80*u,47*u);
-  g.fillStyle='rgba(8,14,46,.65)';rrect(g,14*u,86*u,230*u,34*u,17*u);g.fill();
-  g.fillStyle='#ffd24a';rrect(g,20*u,92*u,Math.max(16*u,218*u*pr),22*u,11*u);g.fill();
+  const c=mjCol(W,H),u=c.u;
+  mjHudNom(g,PLAYERS[me],W,H);
+  g.fillStyle='rgba(8,14,46,.65)';rrect(g,c.x0,86*u,c.w,34*u,17*u);g.fill();
+  g.fillStyle='#ffd24a';rrect(g,c.x0+6*u,92*u,Math.max(16*u,218*u*s.got/s.need),22*u,11*u);g.fill();
 }
 function mjBonhommeAlix(me){
   return mjRunner(me,{

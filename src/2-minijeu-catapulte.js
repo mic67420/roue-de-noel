@@ -135,16 +135,15 @@ function mjkDraw(g,s,W,H,tm){
   if(s.t<6&&s.balls===(s.easy?999:9)&&!s.pull){g.save();g.globalAlpha=.75+.25*Math.sin(tm*5);g.textAlign='center';g.font=`bold ${H*.045}px Georgia,serif`;g.lineWidth=5;g.strokeStyle='#1a2a60';const m='Maintiens le doigt : la jauge monte. Glisse haut/bas pour l\'angle. Lâche !';g.strokeText(m,W*.5,H*.33);g.fillStyle='#fff';g.fillText(m,W*.5,H*.33);g.restore()}
 }
 function mjkHud(g,s,W,H,me,tm){
-  const im=MJ.img,p=PLAYERS[me],u=H/720;
-  g.fillStyle='rgba(8,14,46,.65)';rrect(g,14*u,14*u,230*u,62*u,31*u);g.fill();
-  g.font=`${40*u}px sans-serif`;g.textBaseline='middle';g.textAlign='left';g.fillStyle='#fff';avDraw(g,p,24*u,46*u,40*u);
-  g.font=`bold ${30*u}px Georgia,serif`;g.fillText(p.name,80*u,47*u);
+  const im=MJ.img,p=PLAYERS[me],u=H/720,c=mjCol(W,H);
+  mjHudNom(g,p,W,H);
   // cadeaux à décrocher
-  const gw=50*u;g.fillStyle='rgba(8,14,46,.65)';rrect(g,260*u,14*u,(s.need*(gw+8*u)+20*u),62*u,31*u);g.fill();
-  for(let i=0;i<s.need;i++){const k=im['B21_cadeau_or'];g.globalAlpha=i<s.got?1:.3;if(k&&k.naturalWidth)g.drawImage(k,272*u+i*(gw+8*u),20*u,gw*.62,gw*.62*k.naturalHeight/k.naturalWidth*.9)}
+  const gw=Math.min(50*u,(c.w-20*u)/s.need-8*u);g.fillStyle='rgba(8,14,46,.65)';rrect(g,c.r-(s.need*(gw+8*u)+20*u),86*u,(s.need*(gw+8*u)+20*u),62*u,31*u);g.fill();
+  const k=im['B21_cadeau_or'],x0=c.r-(s.need*(gw+8*u)+20*u);
+  for(let i=0;i<s.need;i++){g.globalAlpha=i<s.got?1:.3;if(k&&k.naturalWidth)g.drawImage(k,x0+12*u+i*(gw+8*u),96*u,gw,gw*k.naturalHeight/k.naturalWidth)}
   g.globalAlpha=1;
   // boules restantes
-  if(!s.easy){const bl=im.B20_boule;g.fillStyle='rgba(8,14,46,.65)';rrect(g,14*u,86*u,Math.max(60,s.balls*30*u+24*u),44*u,22*u);g.fill();for(let i=0;i<s.balls;i++)if(bl&&bl.naturalWidth)g.drawImage(bl,26*u+i*30*u,94*u,26*u,26*u)}
+  if(!s.easy){const bl=im.B20_boule,bs=Math.min(26*u,(c.w-20*u)/Math.max(1,s.balls)-4*u),w=Math.max(60*u,s.balls*(bs+4*u)+24*u);g.fillStyle='rgba(8,14,46,.65)';rrect(g,c.r-w,158*u,w,44*u,22*u);g.fill();for(let i=0;i<s.balls;i++)if(bl&&bl.naturalWidth)g.drawImage(bl,c.r-w+12*u+i*(bs+4*u),167*u,bs,bs)}
 }
 function mjCatapulte(me){
   return mjRunner(me,{

@@ -200,27 +200,46 @@ function mjBtnDessin(g,s,W,H){
     g.restore();
   }
 }
-function mjHud(g,s,W,H,me,tm){
-  const im=MJ.img,p=PLAYERS[me],u=H/720;
-  if(!s.easy)mjBtnDessin(g,s,W,H);
-  // nom du joueur
-  g.fillStyle='rgba(8,14,46,.65)';rrect(g,14*u,14*u,230*u,62*u,31*u);g.fill();
-  g.font=`${40*u}px sans-serif`;g.textBaseline='middle';g.textAlign='left';g.fillStyle='#fff';avDraw(g,p,24*u,46*u,40*u);
-  g.font=`bold ${30*u}px Georgia,serif`;g.fillText(p.name,80*u,47*u);
-  // cœurs
-  const hs=(s.max>4?40:50)*u;
+/* v3.108 : TOUTES les infos des mini-jeux (nom, cœurs, avancement, chrono, compteurs) sont dans une colonne à droite de l'écran : rien ne cache la piste.
+   Colonne : x0 = W-244u, largeur 230u ; joueur y=14u, cœurs y=84u, barre y=148u, chrono (mjRunner) cy=250u, extras à partir de y=310u. */
+const mjCol=(W,H)=>{const u=H/720;return{u,x0:W-244*u,w:230*u,cx:W-129*u,r:W-14*u}};
+function mjHudNom(g,p,W,H){
+  const c=mjCol(W,H),u=c.u;
+  g.fillStyle='rgba(8,14,46,.65)';rrect(g,c.x0,14*u,c.w,62*u,31*u);g.fill();
+  g.font=`${40*u}px sans-serif`;g.textBaseline='middle';g.textAlign='left';g.fillStyle='#fff';avDraw(g,p,c.x0+10*u,46*u,40*u);
+  g.font=`bold ${30*u}px Georgia,serif`;g.fillText(p.name,c.x0+66*u,47*u);
+}
+function mjHudCoeurs(g,s,W,H,pref,pulse){
+  const c=mjCol(W,H),u=c.u,im=MJ.img,hs=Math.min(50*u,c.w/s.max-4*u),tot=s.max*(hs+4*u);
   for(let i=0;i<s.max;i++){
-    const k=i<s.lives?'B6_coeur_plein':'B6_coeur_vide',img=im[k];
-    if(img&&img.naturalWidth){const pulse=(s.inv>1.1&&i===s.lives)?1.3:1;g.drawImage(img,260*u+i*(hs+6*u),16*u,hs*pulse,hs*pulse*img.naturalHeight/img.naturalWidth)}
+    const img=im[pref+(i<s.lives?'_coeur_plein':'_coeur_vide')],k=(pulse&&s.inv>1.1&&i===s.lives)?1.3:1;
+    if(img&&img.naturalWidth)g.drawImage(img,c.r-tot+i*(hs+4*u),86*u,hs*k,hs*k*img.naturalHeight/img.naturalWidth);
   }
-  // avancement
-  const bx=W*.58,bw=W*.28,by=26*u,pr=Math.min(1,s.t/s.D);
-  g.fillStyle='rgba(8,14,46,.65)';rrect(g,bx,by,bw,22*u,11*u);g.fill();
-  g.fillStyle='#ffd24a';rrect(g,bx+3*u,by+3*u,Math.max(16*u,(bw-6*u)*pr),16*u,8*u);g.fill();
-  const st=im['B6_etoile_score'];if(st&&st.naturalWidth)g.drawImage(st,bx+bw-18*u,by-14*u,50*u,50*u);
-  // cadeaux ramassés
-  const cd=im['B1_cadeau_rouge'];
-  if(cd&&cd.naturalWidth){const ox=s.easy?0:190*u;g.fillStyle='rgba(8,14,46,.65)';rrect(g,10*u+ox,H-84*u,200*u,72*u,36*u);g.fill();g.drawImage(cd,20*u+ox,H-78*u,60*u,60*u);g.fillStyle='#fff';g.font=`bold ${40*u}px Georgia,serif`;g.textBaseline='middle';g.fillText('× '+s.score,92*u+ox,H-46*u)}
+}
+/* barre d'avancement ; icône (clé image) qui avance avec la barre, ou posée au bout (fixe) */
+function mjHudBarre(g,s,W,H,pr,cle,hIcone,fixe){
+  const c=mjCol(W,H),u=c.u,im=MJ.img,by=150*u;pr=Math.max(0,Math.min(1,pr||0));
+  g.fillStyle='rgba(8,14,46,.65)';rrect(g,c.x0,by,c.w,22*u,11*u);g.fill();
+  g.fillStyle='#ffd24a';rrect(g,c.x0+3*u,by+3*u,Math.max(16*u,(c.w-6*u-16*u)*pr+16*u),16*u,8*u);g.fill();
+  const r=cle&&im[cle];
+  if(r&&r.naturalWidth){const h=hIcone*u,w=h*r.naturalWidth/r.naturalHeight,x=fixe?c.x0+c.w-w*.6:c.x0+3*u+(c.w-6*u-16*u)*pr+8*u-w/2;g.drawImage(r,Math.min(x,c.r-w+8*u),by+11*u-h*.7,w,h)}
+}
+/* ligne de texte dans une pastille de la colonne (y = haut de la pastille) */
+function mjHudPastille(g,W,H,y,texte,cleImg,couleur){
+  const c=mjCol(W,H),u=c.u,im=MJ.img,w=210*u;
+  g.fillStyle='rgba(8,14,46,.65)';rrect(g,c.r-w,y,w,52*u,26*u);g.fill();
+  const ic=cleImg&&im[cleImg];let x=c.r-w+14*u;
+  if(ic&&ic.naturalWidth){const h=44*u;g.drawImage(ic,x,y+4*u,h*ic.naturalWidth/ic.naturalHeight,h);x+=h*ic.naturalWidth/ic.naturalHeight+10*u}
+  g.fillStyle=couleur||'#fff';g.font=`bold ${32*u}px Georgia,serif`;g.textAlign='left';g.textBaseline='middle';g.fillText(texte,x,y+27*u);
+}
+function mjHud(g,s,W,H,me,tm){
+  const p=PLAYERS[me];
+  if(!s.easy)mjBtnDessin(g,s,W,H);
+  mjHudNom(g,p,W,H);
+  mjHudCoeurs(g,s,W,H,'B6',true);
+  mjHudBarre(g,s,W,H,s.t/s.D,'B6_etoile_score',44,true);
+  const cd=MJ.img['B1_cadeau_rouge'];
+  if(cd&&cd.naturalWidth)mjHudPastille(g,W,H,310*H/720,'× '+s.score,'B1_cadeau_rouge');
 }
 /* ---- la partie : boucle commune à tous les mini-jeux ----
    cfg = { nouveau(easy), maj(s,dt), dessin(g,s,W,H,tm), hud(g,s,W,H,me,tm), pointeur(s,fraction), cle(s,dir), evenement(e,s,fx,cv), intro:[titre,ligne1,ligne2], fin(s) } */
@@ -287,7 +306,7 @@ function mjRunner(me,cfg){
     if(MJ.test){croix=document.createElement('button');croix.textContent='✕';croix.setAttribute('aria-label','Fermer');croix.style.cssText='position:absolute;left:1.2%;top:24%;width:56px;height:56px;border-radius:50%;border:3px solid #fff;background:rgba(190,30,30,.9);color:#fff;font:bold 30px sans-serif;z-index:5;cursor:pointer';croix.addEventListener('pointerdown',e=>{e.stopPropagation()});croix.addEventListener('click',e=>{e.stopPropagation();finish('x')});el.appendChild(croix)}
     const finish=ok=>{AE.mode&&AE.mode('roue');MJ.active=false;document.body.classList.remove('mjOn');cancelAnimationFrame(raf);window.removeEventListener('keydown',key);res(ok)};
     function countdown(){
-      const left=state==='play'?Math.max(0,Math.ceil(s.D-s.t)):Math.round(s.D),u=H/720,low=left<=5&&state==='play',pul=low?1+.12*Math.abs(Math.sin(tm*6)):1,cx=W/2,cy=112*u,r=40*u*pul;
+      const left=state==='play'?Math.max(0,Math.ceil(s.D-s.t)):Math.round(s.D),u=H/720,low=left<=5&&state==='play',pul=low?1+.12*Math.abs(Math.sin(tm*6)):1,cx=W-129*u,cy=250*u,r=40*u*pul;   // v3.108 : colonne de droite
       g.save();g.fillStyle=low?'rgba(190,30,30,.85)':'rgba(8,14,46,.7)';g.beginPath();g.arc(cx,cy,r,0,6.283);g.fill();
       g.strokeStyle='#fff';g.lineWidth=4*u;g.beginPath();g.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+6.283*Math.max(0,Math.min(1,state==='play'?1-s.t/s.D:1)));g.stroke();
       g.fillStyle='#fff';g.font=`bold ${(left>=10?44:50)*u*pul}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(left),cx,cy+2*u);g.restore();

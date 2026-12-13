@@ -192,15 +192,9 @@ function mjlCanon(g,s,W,H,tm){
   g.restore();
 }
 function mjlHud(g,s,W,H,me,tm){
-  const im=MJ.img,p=PLAYERS[me],u=H/720;
-  g.fillStyle='rgba(8,14,46,.65)';rrect(g,14*u,14*u,230*u,62*u,31*u);g.fill();
-  g.font=`${40*u}px sans-serif`;g.textBaseline='middle';g.textAlign='left';g.fillStyle='#fff';avDraw(g,p,24*u,46*u,40*u);
-  g.font=`bold ${30*u}px Georgia,serif`;g.fillText(p.name,80*u,47*u);
-    const bx=W*.58,bw=W*.28,by=22*u,pr=Math.min(1,s.got/s.need);
-  g.fillStyle='rgba(8,14,46,.65)';rrect(g,bx,by,bw,22*u,11*u);g.fill();
-  g.fillStyle='#ffd24a';rrect(g,bx+3*u,by+3*u,Math.max(16*u,(bw-6*u)*pr),16*u,8*u);g.fill();
-  const lu=im.B4_lutin_dore;if(lu&&lu.naturalWidth)g.drawImage(lu,bx+bw-10*u,by-18*u,40*u,40*u*lu.naturalHeight/lu.naturalWidth);
-  g.fillStyle='#fff';g.font=`bold ${30*u}px Georgia,serif`;g.textAlign='right';g.fillText(s.got+' / '+s.need,bx-14*u,by+11*u);
+  mjHudNom(g,PLAYERS[me],W,H);
+  mjHudBarre(g,s,W,H,s.got/s.need,'B4_lutin_dore',40,true);
+  mjHudPastille(g,W,H,200*H/720,s.got+' / '+s.need,null);
 }
 function mjLutins(me){
   return mjRunner(me,{
