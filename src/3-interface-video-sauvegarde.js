@@ -560,11 +560,16 @@ async function majVerifier(force){
   try{
     const r=await fetch('sw.js?maj='+Date.now(),{cache:'no-store'});if(!r.ok)return'erreur';
     const m=(await r.text()).match(/cache-v([\d.]+)/);if(!m)return'erreur';
-    if(majPlusRecent(m[1],VERSION)){if(force)majAppliquer();else majBandeau(m[1]);return'nouvelle'}
+    if(majPlusRecent(m[1],VERSION)){
+      let dejaEssaye=false;try{dejaEssaye=sessionStorage.getItem('majTent')===m[1]}catch(e){}
+      // au démarrage (force==='demarrage') : mise à jour automatique, une seule tentative par version (sinon bandeau)
+      if(force===true||(force==='demarrage'&&!dejaEssaye)){try{sessionStorage.setItem('majTent',m[1])}catch(e){}majAppliquer()}else majBandeau(m[1]);
+      return'nouvelle'}
     return'aucune';
   }catch(e){return'erreur'}
 }
 if(typeof location!=='undefined'&&/^https?:$/.test(location.protocol)){
+  majVerifier('demarrage');   // à CHAQUE démarrage : on vérifie tout de suite et on se met à jour tout seul
   setTimeout(()=>majVerifier(false),6000);
   setInterval(()=>majVerifier(false),120000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')majVerifier(false)});
