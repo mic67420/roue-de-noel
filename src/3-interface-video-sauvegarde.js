@@ -545,16 +545,33 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.add
 const majNum=v=>v.split('.').map(Number);
 const majPlusRecent=(a,b)=>{const x=majNum(a),y=majNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 let majBandeauEl=null;
-function majAppliquer(){
-  try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>{if(r)return r.update()}).catch(()=>{})}catch(e){}
-  setTimeout(()=>location.reload(),700);
+function majAppliquer(nv){
+  if(majAppliquer.enCours)return;majAppliquer.enCours=true;
+  // écran de mise à jour bien visible : on télécharge la nouvelle version complète AVANT de recharger (sans limite de temps)
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;inset:0;z-index:999999;background:rgba(8,14,46,.94);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 5vh Georgia,serif;text-align:center;gap:2vh';
+  d.innerHTML='<div style="font-size:9vh">🔄</div><div>Mise à jour'+(nv?' vers la v'+nv:'')+'…</div><div style="font-size:3vh;font-weight:400">Ne ferme pas, ça prend quelques secondes</div>';
+  document.body.appendChild(d);
+  const fin=()=>setTimeout(()=>location.reload(),300);
+  (async()=>{
+    try{
+      const rep=await fetch('index.html?maj='+Date.now(),{cache:'reload'});
+      if(rep&&rep.ok&&window.caches){
+        const urls=[new URL('index.html',location.href).href,new URL('./',location.href).href,location.href.split('#')[0]];
+        for(const k of await caches.keys()){if(!k.startsWith('roue-noel-cache-'))continue;const c=await caches.open(k);for(const u of urls)await c.put(new Request(u),rep.clone())}
+      }
+    }catch(e){}
+    try{if(navigator.serviceWorker){const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}}catch(e){}
+    fin();
+  })();
+  setTimeout(fin,120000);   // sécurité : on recharge quand même au bout de 2 minutes
 }
 function majBandeau(nv){
   if(majBandeauEl||MJ.active)return;
   const d=document.createElement('div');majBandeauEl=d;
   d.style.cssText='position:fixed;left:50%;bottom:2.5vh;transform:translateX(-50%);z-index:99998;background:#c8102e;color:#fff;font:700 3vh Georgia,serif;padding:1.4vh 3vh;border-radius:4vh;border:.4vh solid #fff;box-shadow:0 0 3vh rgba(255,255,255,.6);cursor:pointer;text-align:center';
   d.textContent='🔄 Nouvelle version v'+nv+' : touche ici pour mettre à jour';
-  d.onclick=majAppliquer;document.body.appendChild(d);
+  d.onclick=()=>majAppliquer(nv);document.body.appendChild(d);
 }
 async function majVerifier(force){
   try{
@@ -563,7 +580,7 @@ async function majVerifier(force){
     if(majPlusRecent(m[1],VERSION)){
       let dejaEssaye=false;try{dejaEssaye=sessionStorage.getItem('majTent')===m[1]}catch(e){}
       // au démarrage (force==='demarrage') : mise à jour automatique, une seule tentative par version (sinon bandeau)
-      if(force===true||(force==='demarrage'&&!dejaEssaye)){try{sessionStorage.setItem('majTent',m[1])}catch(e){}majAppliquer()}else majBandeau(m[1]);
+      if(force===true||(force==='demarrage'&&!dejaEssaye)){try{sessionStorage.setItem('majTent',m[1])}catch(e){}majAppliquer(m[1])}else majBandeau(m[1]);
       return'nouvelle'}
     return'aucune';
   }catch(e){return'erreur'}
