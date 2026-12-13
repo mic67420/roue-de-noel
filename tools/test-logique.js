@@ -7,6 +7,7 @@ let html = fs.readFileSync(require('path').join(__dirname, '..', 'index.html'), 
 const mains = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 let code = mains[mains.length - 1][1];
 code = code
+  .replace("async function mjCase(me){", "async function mjCase(me){return Math.random()<.7;")   // les mini-jeux demandent un vrai écran : ici réussis 7 fois sur 10
   .replace("function ov(html,cls=''){", "function ov(html,cls=''){globalThis.__html=html;")
   .replace(/function waitTap\(el,delay=800\)\{[^\n]*\n/, "function waitTap(el,delay=800){return Promise.resolve()}\n")
   .replace(/function pick\(el,sel=[^\n]*\n/, "function pick(el,sel){const h=globalThis.__html||'';let m=[...h.matchAll(/<button class=\"tag([^\"]*)\" data-g=\"(\\w+)\" data-p=\"(\\w*)\" (disabled)?/g)].filter(x=>!x[4]);if(m.length){const c=m[Math.floor(Math.random()*m.length)];return Promise.resolve({dataset:{g:c[2],p:c[3]}})}m=[...h.matchAll(/<button class=\"who\"[^>]*data-p=\"(\\d)\"/g)];const c=m[Math.floor(Math.random()*m.length)];return Promise.resolve({dataset:{p:c[1]}})}\n")
@@ -33,17 +34,18 @@ if (ordres.size < 200) { erreurs++; console.log('ERREUR : l’ordre des cases n�
 console.log('Roue : 10 cases (6 spéciales + 4 cadeaux), jamais deux cadeaux côte à côte, ordre mélangé (' + ordres.size + ' ordres sur 500 roues) :', erreurs ? 'ECHEC' : 'OK');
 (async () => {
   const stats = {};
-  for (const total of [6, 12, 25, 40]) {
+  for (const lancers of [10, 40, 120, 300]) {
     for (let g = 0; g < 50; g++) {
-      const S = T.newState({ total }); T.setS(S);
+      const S = T.newState({}); T.setS(S);
       let n = 0, guard = 0;
-      while (!T.gameOver() && guard < 5000) { guard++; S.current = Math.floor(Math.random() * 5); const r = await T.resolveSeg(S.layout[T.pickSeg()]); if (r !== 'relaunch') n++; }
+      while (n < lancers && guard < 5000) { guard++; S.current = Math.floor(Math.random() * 5); const r = await T.resolveSeg(S.layout[T.pickSeg()]); if (r !== 'relaunch') n++; }
       const all = S.players.flatMap(p => p.gifts), set = new Set(all);
-      if (guard >= 5000 || all.length !== total || set.size !== total || S.layout.length !== 10) { erreurs++; console.log('ERREUR partie', total); }
-      (stats[total] = stats[total] || []).push(guard);
+      // v3.107 : sac sans limite ; chaque cadeau garde un identifiant unique invisible, aucun n'est perdu ni dupliqué
+      if (guard >= 5000 || all.length !== S.next - 1 || set.size !== all.length || S.layout.length !== 10 || T.gameOver()) { erreurs++; console.log('ERREUR partie', lancers); }
+      (stats[lancers] = stats[lancers] || []).push(all.length);
     }
   }
-  for (const t in stats) console.log(`  ${t} cadeaux : ${(stats[t].reduce((a, b) => a + b, 0) / stats[t].length).toFixed(0)} lancers en moyenne`);
+  for (const t in stats) console.log(`  ${t} lancers : ${(stats[t].reduce((a, b) => a + b, 0) / stats[t].length).toFixed(0)} cadeaux en moyenne`);
   console.log('200 parties simulées :', erreurs ? 'ECHEC' : 'OK, aucune anomalie');
   process.exit(erreurs ? 1 : 0);
 })();

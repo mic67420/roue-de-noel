@@ -300,7 +300,7 @@ function buildLayout(){
 }
 function newState(cfg){
   return{ver:VERSION,set:{total:cfg.total},
-    players:PLAYERS.map(()=>({gifts:[]})),pool:Array.from({length:cfg.total},(_,i)=>i+1),
+    players:PLAYERS.map(()=>({gifts:[]})),next:1,
     shields:[],layout:buildLayout(),current:-1,phase:'smallReady'};
 }
 function save(){store.set(KEY,{S,H:H.slice(-60)})}
@@ -310,7 +310,11 @@ const isShield=g=>S.shields.includes(g);
 const unprot=i=>S.players[i].gifts.filter(g=>!isShield(g));
 const others=me=>{const r=[];PLAYERS.forEach((_,i)=>{if(i!==me)unprot(i).forEach(g=>r.push({p:i,g}))});return r};
 const gv=x=>x==='M'?'M':+x;
-function drawFromPool(){return S.pool.splice(rnd(S.pool.length),1)[0]}
+/* v3.107 : plus de cadeaux numérotés ni de limite. Chaque cadeau a un identifiant INVISIBLE (pour le Vol, l'Échange, le Bouclier) ; à l'écran ils sont tous identiques 🎁 */
+function drawFromPool(){
+  if(!S.next){let m=0;S.players.forEach(p=>p.gifts.forEach(g=>{if(+g>m)m=+g}));S.shields.forEach(g=>{if(+g>m)m=+g});S.next=m+1}   // ancienne sauvegarde
+  return S.next++;
+}
 function weightedPlayer(){
   const tot=PLAYERS.reduce((a,p)=>a+p.w,0);let r=Math.random()*tot;
   for(let i=0;i<PLAYERS.length;i++){r-=PLAYERS[i].w;if(r<0)return i}
@@ -319,7 +323,7 @@ function weightedPlayer(){
 function pickSeg(){
   return rnd(S.layout.length);      // v3.97 : les 10 cases ont toujours la même chance (plus de « fin chaude »)
 }
-const gameOver=()=>S.pool.length===0;
+const gameOver=()=>false;      // v3.107 : le jeu tourne sans limite ; on termine avec le bouton 🏁
 
 /* ============ AFFICHAGE ============ */
 const UI=$('ui'),MOD=$('modal');
@@ -331,8 +335,8 @@ function waitTap(el,delay=800){return new Promise(res=>{const t0=performance.now
 function pick(el,sel='button.tag:not(:disabled), button.who'){return new Promise(res=>{const h=ev=>{const b=ev.target.closest(sel);if(!b||!el.contains(b))return;el.removeEventListener('click',h);res(b)};el.addEventListener('click',h)})}
 function flash(el){const f=document.createElement('div');f.className='flash';el.appendChild(f);setTimeout(()=>f.remove(),1000)}
 const tapHint=t=>`<div class="tapHint">${t||'Appuie pour continuer'}</div>`;
-function tag(g,extra=''){return`<div class="tag${g==='M'?' m':''}${isShield(g)?' prot':''} ${extra}"><b>${g==='M'?'?':g}</b></div>`}
-function pickTag(g,p){const pr=isShield(g);return`<button class="tag${g==='M'?' m':''}${pr?' prot':''}" data-g="${g}" data-p="${p}" ${pr?'disabled':''}><b>${g==='M'?'?':g}</b></button>`}
+function tag(g,extra=''){return`<div class="tag${isShield(g)?' prot':''} ${extra}"><b>🎁</b></div>`}
+function pickTag(g,p){const pr=isShield(g);return`<button class="tag${pr?' prot':''}" data-g="${g}" data-p="${p}" ${pr?'disabled':''}><b>🎁</b></button>`}
 function ownGrid(me){return S.players[me].gifts.map(g=>pickTag(g,me)).join('')}
 function groupHTML(me){
   return PLAYERS.map((p,i)=>{
@@ -357,7 +361,7 @@ function hud(){
   $('turnCard').innerHTML=c>=0?`<span class="av">${av(c)}</span><span class="nm">${nm(c)}</span>`:`<span class="av">🎄</span><span class="nm">Qui va jouer ?</span>`;
   $('hint').textContent=(!busy&&S.phase==='smallReady')?'👆 Tape pour désigner le joueur':(!busy&&S.phase==='bigReady')?`${nm(c)}, tape pour lancer la grande roue !`:'';
   $('bUndo').disabled=busy||!H.length;
-  ['bRecap','bNew'].forEach(id=>$(id).disabled=busy);
+  ['bRecap','bNew','bEnd'].forEach(id=>$(id).disabled=busy);
   $('bSon').textContent=AE.vol.mute?'🔇':'🔊';
 }
 function layoutWheels(){
@@ -420,9 +424,18 @@ async function relaunch(ico,msg){
   ov(`<div class="sub" style="font-size:4.6vh">${ico}<br>${msg}</div>`,'light');AE.nope();
   await sleep(2000);clearUI();return'relaunch';
 }
+/* v3.107 : le cadeau sort d'un grand sac secoué (plus de numéro) */
+const SAC_SVG=`<svg viewBox="0 0 200 230" class="sacSvg"><defs><radialGradient id="sg" cx="35%" cy="35%" r="80%"><stop offset="0" stop-color="#c58a4e"/><stop offset=".6" stop-color="#9a6130"/><stop offset="1" stop-color="#6a3f1c"/></radialGradient></defs><ellipse cx="100" cy="222" rx="78" ry="9" fill="rgba(0,0,0,.35)"/><path d="M62 70 C20 110 10 170 28 205 C45 228 155 228 172 205 C190 170 180 110 138 70 Z" fill="url(#sg)" stroke="#4a2810" stroke-width="5" stroke-linejoin="round"/><path d="M50 120 C70 135 100 140 150 118" fill="none" stroke="rgba(70,35,10,.45)" stroke-width="4"/><path d="M40 170 C75 185 120 185 160 165" fill="none" stroke="rgba(70,35,10,.4)" stroke-width="4"/><path d="M62 70 C50 52 60 36 80 40 L120 40 C142 36 150 52 138 70 Z" fill="#a86a32" stroke="#4a2810" stroke-width="5" stroke-linejoin="round"/><rect x="58" y="62" width="84" height="14" rx="7" fill="#d93a3a" stroke="#6a1010" stroke-width="4"/><path d="M96 66 C80 90 70 86 64 96 M104 66 C120 90 130 86 136 96" fill="none" stroke="#d93a3a" stroke-width="7" stroke-linecap="round"/><text x="100" y="168" text-anchor="middle" font-size="44" fill="rgba(255,226,130,.9)">★</text></svg>`;
 async function revealNum(n,sub){
-  const el=ov(`<div class="burst"></div><div class="emo">🎁</div><div class="sub">${sub}</div><div class="numBig">${n}</div>${tapHint()}`,'gift');
-  await waitTap(el,900);
+  const el=ov(`<div class="burst"></div><div class="sub">${sub}</div><div class="sacBox" id="sacBox">${SAC_SVG}<div class="sacGift">🎁</div></div><div class="tapHint" id="sacHint">👆 Touche le sac pour le secouer !</div>`,'gift');
+  const box=el.querySelector('#sacBox');
+  await waitTap(box,500);
+  el.querySelector('#sacHint').remove();
+  box.classList.add('secoue');AE.rumble&&AE.rumble(1.5);AE.p&&AE.p('whoosh_deep',1,.5);
+  await sleep(1500);
+  box.classList.remove('secoue');box.classList.add('ouvre');flash(el);AE.bells&&AE.bells();if(AE.p){AE.p('gift_open',1,.9);AE.p('cheer_kids',1,.6,.2)}confetti(90);
+  el.insertAdjacentHTML('beforeend',tapHint());
+  await sleep(500);await waitTap(el,1000);
 }
 /* v3.94 : écran de transition « cadeau géant qui s'ouvre » : titre clair de ce qui arrive (JOUE AU JEU, VOL, ÉCHANGE…, GAGNÉ, PERDU) */
 const TR={
@@ -457,7 +470,6 @@ async function resolveSeg(seg){
   lightHit(seg.k);
   switch(seg.k){
     case'gift':{
-      if(!S.pool.length)return relaunch('🎁','Plus de cadeau à tirer…<br>on relance la roue !');
       await trans('gift',me);
       // v3.7 : le cadeau se gagne en réussissant un mini-jeu (2 essais) ; v3.94 : GAGNÉ / PERDU affichés par le mini-jeu lui-même
       if(!await mjCase(me))return'ok';
@@ -490,9 +502,8 @@ async function resolveSeg(seg){
       AE.swap();await waitTap(e3,2600);return'ok';
     }
     case'double':{
-      if(!S.pool.length)return relaunch('🎆','Plus de cadeau à tirer…<br>on relance la roue !');
       await trans('double',me);
-      const k=Math.min(2,S.pool.length),got=[];
+      const k=2,got=[];
       for(let i=0;i<k;i++){got.push(drawFromPool());}
       got.forEach(n=>pl[me].gifts.push(n));
       const el=ov(`<h1>💥 Double cadeau ! 💥</h1><div class="dblStage shake"><div class="pkBig">🎁</div></div><div class="sub">${av(me)} ${nm(me)}</div>`,'dbl');
@@ -500,7 +511,7 @@ async function resolveSeg(seg){
       AE.rumble(1.6);await sleep(1700);
       st.classList.remove('shake');AE.boom();AE.pops(12,1.6);flash(el);confetti(160);
       for(let i=0;i<6;i++)setTimeout(()=>firework(BW*(.15+.7*Math.random()),BH*(.12+.45*Math.random())),i*230);
-      st.innerHTML=got.map((n,i)=>`<div class="tag xl" style="animation:pop .7s ${i*.15}s both"><b>${n}</b></div>`).join('');
+      st.innerHTML=got.map((n,i)=>`<div class="tag xl" style="animation:pop .7s ${i*.15}s both"><b>🎁</b></div>`).join('');
       el.insertAdjacentHTML('beforeend',tapHint());
       await waitTap(el,1200);return'ok';
     }
@@ -515,17 +526,7 @@ async function resolveSeg(seg){
       AE.lock();setTimeout(()=>confetti(40,{x:BW/2,y:BH*.4}),500);
       await waitTap(e2,1800);return'ok';
     }
-    case'choix':{
-      if(!S.pool.length)return relaunch('🎯','Plus de cadeau à choisir…<br>on relance la roue !');
-      const nums=S.pool.slice().sort((a,b)=>a-b);
-      const el=ov(`<h2>🎯 Cadeau au choix !</h2><div class="sub s">${av(me)} ${nm(me)}, touche un numéro</div><div class="grid">${nums.map(n=>pickTag(n,'')).join('')}</div>`);
-      const b=await pick(el),n=+b.dataset.g;
-      S.pool.splice(S.pool.indexOf(n),1);pl[me].gifts.push(n);
-      clearUI();AE.bells();if(AE.p){AE.p('gift_open',1,.9);AE.p('cheer_kids',1,.6,.3)}confetti(110);
-      await revealNum(n,`${av(me)} ${nm(me)} choisit le cadeau`);return'ok';
-    }
     case'autre':{
-      if(!S.pool.length)return relaunch('💝','Plus de cadeau à offrir…<br>on relance la roue !');
       await trans('autre',me);
       const el=ov(`<h2>💝 Cadeau pour un autre !</h2><div class="sub s">${av(me)} ${nm(me)}, à qui veux-tu l’offrir ?</div><div class="whoRow">${PLAYERS.map((p,i)=>i===me?'':`<button class="who" style="--c:${p.col}" data-p="${i}"><span class="a">${p.av}</span>${p.name}</button>`).join('')}</div>`);
       const b=await pick(el),r=+b.dataset.p,n=drawFromPool();

@@ -30,6 +30,12 @@ $('bRecap').onclick=()=>{
 $('bSon').onclick=volPanel;
 $('bMus').onclick=()=>$('musicFile').click();
 $('bNew').onclick=()=>{if(!busy)askNew()};
+$('bEnd').onclick=()=>{
+  if(busy||!S)return;
+  const m=modal(`<h2>🏁 Terminer la partie ?</h2><div class="sub s">On affiche le récapitulatif final.</div><div class="btnRow"><button class="btn r" id="eYes">Oui, terminer</button><button class="btn g" id="eNo">Non, continuer</button></div>`);
+  m.querySelector('#eNo').onclick=()=>m.remove();
+  m.querySelector('#eYes').onclick=()=>{m.remove();clearUI();showFinal()};
+};
 $('musicFile').addEventListener('change',e=>{
   const f=e.target.files&&e.target.files[0];
   if(f){toast(AE.setMusic(f)?'🎵 Musique chargée : '+f.name.slice(0,30):'⚠️ Musique impossible à lire');}
@@ -67,7 +73,6 @@ function showSettings(){
   const lim={total:[6,40]};
   const draw=()=>{
     el.innerHTML=`<div class="panel"><h2>Réglages de la partie</h2>
-      <div class="setRow"><div>Nombre de cadeaux<small>tous numérotés, de 1 à ${cfg.total}</small></div><div class="step"><button data-k="total" data-d="-1">−</button><b>${cfg.total}</b><button data-k="total" data-d="1">+</button></div></div>
       ${installEv&&!isStandalone()?'<div class="btnRow"><button class="btn r" id="sInstall">📲 Installer l’application</button></div>':''}${(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!isStandalone())?'<div class="sub s">📲 iPhone : touche Partager, puis « Sur l’écran d’accueil »</div>':''}
       <div class="btnRow"><button class="btn g" id="sMus">🎵 Musique</button><button class="btn g" id="sVid">🎬 Père Noël (vidéo)</button><button class="btn" id="sGo">🎄 Lancer la partie</button></div>
       <div class="btnRow"><button class="btn g" id="sMJ">🎮 Tester les mini-jeux</button><button class="btn g" id="sMaj">🔄 Mettre à jour</button></div></div>`;
