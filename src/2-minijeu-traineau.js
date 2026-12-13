@@ -268,7 +268,7 @@ function mjRunner(me,cfg){
     let down=false;cv.addEventListener('pointerdown',()=>{down=true});const fin=()=>{if(down&&cfg.up&&state==='play')cfg.up(s);down=false};cv.addEventListener('pointerup',fin);cv.addEventListener('pointercancel',fin);
     cv.addEventListener('pointermove',e=>{if(state!=='intro')setX(e.clientX);if(down&&state==='play'&&cfg.drag){const r=cv.getBoundingClientRect();cfg.drag(s,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,W,H)}});
     const key=e=>{if(state==='intro'){if(tIntro>.6){state='count';tIntro=0;lastN=4;AE.p&&AE.p('click',1,.7)}return}if(cfg.clavier){cfg.clavier(s,e.key);return}if(!cfg.cle)return;if(e.key==='ArrowLeft')cfg.cle(s,-1);else if(e.key==='ArrowRight')cfg.cle(s,1)};
-    if(cfg.boutons&&!easy){   // v3.78 : deux cercles tenus par deux pouces (multi-touch)
+    if(cfg.boutons&&(!easy||cfg.boutonsAlix)){   // v3.78 : deux cercles tenus par deux pouces (multi-touch)
       const pts=new Map();
       const maj=()=>{const B=mjBtnPos(W,H),r=cv.getBoundingClientRect();let l=false,rr=false;
         for(const q of pts.values()){const x=(q.x-r.left)/r.width*W,y=(q.y-r.top)/r.height*H;

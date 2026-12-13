@@ -5,7 +5,7 @@
    - PORTES de slalom (deux piquets) : passer entre les piquets = une porte de gagnée ;
    - TREMPLINS : on décolle, on est en l'air environ 1 s (aucun obstacle ne touche) et on ramasse des étoiles (6 étoiles = +1 cœur) ;
    - OBSTACLES : rochers, troncs, bonhommes de neige, rennes qui traversent la piste. Un choc = −1 cœur et la luge ralentit.
-   v3.103 : 4 VOIES ; adultes : deux flèches (gauche / droite, comme le traîneau), chaque appui = UNE voie de décalage (`mjgMove`) ; Alix : il touche directement la voie voulue (écran en 4 zones).
+   v3.103 : 4 VOIES ; adultes : deux flèches (gauche / droite, comme le traîneau), chaque appui = UNE voie de décalage (`mjgMove`) ; Alix : mêmes flèches (v3.105).
    Adultes : 3 cœurs, ≈ 60 s, 12 portes, il en faut 9 pour gagner, vitesse 3,6 → 16 rangées/s (courbe convexe, v3.104), obstacles de plus en plus serrés (jamais impossibles à atteindre à une voie par appui).
    Alix : vitesse 1,8 → 3,2, pas de chrono ni de cœurs (un choc ne fait que ralentir), 3 portes larges (bonus), il gagne en arrivant en bas.
    Règles : mjgNew / mjgUpdate / mjgLane (testables sans écran) ; dessin : mjgDraw. Tout est dessiné en code (sauf le Père Noël, images déjà embarquées). */
@@ -315,25 +315,19 @@ function mjgDraw(g,s,W,H,tm){
     if(s.stars>0){g.fillStyle='#ffd23a';g.font=`bold ${22*u}px Georgia,serif`;g.fillText('★ '+s.stars,W/2,228*u)}
     g.restore();
   }
-  // Alix : l'écran est coupé en 4 zones (il touche la voie voulue) ; les adultes ont les deux flèches du HUD
-  if(easy&&!s.fin){
-    g.save();const ww=W/4,y0=H*.8,hh=H*.17;
-    for(let c=0;c<4;c++){const act=c===s.lane;g.globalAlpha=act?.95:.6;g.fillStyle=act?'rgba(255,228,138,.38)':'rgba(255,255,255,.14)';rrect(g,c*ww+W*.008,y0,ww-W*.016,hh,H*.03);g.fill();g.lineWidth=3;g.strokeStyle=act?'rgba(255,228,138,.9)':'rgba(255,255,255,.4)';g.stroke()}
-    g.restore();
-  }
   if(s.t<(easy?12:8)&&!s.fin){g.save();g.globalAlpha=.75+.25*Math.sin(tm*5);g.textAlign='center';g.textBaseline='middle';g.font=`bold ${H*.046}px Georgia,serif`;g.lineWidth=5;g.strokeStyle='#0a2250';const m='Passe entre les piquets, évite les obstacles !';g.strokeText(m,W/2,H*.12);g.fillStyle='#fff';g.fillText(m,W/2,H*.12);g.restore()}
   if(s.fin&&s.fin.lose){g.save();g.textAlign='center';g.textBaseline='middle';g.font=`bold ${H*.07}px Georgia,serif`;g.lineWidth=7;g.strokeStyle='#0a2250';const m='Pas assez de portes !';g.strokeText(m,W/2,H*.4);g.fillStyle='#ffb0a0';g.fillText(m,W/2,H*.4);g.restore()}
 }
-function mjgHud(g,s,W,H,me,tm){mjtHud(g,s,W,H,me,tm);if(!s.easy)mjBtnDessin(g,s,W,H)}   // adultes : les deux flèches rondes du traîneau
+function mjgHud(g,s,W,H,me,tm){mjtHud(g,s,W,H,me,tm);mjBtnDessin(g,s,W,H)}   // adultes : les deux flèches rondes du traîneau
 function mjLuge(me){
   return mjRunner(me,{
     son:{voie:[['whoosh_swipe',1.4,.2]],porte:[['chime',1.2,.5]],rate:[['thud_snow',.8,.35]],saut:[['whoosh_deep',1.1,.55],['sleigh_bells',1,.5,.05]],atterri:[['thud_snow',1,.5]],etoile:[['twinkle',1.2,.5]],coeur:[['bells_hit',1.1,.6]],
       'choc.rock':[['hit_crate',1,.8]],'choc.trunk':[['ob_treefall',1,.6],['hit_crate',.8,.6]],'choc.snow':[['snowball_hit2',.8,.8]],'choc.deer':[['reindeer',1,.6],['thud_snow',.9,.6]],
       fin:[['fireworks',1,.7],['hohoho',1,.8]]},
     nouveau:mjgNew,maj:mjgUpdate,dessin:mjgDraw,hud:mjgHud,
-    boutons:true,moitie:true,bouton:(s,c)=>mjgMove(s,c==='l'?-1:1),   // adultes : moitié gauche / droite de l'écran = une voie
-    pointeur:(s,f)=>{if(s.easy)mjgLane(s,Math.min(3,Math.floor(f*4)))},clavier:(s,k)=>mjgKey(s,k),
+    boutons:true,boutonsAlix:true,moitie:true,bouton:(s,c)=>mjgMove(s,c==='l'?-1:1),   // adultes : moitié gauche / droite de l'écran = une voie
+    clavier:(s,k)=>mjgKey(s,k),
     evenement:(e,s,fx,cv)=>{if(e.k==='choc'){cv.style.transform='translate('+(Math.random()*12-6)+'px,'+(Math.random()*8-4)+'px)'}},
-    intro:['La descente en luge !',PLAYERS[me].name==='Alix'?'Touche l\'écran là où tu veux aller (4 zones)':'Appuie sur la flèche gauche ou droite : une voie à chaque appui','Passe entre les piquets, saute sur les tremplins, évite les obstacles !']
+    intro:['La descente en luge !','Appuie sur la flèche gauche ou droite : une voie à chaque appui','Passe entre les piquets, saute sur les tremplins, évite les obstacles !']
   });
 }

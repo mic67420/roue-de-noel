@@ -304,3 +304,6 @@ Comme le traîneau : adultes = deux cercles-flèches (`mjBtnDessin`, `boutons:tr
 
 ## v3.104 : luge — accélération croissante très dure (adultes) + vraie sensation de pente plongeante (demande de Mic)
 Adultes : `mjgV` avec exposant par jeu (`P.e`) : 3,6 → **16 rangées/s** (`e:2.2`, très convexe : ≈ 5 à 20 s, ≈ 8 à mi-parcours, 16 à la fin), obstacles plus serrés (`gap1` .33), **9 portes sur 12 nécessaires** (`need`). Le robot parfait (8 appuis/s max) gagne ≈ 85 % : un humain doit être nettement en dessous. Alix inchangé. **Relief vertical** `mjgHz(s,r)` (bosses/creux, phases `s.ph[2..3]`) : `P()` décale y de `(hz(pos)−hz(r))·AMP·f` → la piste plonge derrière les crêtes et remonte dans les creux (les lignes proches cachent les lointaines : ordre peintre). Horizon un peu plus haut (`hy` .17 H). **Vitesse ressentie** (`vit`, adultes seulement) : zoom + tremblement/rebond de la caméra qui augmentent, traits blancs qui filent depuis le centre, bords du regard assombris. Mesuré ×6 CPU : p95 ≈ 8 ms.
+
+## v3.105 : luge — Alix a les mêmes flèches que les adultes (une voie par appui) (demande de Mic)
+`mjRunner` : nouveau réglage `cfg.boutonsAlix` (les cercles-flèches existent aussi pour Alix quand il est vrai) ; la luge l'active, `mjgHud` dessine toujours les flèches, les 4 zones tactiles d'Alix et son `pointeur` sont supprimés. Vitesse et règles d'Alix inchangées.
