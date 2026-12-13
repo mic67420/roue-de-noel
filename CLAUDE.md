@@ -307,3 +307,6 @@ Adultes : `mjgV` avec exposant par jeu (`P.e`) : 3,6 → **16 rangées/s** (`e:2
 
 ## v3.105 : luge — Alix a les mêmes flèches que les adultes (une voie par appui) (demande de Mic)
 `mjRunner` : nouveau réglage `cfg.boutonsAlix` (les cercles-flèches existent aussi pour Alix quand il est vrai) ; la luge l'active, `mjgHud` dessine toujours les flèches, les 4 zones tactiles d'Alix et son `pointeur` sont supprimés. Vitesse et règles d'Alix inchangées.
+
+## v3.106 : luge, tous les décors et obstacles redessinés en code (demande de Mic, validé sur planches avant/après)
+`src/2-minijeu-luge.js` : sprites en cache (`mjgCv`, `MJG_CACHE` : sapins 6 variantes, chalets), ombres/lueurs (`mjgOmbre`, `mjgLueur`), `mjgSapin`, `mjgRock`, `mjgTrunk`, `mjgSnowman`, `mjgDeer`, `mjgStar`, `mjgPiquet`, `mjgPorte` (dorée si validée), `mjgTremplin` (rails de bois, chevrons), `mjgArrivee` (panneau ARRIVÉE sous le damier), `mjgChalet`, `mjgLampe`, `mjgFalaise`, `mjgGlace`, `mjgLuge`. Bancs de neige = un polygone par côté. Ciel : aurore, lune à halo, montagnes. Règles de jeu inchangées. `MJ_TEST` exporte aussi `mjtHash, rrect, mjtSpr, mjBtnDessin`. Planches avant/après : harnais Playwright hors dépôt (/tmp/w/gal.js). Fluidité à vérifier sur le téléphone.
