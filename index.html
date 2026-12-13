@@ -294,7 +294,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.110';
+const VERSION='3.111';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -2090,32 +2090,27 @@ function mjqNewPc(s,cx,cy,cz,w,h,d,vx,vz,rgb,fen){
     dim:[w,h,d],col:rgb,seed:Math.random()*99,rest:false,hit:0,fen:!!fen});
   if(s.pc.length>70)s.pc.splice(0,s.pc.length-70);
 }
+function mjqTol(s,cw){return s.easy?.30*cw:.15}   // écart accepté
 function mjqDrop(s){
   if(s.done||s.fin||s.col||!s.mv)return;
   const m=s.mv,ax=m.ax,top=s.blocks[s.blocks.length-1],hk=ax==='x'?'w':'d';
   const c=top[ax],cw=top[hk],mw=m[hk],p=m.pos,off=Math.abs(p-c);
   const lo=Math.max(p-mw/2,c-cw/2),hi=Math.min(p+mw/2,c+cw/2),ov=hi-lo,y=s.blocks.length*MJQ_BH;
-  const tol=s.easy?.30*cw:.05;
+  const tol=mjqTol(s,cw);
   const nb={x:top.x,z:top.z,w:top.w,d:top.d,seed:Math.random()*99};
   const cutPc=(a,b)=>{   // morceau qui dépasse, de a à b sur l'axe
     const mid=(a+b)/2,len=b-a,sg=mid>c?1:-1,rgb=[190,172,146];
     if(ax==='x')mjqNewPc(s,mid,y+MJQ_BH/2,top.z,len,MJQ_BH,m.d,sg*.7,0,rgb);else mjqNewPc(s,top.x,y+MJQ_BH/2,mid,m.w,MJQ_BH,len,0,sg*.7,rgb);
   };
   let kind='pose';
-  if(off<tol){
-    kind='parfait';s.perf++;
-    if(!s.easy&&s.perf>=3&&nb[hk]<1)nb[hk]=Math.min(1,nb[hk]+.05);   // série de poses parfaites : la pierre regagne un peu de largeur
-  }else if(s.easy){
-    if(ov<=cw*.35){   // trop loin : la pierre tombe, on recommence (Alix ne perd jamais)
-      s.ev.push({k:'rate'});
-      const sg=p>c?1:-1;
-      if(ax==='x')mjqNewPc(s,p,y+MJQ_BH/2,top.z,m.w,MJQ_BH,m.d,sg*.8,0,[236,214,160]);else mjqNewPc(s,top.x,y+MJQ_BH/2,p,m.w,MJQ_BH,m.d,0,sg*.8,[236,214,160]);
-      s.mv=null;mjqSpawn(s);return;
-    }
-  }else if(ov>.07){
-    nb[ax]=(lo+hi)/2;nb[hk]=ov;s.perf=0;
-    if(p>c)cutPc(hi,p+mw/2);else cutPc(p-mw/2,lo);
-  }else{   // plus rien ne repose sur la tour : la pierre tombe et la tour bascule
+  if(off<tol){   // assez bien aligné : la pierre se pose bien droite, toujours de la même taille
+    if(off<.04){kind='parfait';s.perf++}else s.perf=0;
+  }else if(s.easy){   // Alix ne perd jamais : la pierre tombe, on recommence
+    s.ev.push({k:'rate'});
+    const sg=p>c?1:-1;
+    if(ax==='x')mjqNewPc(s,p,y+MJQ_BH/2,top.z,m.w,MJQ_BH,m.d,sg*.8,0,[236,214,160]);else mjqNewPc(s,top.x,y+MJQ_BH/2,p,m.w,MJQ_BH,m.d,0,sg*.8,[236,214,160]);
+    s.mv=null;mjqSpawn(s);return;
+  }else{   // trop décalée : la tour s'écroule
     mjqCollapse(s,m,c);return;
   }
   if(kind==='parfait'){s.ev.push({k:'parfait',r:1+Math.min(s.perf,8)*.06});s.rings.push({t:0,i:s.blocks.length})}
@@ -2195,8 +2190,8 @@ function mjqUpdate(s,dt){
   s.camY+=(tgt-s.camY)*Math.min(1,dt*(s.col?2.2:3.2));
   if(s.fin){
     s.fin.t+=dt;
-    if(s.fin.t>2.1&&!s.fin.cloche){s.fin.cloche=true;s.ev.push({k:'cloche'})}
-    if(s.fin.t>2.1){s.bell=Math.sin((s.fin.t-2.1)*7)*Math.exp(-(s.fin.t-2.1)*.55)*.55}
+    if(s.fin.t>.3&&!s.fin.cloche){s.fin.cloche=true;s.ev.push({k:'cloche'})}
+    if(s.fin.t>.3){s.bell=Math.sin((s.fin.t-.3)*7)*Math.exp(-(s.fin.t-.3)*.35)*.6}
     if(s.fin.t>5.2&&!s.done)s.done='win';
   }
 }
@@ -2387,7 +2382,7 @@ function mjqDraw(g,s,W,H,tm){
   if(s.fin){
     mjqFleche(g,P,s,tm,u);
     const top=bl[bl.length-1],y=bl.length*MJQ_BH;
-    if(s.fin.t>1.9){   // la cloche, dans une ouverture en arc de l'étage du haut
+    if(s.fin.t>.2){   // la cloche, dans une ouverture en arc de l'étage du haut
       const q0=P(top.x-top.w/2,y-MJQ_BH,top.z+top.d/2),q1=P(top.x+top.w/2,y-MJQ_BH,top.z+top.d/2),q2=P(top.x+top.w/2,y,top.z+top.d/2),q3=P(top.x-top.w/2,y,top.z+top.d/2);
       const Q=(uu,v)=>[q0[0]*(1-uu)*(1-v)+q1[0]*uu*(1-v)+q2[0]*uu*v+q3[0]*(1-uu)*v,q0[1]*(1-uu)*(1-v)+q1[1]*uu*(1-v)+q2[1]*uu*v+q3[1]*(1-uu)*v];
       const c0=Q(.5,.62),sz=Math.hypot(q1[0]-q0[0],q1[1]-q0[1]);
@@ -2395,13 +2390,13 @@ function mjqDraw(g,s,W,H,tm){
       const w=sz*.20,hh=sz*.26,gr=g.createLinearGradient(-w,0,w,0);gr.addColorStop(0,'#a8741a');gr.addColorStop(.45,'#ffe27a');gr.addColorStop(1,'#9a6410');
       g.fillStyle=gr;g.beginPath();g.moveTo(-w*.35,0);g.bezierCurveTo(-w*.4,hh*.5,-w,hh*.7,-w*1.1,hh);g.lineTo(w*1.1,hh);g.bezierCurveTo(w,hh*.7,w*.4,hh*.5,w*.35,0);g.closePath();g.fill();
       g.strokeStyle='#5a3a08';g.lineWidth=Math.max(1,2*u);g.stroke();g.fillStyle='#5a3a08';g.beginPath();g.arc(0,hh+w*.15,w*.22,0,7);g.fill();g.restore();
-      if(s.fin.t>2.1&&s.fin.t<3.4){g.strokeStyle=`rgba(255,240,170,${1-(s.fin.t-2.1)/1.3})`;g.lineWidth=4*u;for(let i=1;i<=3;i++){g.beginPath();g.arc(c0[0],c0[1],sz*(.15+(s.fin.t-2.1)*.35*i),0,7);g.stroke()}}
+      if(s.fin.t>.3&&s.fin.t<1.6){g.strokeStyle=`rgba(255,240,170,${1-(s.fin.t-.3)/1.3})`;g.lineWidth=4*u;for(let i=1;i<=3;i++){g.beginPath();g.arc(c0[0],c0[1],sz*(.15+(s.fin.t-.3)*.35*i),0,7);g.stroke()}}
     }
   }
   // repère d'alignement : cible (dessus de la tour) + ombre colorée de la pierre qui glisse + jauge en bas
   if(s.mv){
     const m=s.mv,top=bl[bl.length-1],y0=bl.length*MJQ_BH,ax=m.ax,hk=ax==='x'?'w':'d',cx=ax==='x'?m.pos:top.x,cz=ax==='z'?m.pos:top.z;
-    const off=Math.abs(m.pos-top[ax]),tol=s.easy?.30*top[hk]:.05,rc=mjqRepere(off,tol,top[hk]),pulse=.5+.5*Math.sin(tm*8);
+    const off=Math.abs(m.pos-top[ax]),tol=mjqTol(s,top[hk]),rc=mjqRepere(off,tol,top[hk]),pulse=.5+.5*Math.sin(tm*8);
     const rect=(x0,x1,z0,z1,y)=>[P(x0,y,z1),P(x1,y,z1),P(x1,y,z0),P(x0,y,z0)];
     const poly=q=>{g.beginPath();q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath()};
     poly(rect(top.x-top.w/2,top.x+top.w/2,top.z-top.d/2,top.z+top.d/2,y0+.004));
@@ -2438,6 +2433,7 @@ function mjClocher(me){
     son:{pose:[['ob_knock',.55,.9],['thud_snow',.9,.5,.02]],parfait:[['chime',1.1,.7],['ob_knock',.5,.7]],rate:[['ob_break',.8,.8],['thud_snow',.7,.7,.1]],
       toit:[['whoosh_swipe',.8,.7],['ob_slam',.7,.5,.4]],cloche:[['bells_hit',.8,1],['bells_hit',1.2,.6,.3],['fireworks',1,.6,.6],['hohoho',1,.7,.9]],
       crac:[['ice_crack',.7,.9],['ob_break',.5,.5,.25]],effondre:[['ob_slam',.55,1],['thud_snow',.6,.9,.1],['ob_break',.6,.9,.25],['ob_slam',.8,.7,.6]],choc:[['ob_knock',.45,.55],['thud_snow',.8,.5]]},
+    evenement:(e,s,fx,cv)=>{if(e.k==='crac'||e.k==='effondre'||e.k==='choc'){cv.style.transform='translate('+(Math.random()*14-7)+'px,'+(Math.random()*9-4.5)+'px)'}},
     nouveau:mjqNew,maj:mjqUpdate,dessin:mjqDraw,hud:mjqHud,
     tap:s=>mjqDrop(s),clavier:s=>mjqDrop(s),
     intro:['Le clocher !','Touche l’écran pour poser la pierre quand le repère est vert','Rate et la tour s’écroule !']
@@ -4409,7 +4405,7 @@ function mjRunner(me,cfg){
       const dt=Math.min(.05,(now-last)/1000);last=now;tm+=dt;
       if(state==='play'){
         cfg.maj(s,dt);
-        for(const e of s.ev){mjSon(cfg,e);cfg.evenement(e,s,fx,cv)}
+        for(const e of s.ev){mjSon(cfg,e);cfg.evenement&&cfg.evenement(e,s,fx,cv)}
         if(!s.notimer&&AE.p){const lf=Math.ceil(s.D-s.t);if(lf!==lastLeft){lastLeft=lf;if(lf>=1&&lf<=5)AE.p('countdown',1,.45)}}
         if(s.ev.length)setTimeout(()=>{cv.style.transform=''},120);
         s.ev.length=0;

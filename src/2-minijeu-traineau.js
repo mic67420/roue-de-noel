@@ -348,7 +348,7 @@ function mjRunner(me,cfg){
       const dt=Math.min(.05,(now-last)/1000);last=now;tm+=dt;
       if(state==='play'){
         cfg.maj(s,dt);
-        for(const e of s.ev){mjSon(cfg,e);cfg.evenement(e,s,fx,cv)}
+        for(const e of s.ev){mjSon(cfg,e);cfg.evenement&&cfg.evenement(e,s,fx,cv)}
         if(!s.notimer&&AE.p){const lf=Math.ceil(s.D-s.t);if(lf!==lastLeft){lastLeft=lf;if(lf>=1&&lf<=5)AE.p('countdown',1,.45)}}
         if(s.ev.length)setTimeout(()=>{cv.style.transform=''},120);
         s.ev.length=0;
