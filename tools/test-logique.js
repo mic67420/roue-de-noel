@@ -7,6 +7,7 @@ let html = fs.readFileSync(require('path').join(__dirname, '..', 'index.html'), 
 const mains = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 let code = mains[mains.length - 1][1];
 code = code
+  .replace("async function mjClocher(me){", "async function mjClocher(me){return Math.random()<.7;")
   .replace("async function mjCase(me){", "async function mjCase(me){return Math.random()<.7;")   // les mini-jeux demandent un vrai écran : ici réussis 7 fois sur 10
   .replace("function ov(html,cls=''){", "function ov(html,cls=''){globalThis.__html=html;")
   .replace(/function waitTap\(el,delay=800\)\{[^\n]*\n/, "function waitTap(el,delay=800){return Promise.resolve()}\n")

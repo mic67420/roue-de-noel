@@ -1,6 +1,6 @@
 // Teste les règles du mini-jeu du traîneau sans écran : un joueur qui esquive doit gagner, un joueur immobile doit perdre.
 const { charger } = require('./_faux-navigateur.js');
-const T = charger(null, 'mjNew,mjUpdate,mjcNew,mjcUpdate,mjlNew,mjlUpdate,mjlTap,mjbNew,mjbUpdate,mjbTap,mjbMove,mjbUp,mjbaNew,mjbaUpdate,mjbaTap,mjbaMove,mjbaUp,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjrNew,mjrUpdate,mjrJump,mjrDown,mjrUp,mjrDrag,mjrSlide,mjrBox');
+const T = charger(null, 'mjNew,mjUpdate,mjcNew,mjcUpdate,mjlNew,mjlUpdate,mjlTap,mjbNew,mjbUpdate,mjbTap,mjbMove,mjbUp,mjbaNew,mjbaUpdate,mjbaTap,mjbaMove,mjbaUp,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjrNew,mjrUpdate,mjrJump,mjrDown,mjrUp,mjrDrag,mjrSlide,mjrBox,mjqNew,mjqUpdate,mjqDrop');
 let ok = true;
 const dt = 1 / 60, MJ_ZS = .86;
 function jouer(easy, bot) {
@@ -338,4 +338,39 @@ if (!ok) { console.error('ÉCHEC mini-jeu'); process.exit(1); }
   const ok = choc && s2.lives === 3 && vole && s3.hits === 0;
   console.log('Luge, règles (choc = −1 cœur, voie libre = rien, tremplin = survol) :', ok ? 'OK' : 'ÉCHEC', s.lives, s2.lives, vole, s3.hits);
   if (!ok) process.exitCode = 1;
+}
+
+// --- mini-jeu : le clocher (défi du double cadeau) : empiler des pierres au bon moment ---
+{
+  const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += Math.random(); return (u - 3) * Math.SQRT2; };
+  function partieClocher(easy, mode, sigma) {   // sigma = imprécision du doigt en secondes
+    const s = T.mjqNew(easy); let n = 0, cible = null, prev = null;
+    while (!s.done && !s.fin && n++ < 60 * 400) {
+      if (s.mv) {
+        const m = s.mv, top = s.blocks[s.blocks.length - 1];
+        if (cible === null || cible.id !== s.n + '_' + s.blocks.length) {
+          cible = { id: s.n + '_' + s.blocks.length, x: top[m.ax] + m.v * sigma * (mode === 'bot' ? gauss() : 0) }; prev = null;
+        }
+        const d = m.pos - cible.x;
+        if (mode === 'bot' && prev !== null && Math.sign(d) !== Math.sign(prev)) T.mjqDrop(s);
+        if (mode === 'hasard' && Math.random() < 1 / 40) T.mjqDrop(s);
+        prev = d;
+      }
+      T.mjqUpdate(s, dt); s.ev.length = 0;
+    }
+    return s;
+  }
+  const N = 60; let bonP = 0, bonM = 0, bonL = 0, idle = 0, hasard = 0, aBot = 0, aIdle = 0;
+  for (let i = 0; i < N; i++) {
+    if (partieClocher(false, 'bot', .012).fin) bonP++;
+    if (partieClocher(false, 'bot', .030).fin) bonM++;
+    if (partieClocher(false, 'bot', .055).fin) bonL++;
+    if (partieClocher(false, 'idle').fin) idle++;
+    if (partieClocher(false, 'hasard').fin) hasard++;
+    if (partieClocher(true, 'bot', .12).fin) aBot++;
+  }
+  for (let i = 0; i < 5; i++) { const s = partieClocher(true, 'idle'); if (s.fin) aIdle++; }
+  const bon = bonP >= N * .5 && bonP > bonL && hasard <= N * .02 && idle === 0 && aBot >= N * .95 && aIdle === 0;
+  console.log(`Clocher : adultes précis (±12 ms) ${bonP}/${N}, moyens (±30 ms) ${bonM}/${N}, brouillons (±55 ms) ${bonL}/${N}, immobiles ${idle}/${N}, au hasard ${hasard}/${N} ; Alix (±120 ms) ${aBot}/${N}`, bon ? 'OK' : 'ÉCHEC');
+  if (!bon) process.exitCode = 1;
 }

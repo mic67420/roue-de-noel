@@ -444,7 +444,7 @@ const TR={
   echange:{t:'ÉCHANGE !',s:'Échange un cadeau avec un autre joueur',c:'#4a90ff',ic:'echange'},
   bouclier:{t:'BOUCLIER !',s:'Protège un de tes cadeaux',c:'#5ab0f0',ic:'bouclier'},
   autre:{t:'CADEAU POUR UN AUTRE !',s:'Offre un cadeau surprise',c:'#f0589e',ic:'autre'},
-  double:{t:'DOUBLE CADEAU !',s:'Tu gagnes 2 cadeaux',c:'#ffc030',ic:'double'},
+  double:{t:'DOUBLE CADEAU !',s:'Construis le clocher pour gagner 2 cadeaux',c:'#ffc030',ic:'double'},
   pas:{t:'PERDU !',s:'Tu passes ton tour',c:'#8cc0f0',ic:'pas',lose:1},
   gagne:{t:'GAGNÉ !',s:'Bravo, tu as réussi !',c:'#3ae070',ic:'gift',win:1},
   perdu:{t:'PERDU !',s:'Raté…',c:'#8cc0f0',ic:'pas',lose:1}
@@ -503,6 +503,11 @@ async function resolveSeg(seg){
     }
     case'double':{
       await trans('double',me);
+      // v3.109 : le double cadeau se gagne en construisant le clocher (2 essais, même jeu)
+      {let ok=false;MJ.memeJeu=true;
+       for(let essai=0;essai<2&&!ok;essai++){MJ.essai=essai;ok=await mjClocher(me);clearUI()}
+       MJ.essai=undefined;MJ.memeJeu=false;
+       if(!ok)return'ok'}
       const k=2,got=[];
       for(let i=0;i<k;i++){got.push(drawFromPool());}
       got.forEach(n=>pl[me].gifts.push(n));
