@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.116';
+const VERSION='3.117';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -54,8 +54,8 @@ function avDraw(g,p,x,y,h){   // dessine l'avatar (ou l'emoji avec la police dé
   else g.fillText(p.emo,x,y);
 }
 const SPECIALS={
-  vol:{col:'#3b1a55'},echange:{col:'#10336b'},double:{col:'#6b4a10'},bouclier:{col:'#2b3340'},
-  choix:{col:'#07514e'},autre:{col:'#6a1740'},pas:{col:'#34495e'}
+  vol:{col:'#8e24aa'},echange:{col:'#039be5'},double:{col:'#ffb300'},bouclier:{col:'#43a047'},   // v3.117 : palette « Bonbons » (choix de Mic)
+  choix:{col:'#07514e'},autre:{col:'#ec407a'},pas:{col:'#26a69a'}
 };
 const EMOJI='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 let LV=.6; // niveau d'intensité des lumières (0.55 au repos → 1 en action)
@@ -138,7 +138,7 @@ function drawGiftArt(g,s,d){
   g.restore();
 }
 function segView(s){
-  if(s.k==='gift')return{col:'#0b4f2e',draw:(g,z)=>ICON.draw(g,'gift',z*1.16,0)};   // case « Mini-jeu » : une seule icône (tablette + cadeau)
+  if(s.k==='gift')return{col:'#e53935',draw:(g,z)=>ICON.draw(g,'gift',z*1.16,0)};   // case « Mini-jeu » : une seule icône (tablette + cadeau)
   return{col:SPECIALS[s.k].col,draw:(g,z)=>ICON.draw(g,s.k,z*1.16)};
 }
 const playerView=p=>({col:p.col,ico:p.emo,img:avImg(p.avId),cream:true});

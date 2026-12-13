@@ -287,13 +287,18 @@ function fxStep(dt){
 /* ============ ETAT DE LA PARTIE ============ */
 let S=null,H=[],busy=false,big=null,small=null,finalTimer=null,saved=null;
 function buildLayout(){
-  // roue FIXE de 10 cases : 6 cases spéciales (une de chaque sorte) + 4 cases « Cadeau » (mini-jeu pour gagner un cadeau)
-  const keys=['vol','echange','double','bouclier','autre','pas'];
+  // v3.117 : roue FIXE de 12 cases : 3 cases « Cadeau ×2 » (défi de la tour), 5 cases spéciales (une de chaque sorte) et 4 cases « Cadeau » (mini-jeu)
+  // jamais deux cases identiques côte à côte (les cadeaux comme les ×2), roue qui démarre à un endroit au hasard
+  const keys=['vol','echange','bouclier','autre','pas','double','double','double'];
   const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
-  // 6 spéciales formant un cercle : 6 intervalles, dont 4 reçoivent une case Cadeau => jamais deux cadeaux côte à côte
-  const sp=shuf(keys),gaps=shuf([0,1,2,3,4,5]).slice(0,4),order=[];
-  for(let i=0;i<6;i++){order.push(sp[i]);if(gaps.includes(i))order.push('g')}
-  const r0=rnd(order.length),rot=order.slice(r0).concat(order.slice(0,r0));      // la roue démarre à un endroit au hasard
+  let order=null;
+  for(let essai=0;essai<500&&!order;essai++){
+    const sp=shuf(keys),gaps=shuf([0,1,2,3,4,5,6,7]).slice(0,4),o=[];
+    for(let i=0;i<8;i++){o.push(sp[i]);if(gaps.includes(i))o.push('g')}
+    if(o.every((k,i)=>k!==o[(i+1)%o.length]))order=o;
+  }
+  if(!order)order=['double','vol','g','double','echange','g','bouclier','double','g','autre','g','pas'];
+  const r0=rnd(order.length),rot=order.slice(r0).concat(order.slice(0,r0));
   const slots=rot.map(k=>k==='g'?{k:'gift'}:{k,v:0});
   slots.forEach((s,i)=>{s.id='s'+i+'_'+rnd(1e6)});
   return slots;
@@ -304,7 +309,7 @@ function newState(cfg){
     shields:[],layout:buildLayout(),current:-1,phase:'smallReady'};
 }
 function save(){store.set(KEY,{S,H:H.slice(-60)})}
-function loadSave(){const o=store.get(KEY);return(o&&o.S&&o.S.players&&o.S.layout&&o.S.layout.length===10&&!('mysteryDrawn' in o.S))?o:null}   // une partie sauvegardée avec l'ancienne roue (24 cases) n'est pas reprise
+function loadSave(){const o=store.get(KEY);return(o&&o.S&&o.S.players&&o.S.layout&&o.S.layout.length===12&&!('mysteryDrawn' in o.S))?o:null}   // une partie sauvegardée avec l'ancienne roue (24 cases) n'est pas reprise
 const nm=i=>PLAYERS[i].name,av=i=>PLAYERS[i].av;
 const isShield=g=>S.shields.includes(g);
 const unprot=i=>S.players[i].gifts.filter(g=>!isShield(g));
@@ -321,7 +326,7 @@ function weightedPlayer(){
   return PLAYERS.length-1;
 }
 function pickSeg(){
-  return rnd(S.layout.length);      // v3.97 : les 10 cases ont toujours la même chance (plus de « fin chaude »)
+  return rnd(S.layout.length);      // v3.97 : les 12 cases ont toujours la même chance (plus de « fin chaude »)
 }
 const gameOver=()=>false;      // v3.107 : le jeu tourne sans limite ; on termine avec le bouton 🏁
 
