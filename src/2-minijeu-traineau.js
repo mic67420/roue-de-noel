@@ -432,7 +432,7 @@ async function mjMenu(){
   const alix=PLAYERS.findIndex(p=>p.name==='Alix');
   let msg='Choisis un mini-jeu à essayer';
   while(true){
-    const L=mjListe().concat([{id:'clocher',nom:'🔔 Le clocher (double cadeau)',fn:mjClocher,emo:'🔔'},{id:'duel',nom:'⚔️ Duel d’épées (2 joueurs)',fn:p=>mjDuel(p,p===alix?0:1),emo:'⚔️'}]);   // v3.109 : hors tirage au hasard, réservé à la case Double cadeau
+    const L=mjListe().concat([{id:'clocher',nom:'🔔 Le clocher (double cadeau)',fn:mjClocher,emo:'🔔'},{id:'duel',nom:'💣 Duel de la bombe (2 joueurs)',fn:p=>mjDuel(p,p===alix?0:1),emo:'💣'}]);   // v3.109 : hors tirage au hasard, réservé à la case Double cadeau
     const el=ov(`<h2>🎮 Tester les mini-jeux</h2><div class="sub s">${msg}</div>
       ${L.map(j=>`<div class="btnRow"><button class="btn g" data-t="${j.id}:0">${j.nom} · adultes</button><button class="btn g" data-t="${j.id}:${alix}">${j.nom} · Alix (facile)</button></div>`).join('')}
       <div class="btnRow"><button class="btn r" data-t="x">↩️ Retour aux réglages</button></div>`);

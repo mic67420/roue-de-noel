@@ -375,28 +375,32 @@ if (!ok) { console.error('ÉCHEC mini-jeu'); process.exit(1); }
   if (!bon) process.exitCode = 1;
 }
 
-/* v3.118 : duel d'épées (pong). Un robot qui suit la boule gagne contre un joueur immobile, deux robots parfaits finissent toujours (mort subite),
-   et Alix (épée géante, boule lente, 3 points) bat un adulte qui joue mal. */
+/* v3.119 : duel de la bombe (pong). Un robot qui suit la bombe gagne contre un joueur immobile ; deux robots précis finissent toujours
+   (la mèche dure 45 à 60 s au plus) ; la bombe n'accélère pas quand Alix joue ; Alix (grande barre) bat un adulte brouillon. */
 {
   const W = 1280, H = 720, N = 60;
-  const duel = (a, b, botA, botB, maxS = 600) => {
-    const s = T.mjdNew(a, b, W, H); let n = 0; const off = [0, 0]; let hv = -1;
+  const duel = (a, b, botA, botB, maxS = 120) => {
+    const s = T.mjdNew(a, b, W, H); let n = 0; const off = [0, 0]; let hv = -1, vmax = 0;
     const suit = (i, err) => { const bl = s.ball; if (s.state === 'ball') s.ty[i] = bl.y + off[i] * err * (err < 1 ? H : s.len[i]); };
     while (!s.done && n++ < 60 * maxS) {
-      if (s.hits !== hv) { hv = s.hits; off[0] = Math.random() - .5; off[1] = Math.random() - .5; }   // l'imprécision du doigt est tirée une fois par échange (pas à chaque image)
+      if (s.hits !== hv) { hv = s.hits; off[0] = Math.random() - .5; off[1] = Math.random() - .5; }   // imprécision du doigt tirée une fois par échange
       if (botA) suit(0, botA === true ? 1 : botA); if (botB) suit(1, botB === true ? 1 : botB);
-      T.mjdUpdate(s, 1 / 60); s.ev.length = 0;
+      T.mjdUpdate(s, 1 / 60); s.ev.length = 0; vmax = Math.max(vmax, s.ball.sp);
     }
-    return s;
+    s.tmax = n / 60; s.vmax2 = vmax; return s;
   };
-  let gagneBot = 0, perdIdle = 0, finis = 0, alixGagne = 0, n2 = 0;
+  let gagneBot = 0, perdIdle = 0, finis = 0, alixGagne = 0, fuseOk = 0, alixConst = 0, adulteAcc = 0, tempsOk = 0;
   for (let i = 0; i < N; i++) {
-    const s1 = duel(0, 1, true, false); if (s1.done && s1.winner === 0) gagneBot++;          // robot (gauche) contre joueur immobile
+    const s1 = duel(0, 1, true, false); if (s1.done && s1.winner === 0 && s1.loser === 1) gagneBot++;     // robot (gauche) contre joueur immobile
     const s2 = duel(0, 1, false, true); if (s2.done && s2.winner === 1) perdIdle++;
-    const s3 = duel(0, 1, .2, .2); if (s3.done) finis++;                                    // deux robots précis : la partie doit se terminer
-    const s4 = duel(4, 0, true, 1.6); n2++; if (s4.done && s4.winner === 4) alixGagne++;      // Alix (indice 4) bien placé contre un adulte brouillon
+    const s3 = duel(0, 1, .2, .2); if (s3.done) finis++;                                              // deux robots précis : la partie doit se terminer
+    if (s3.done && s3.why === 'temps' && s3.tf >= 45 && s3.tf <= 60.01) tempsOk++; else if (s3.done && s3.why === 'rate') tempsOk++;
+    if (s3.fuse >= 45 && s3.fuse <= 60) fuseOk++;
+    if (s3.vmax2 > s3.v0 * 1.5) adulteAcc++;                                                           // la bombe accélère chez les adultes
+    const s4 = duel(4, 0, true, 1.6); if (s4.done && s4.winner === 4) alixGagne++;                      // Alix (indice 4) bien placé contre un adulte brouillon
+    const s5 = duel(4, 0, true, true); if (s5.vmax2 <= s5.v0 * 1.001) alixConst++;                       // avec Alix, la bombe n'accélère jamais
   }
-  const bon = gagneBot >= N * .95 && perdIdle >= N * .95 && finis === N && alixGagne >= N * .5;
-  console.log(`Duel d'épées : robot contre immobile ${gagneBot}/${N} et ${perdIdle}/${N}, deux robots précis terminent ${finis}/${N}, Alix contre adulte brouillon ${alixGagne}/${n2}`, bon ? 'OK' : 'ÉCHEC');
+  const bon = gagneBot >= N * .95 && perdIdle >= N * .95 && finis === N && alixGagne >= N * .5 && fuseOk === N && tempsOk === N && alixConst === N && adulteAcc >= N * .9;
+  console.log(`Duel de la bombe : robot contre immobile ${gagneBot}/${N} et ${perdIdle}/${N}, deux robots précis terminent ${finis}/${N} (mèche 45-60 s ${fuseOk}/${N}), bombe qui accélère ${adulteAcc}/${N}, constante avec Alix ${alixConst}/${N}, Alix contre adulte brouillon ${alixGagne}/${N}`, bon ? 'OK' : 'ÉCHEC');
   if (!bon) process.exitCode = 1;
 }

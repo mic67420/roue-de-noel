@@ -450,7 +450,7 @@ const TR={
   bouclier:{t:'BOUCLIER !',s:'Protège un de tes cadeaux',c:'#5ab0f0',ic:'bouclier'},
   autre:{t:'CADEAU POUR UN AUTRE !',s:'Offre un cadeau surprise',c:'#f0589e',ic:'autre'},
   double:{t:'DOUBLE CADEAU !',s:'Construis le clocher pour gagner 2 cadeaux',c:'#ffc030',ic:'double'},
-  duel:{t:'DUEL !',s:'Défie un joueur : le gagnant vole un cadeau',c:'#90a4ae',ic:'duel'},
+  duel:{t:'DUEL DE LA BOMBE !',s:'Défie un joueur : le perdant se fait voler un cadeau',c:'#90a4ae',ic:'duel'},
   pas:{t:'PERDU !',s:'Tu passes ton tour',c:'#8cc0f0',ic:'pas',lose:1},
   gagne:{t:'GAGNÉ !',s:'Bravo, tu as réussi !',c:'#3ae070',ic:'gift',win:1},
   perdu:{t:'PERDU !',s:'Raté…',c:'#8cc0f0',ic:'pas',lose:1}
@@ -547,9 +547,9 @@ async function resolveSeg(seg){
     }
     case'duel':{   // v3.118 : duel d'épées à deux doigts (pong) ; le gagnant vole un cadeau non protégé au perdant
       const cand=PLAYERS.map((_,i)=>i).filter(i=>i!==me&&(unprot(i).length||unprot(me).length));
-      if(!cand.length)return relaunch('⚔️','Aucun cadeau à gagner pour l’instant…<br>on relance la roue !');
+      if(!cand.length)return relaunch('💣','Aucun cadeau à gagner pour l’instant…<br>on relance la roue !');
       await trans('duel',me);
-      const el=ov(`<h2>⚔️ Duel !</h2><div class="sub s">${av(me)} ${nm(me)}, qui veux-tu défier ?</div><div class="whoRow">${PLAYERS.map((p,i)=>i===me?'':`<button class="who" style="--c:${p.col}" data-p="${i}"${cand.includes(i)?'':' disabled'}><span class="a">${p.av}</span>${p.name}</button>`).join('')}</div>`);
+      const el=ov(`<h2>💣 Duel de la bombe !</h2><div class="sub s">${av(me)} ${nm(me)}, qui veux-tu défier ?</div><div class="whoRow">${PLAYERS.map((p,i)=>i===me?'':`<button class="who" style="--c:${p.col}" data-p="${i}"${cand.includes(i)?'':' disabled'}><span class="a">${p.av}</span>${p.name}</button>`).join('')}</div>`);
       const b=await pick(el),opp=+b.dataset.p;clearUI();
       const w=await mjDuel(me,opp);clearUI();
       if(w<0)return'ok';
