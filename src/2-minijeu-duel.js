@@ -228,6 +228,8 @@ function mjDuel(a,b){
     const el=ov('<canvas class="mjc"></canvas>','mj'),cv=el.querySelector('canvas'),g=cv.getContext('2d',{desynchronized:true});cv.style.touchAction='none';   // desynchronized = affichage direct, moins de retard
     const H=720,W=Math.round(H*Math.max(1.5,BW/BH));
     let rs=MJ.rsMem||1,accDt=0,nDt=0,calme=40;const applyRes=()=>{cv.width=Math.round(W*rs);cv.height=Math.round(H*rs)};applyRes();
+    const pa=mjPauseBtn(el,'left:50%;bottom:3%;margin-left:-26px');   /* v3.133 : pause, la musique continue */
+    ['pointerdown','pointermove'].forEach(k=>cv.addEventListener(k,e=>{if(pa.paused)e.stopImmediatePropagation()},true));
     let s=mjdNew(a,b,W,H);const fx={p:[],ring:[],shake:0,flash:0,fire:null},score=[0,0];   // meilleur des 3 : premier à 2 manches
     let etat='intro',tIntro=0,tm=0,last=performance.now(),raf=0,endT=0,lastN=4,tick=0;
     const ready=MJ.test?[true,true]:[false,false],ptr=new Map(),kb=[0,0];
@@ -257,11 +259,11 @@ function mjDuel(a,b){
     };
     let lastR=0;
     function render(){lastR=performance.now();g.setTransform(rs,0,0,rs,0,0);g.clearRect(0,0,W,H);
-      mjdDraw(g,s,W,H,tm,fx,{etat,ready,n:3-Math.floor(tIntro/.8),t:endT,score,fin:score[0]>=2||score[1]>=2,man:score[0]+score[1]+(etat==='end'&&s.pt?0:1)})}
+      mjdDraw(g,s,W,H,tm,fx,{etat,ready,n:3-Math.floor(tIntro/.8),t:endT,score,fin:score[0]>=2||score[1]>=2,man:score[0]+score[1]+(etat==='end'&&s.pt?0:1)});if(pa.paused)mjPauseTexte(g,W,H)}
     function loop(now){
-      const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;tm+=dt;
-      if(calme>0)calme--;else if(raw<.12){accDt+=raw;if(++nDt>=24){const moy=accDt/nDt;accDt=0;nDt=0;if(moy>.024&&rs>.6){rs=rs>.9?.75:.6;MJ.rsMem=rs;applyRes();calme=30}}}
-      if(etat==='intro'){tIntro+=dt;if(ready[0]&&ready[1]&&tIntro>.6){etat='count';tIntro=0;lastN=4}}
+      const raw=(now-last)/1000,dt=pa.paused?0:Math.min(.05,raw);last=now;tm+=dt;pa.show(etat==='count'||etat==='play');
+      if(calme>0)calme--;else if(raw<.12&&!pa.paused){accDt+=raw;if(++nDt>=24){const moy=accDt/nDt;accDt=0;nDt=0;if(moy>.024&&rs>.6){rs=rs>.9?.75:.6;MJ.rsMem=rs;applyRes();calme=30}}}
+      if(pa.paused){}else if(etat==='intro'){tIntro+=dt;if(ready[0]&&ready[1]&&tIntro>.6){etat='count';tIntro=0;lastN=4}}
       else if(etat==='count'){tIntro+=dt;const nn=3-Math.floor(tIntro/.8);if(nn!==lastN&&nn>=0){lastN=nn;if(AE.p){if(nn>0)AE.p('countdown',1,.6);else AE.p('whoosh_deep',1,.7)}}if(tIntro>=2.4)etat='play'}
       else if(etat==='play'||etat==='end'){
         for(let i=0;i<2;i++)if(kb[i])pose(i,s.ty[i]+kb[i]*s.vm[i]*dt);
