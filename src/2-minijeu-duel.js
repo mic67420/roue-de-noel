@@ -1,12 +1,12 @@
 /* ============ v3.119 : « DUEL DE LA BOMBE » — un pong à deux doigts (case « Duel » de la roue) ============
    Téléphone couché : le joueur de gauche utilise la barre de défilement de gauche, celui de droite celle de droite (elles sont À CÔTÉ du terrain).
    Une bombe rebondit entre les deux barres et accélère sans cesse. Sa mèche brûle entre 45 s et 1 min (durée tirée au hasard, jamais affichée en chiffres).
-   Le joueur qui la rate, OU dans le camp duquel elle explose quand la mèche est finie, PERD. Une seule manche.
+   Le joueur qui la rate, OU dans le camp duquel elle explose quand la mèche est finie, PERD. Victoire en 2 manches sur 3 (v3.124).
    Alix : barre plus grande, et la bombe n'accélère pas du tout quand il joue.
    Règles testables sans écran : mjdNew / mjdUpdate. Dessin : mjdDraw. La partie : mjDuel(a,b) → renvoie l'indice du gagnant. */
 function mjdNew(a,b,W,H){
   const al=[PLAYERS[a].name==='Alix',PLAYERS[b].name==='Alix'],calme=al[0]||al[1];
-  const len=al.map(x=>H*(x?.36:.2)),sw=H*.17,th=H*.03,bw=H*.11;   // bw = épaisseur de l'eau au-dessus et au-dessous de la banquise
+  const len=al.map(x=>H*(x?.36:.2)),sw=H*.24,th=H*.03,bw=H*.11;   // bw = épaisseur de l'eau au-dessus et au-dessous de la banquise
   const fuse=45+Math.random()*15;
   return{W,H,a,b,al,calme,len,sw,th,bw,yp:[H*.5,H*.5],fl:1.5+(fuse-45)/15*1.7,r:H*.04,fx0:sw,fx1:W-sw,
     px:[sw+H*.04,W-sw-H*.04],y:[H*.5,H*.5],ty:[H*.5,H*.5],vyb:[0,0],vm:al.map(x=>H*(x?3.6:2.8)),sw2:[0,0],
@@ -143,7 +143,7 @@ function mjdBarre(g,s,i,H,pl){   // la barre de Pong : chromée, avec une bande 
   if(fl>0){g.fillStyle='rgba(255,255,255,'+(.7*fl)+')';rrect(g,x-th/2,y-len/2,th,len,th/2);g.fill()}
 }
 function mjdCommande(g,s,i,H,pl){   // la petite barre de défilement : le curseur montre où est la barre sur le terrain
-  const x0=i===0?0:s.fx1,cx=x0+s.sw/2,P=mjdPiste(s),th=Math.max(H*.05,s.len[i]/H*P.h),ty=P.top+(s.y[i]/H)*P.h-th/2,gw=H*.085;
+  const x0=i===0?0:s.fx1,cx=x0+s.sw/2,P=mjdPiste(s),th=Math.max(H*.05,s.len[i]/H*P.h),ty=P.top+(s.y[i]/H)*P.h-th/2,gw=H*.15;
   const ty2=Math.max(P.top,Math.min(P.top+P.h-th,ty));
   const gr=g.createLinearGradient(cx-gw/2,0,cx+gw/2,0);gr.addColorStop(0,mjdRgba(pl.col,.7));gr.addColorStop(.5,pl.col);gr.addColorStop(1,mjdRgba(pl.col,.7));
   g.fillStyle=gr;g.strokeStyle='#fff';g.lineWidth=H*.005;rrect(g,cx-gw/2,ty2,gw,th,gw*.3);g.fill();g.stroke();
@@ -161,6 +161,7 @@ function mjdDraw(g,s,W,H,tm,fx,ph){   // ph = phase de l'écran : {etat:'intro'|
     const cx=s.fx0+(s.fx1-s.fx0)*(i===0?.2:.8);
     g.globalAlpha=.8;g.font=`${H*.08}px ${EMOJI}`;g.textBaseline='middle';avDraw(g,pl[i],cx-H*.05,H*.085,H*.085);
     txt(pl[i].name,cx,H*.17,H*.04,'#fff');g.globalAlpha=1;
+    for(let k=0;k<2;k++){const px=cx+(k-.5)*H*.06,won=ph.score&&ph.score[i]>k;g.fillStyle=won?'#ffd23a':'rgba(0,20,50,.35)';g.strokeStyle='#fff';g.lineWidth=H*.004;g.beginPath();g.arc(px,H*.225,H*.017,0,6.283);g.fill();g.stroke()}   // manches gagnées (2 pastilles)
     mjdCommande(g,s,i,H,pl[i]);
   }
   for(let i=0;i<2;i++)mjdBarre(g,s,i,H,pl[i]);
@@ -184,7 +185,8 @@ function mjdDraw(g,s,W,H,tm,fx,ph){   // ph = phase de l'écran : {etat:'intro'|
       txt('DUEL DE LA BOMBE !',W/2,H*.12,H*.11,'#ffe48a','center','#6b3d00');
       mjdBombe(g,W/2,H*.47,H*.11,tm,.8-.2*Math.abs(Math.sin(tm*2)),true);
       txt('Renvoie la bombe avec ta barre !',W/2,H*.7,H*.05,'#fff');
-      txt('Si tu la rates ou si elle explose dans ton camp, tu perds !',W/2,H*.77,H*.043,'#ffb0a0');
+      txt('Si tu la rates ou si elle explose dans ton camp, tu perds la manche !',W/2,H*.77,H*.043,'#ffb0a0');
+      txt('Le premier à gagner 2 manches gagne le duel',W/2,H*.83,H*.04,'#ffe48a');
       for(let i=0;i<2;i++){
         const cx=s.fx0+(s.fx1-s.fx0)*(i===0?.2:.8),rd=ph.ready[i];
         g.font=`${H*.16}px ${EMOJI}`;g.textBaseline='middle';avDraw(g,pl[i],cx-H*.08,H*.4,H*.16);
@@ -194,6 +196,7 @@ function mjdDraw(g,s,W,H,tm,fx,ph){   // ph = phase de l'écran : {etat:'intro'|
           const dd=MJ.img.B6_doigt,cxx=(i===0?0:s.fx1)+s.sw/2;if(dd&&dd.naturalWidth){const hh=H*.14,off=Math.sin(tm*3)*H*.08;g.drawImage(dd,cxx-hh*.3,H*.55+off,hh*dd.naturalWidth/dd.naturalHeight,hh)}}
       }
     }else{
+      if(ph.man>1)txt('MANCHE '+ph.man,W/2,H*.2,H*.09,'#fff');
       const n=ph.n;txt(n>0?String(n):'Go !',W/2,H*.45,n>0?H*.3:H*.2,n>0?'#ffe48a':'#9dffb0','center','#6b3d00');
       mjdBombe(g,W/2,H*.72,H*.08,tm,.9,true);
     }
@@ -205,7 +208,8 @@ function mjdDraw(g,s,W,H,tm,fx,ph){   // ph = phase de l'écran : {etat:'intro'|
       g.fillStyle='rgba(6,10,36,.6)';g.fillRect(0,0,W,H);
       const w=s.winner===s.a?0:1;
       g.font=`${H*.3}px ${EMOJI}`;g.textBaseline='middle';avDraw(g,pl[w],W/2-H*.15,H*.38,H*.3);
-      txt(pl[w].name+' GAGNE !',W/2,H*.68,H*.12,'#ffe48a','center','#6b3d00');
+      txt(ph.fin?pl[w].name+' GAGNE LE DUEL !':pl[w].name+' gagne la manche !',W/2,H*.68,ph.fin?H*.1:H*.09,'#ffe48a','center','#6b3d00');
+      if(ph.score)txt(ph.score[0]+'  -  '+ph.score[1],W/2,H*.82,H*.08,'#fff');
     }
   }
   g.restore();
@@ -218,7 +222,7 @@ function mjDuel(a,b){
     const el=ov('<canvas class="mjc"></canvas>','mj'),cv=el.querySelector('canvas'),g=cv.getContext('2d',{desynchronized:true});cv.style.touchAction='none';   // desynchronized = affichage direct, moins de retard
     const H=720,W=Math.round(H*Math.max(1.5,BW/BH));
     let rs=MJ.rsMem||1,accDt=0,nDt=0,calme=40;const applyRes=()=>{cv.width=Math.round(W*rs);cv.height=Math.round(H*rs)};applyRes();
-    const s=mjdNew(a,b,W,H),fx={p:[],ring:[],shake:0,flash:0,fire:null};
+    let s=mjdNew(a,b,W,H);const fx={p:[],ring:[],shake:0,flash:0,fire:null},score=[0,0];   // meilleur des 3 : premier à 2 manches
     let etat='intro',tIntro=0,tm=0,last=performance.now(),raf=0,endT=0,lastN=4,tick=0;
     const ready=MJ.test?[true,true]:[false,false],ptr=new Map(),kb=[0,0];
     let rc=cv.getBoundingClientRect();const pos=e=>({x:(e.clientX-rc.left)/rc.width,y:(e.clientY-rc.top)/rc.height*H});
@@ -256,11 +260,16 @@ function mjDuel(a,b){
           mjdUpdate(s,dt);for(const e of s.ev)son(e);mjdFx(s,fx,dt);
           if(s.state==='ball'&&AE.p){tick-=dt;if(tick<=0){tick=.1+.9*s.k*s.k;AE.p('click',1.6+(1-s.k)*1.2,.18)}}   // tic-tac de plus en plus rapide
           if(s.done){etat='end';endT=0}
-        }else{endT+=dt;mjdFx(s,fx,dt);if(endT>3.6){finish(s.winner);return}}
+        }else{endT+=dt;mjdFx(s,fx,dt);
+          if(endT>=1.1&&!s.pt){s.pt=true;score[s.winner===s.a?0:1]++;if(score[0]>=2||score[1]>=2){AE.p&&AE.p('applause',1,.7)}}
+          if(endT>(score[0]>=2||score[1]>=2?3.6:3.2)){
+            if(score[0]>=2||score[1]>=2){finish(score[0]>=2?s.a:s.b);return}
+            const bg=s.bg;s=mjdNew(a,b,W,H);s.bg=bg;fx.p.length=0;fx.ring.length=0;fx.fire=null;fx.flash=0;fx.shake=0;etat='count';tIntro=0;lastN=4;endT=0;tick=0;   // manche suivante : on repart avec un nouveau 3-2-1
+          }}
         s.ev.length=0;
       }
       g.setTransform(rs,0,0,rs,0,0);g.clearRect(0,0,W,H);
-      mjdDraw(g,s,W,H,tm,fx,{etat,ready,n:3-Math.floor(tIntro/.8),t:endT});
+      mjdDraw(g,s,W,H,tm,fx,{etat,ready,n:3-Math.floor(tIntro/.8),t:endT,score,fin:score[0]>=2||score[1]>=2,man:score[0]+score[1]+(etat==='end'&&s.pt?0:1)});
       raf=requestAnimationFrame(loop);
     }
     raf=requestAnimationFrame(loop);
