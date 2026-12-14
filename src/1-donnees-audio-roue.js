@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.135';
+const VERSION='3.136';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -618,12 +618,12 @@ const mys2={
 
 /* ============ AUDIO (Web Audio, tout est synthétisé) ============ */
 const AE=(()=>{
-  let ctx=null,master,fx,mus,nb,el=null,hasSrc=false,lastTick=0;
+  let ctx=null,master,fx,mus,nb,el=null,hasSrc=false,lastTick=0;const pool=[];
   const vol=Object.assign({fx:.8,mus:.45,mute:false},store.get(KEYSON)||{});
   function apply(){
     if(!ctx)return;
     master.gain.value=vol.mute?0:1;fx.gain.value=vol.fx;mus.gain.value=vol.mus;
-    if(el&&!hasSrc)el.volume=vol.mus;
+    if(!hasSrc)pool.forEach(e=>{e.volume=Math.max(0,Math.min(1,vol.mus*(e._k==null?1:e._k)))});
   }
   function init(){
     if(ctx){if(ctx.state==='suspended')ctx.resume();return}
@@ -703,11 +703,35 @@ const AE=(()=>{
     })();
   }
   const MB={};let mmode='roue',midx=0,curTrack='';
+  /* v3.136 : FONDU ENCHAÎNÉ entre les musiques. Deux lecteurs audio (pool) : le nouveau morceau monte pendant que l'ancien descend
+     (XF secondes, courbe « puissance égale »). Plus aucune coupure franche : changement de morceau, passage roue ⇄ mini-jeu,
+     et aussi le raccord de fin de morceau (la boucle de title_screen se rejoint en fondu 2 s avant la fin au lieu de repartir net). */
+  const XF=2;let xfTimer=0;
+  function lvl(e,k){e._k=k;if(e._g)e._g.gain.value=k;else e.volume=Math.max(0,Math.min(1,vol.mus*k))}
+  function mkEl(){
+    const e=new Audio();e.loop=false;e.preload='auto';e._k=1;
+    try{const src=ctx.createMediaElementSource(e),g=ctx.createGain();src.connect(g);g.connect(mus);e._g=g;hasSrc=true}catch(_){hasSrc=false}
+    e.addEventListener('ended',()=>{if(e!==el||userMusic)return;if(curTrack==='intro_roue')introDone=true;midx++;defTrack(true)});   // secours : si le fondu de fin n'a pas eu lieu
+    pool.push(e);return e;
+  }
   function ensureEl(){
     if(el)return;
-    el=new Audio();el.loop=true;el.preload='auto';
-    try{const src=ctx.createMediaElementSource(el);src.connect(mus);hasSrc=true}catch(e){hasSrc=false}
-    el.addEventListener('ended',()=>{if(!userMusic){if(curTrack==='intro_roue')introDone=true;midx++;defTrack(true)}});
+    el=mkEl();mkEl();
+    const tk=setInterval(()=>{   // raccord de fin de morceau : on lance le suivant XF secondes avant la fin
+      if(userMusic||xfTimer||!el||!el.src||el.paused||!(el.duration>0))return;
+      const rest=el.duration-el.currentTime;
+      if(rest>0&&rest<XF+.4){if(curTrack==='intro_roue')introDone=true;midx++;defTrack(true)}
+    },250);if(tk&&tk.unref)tk.unref();
+  }
+  function xfade(nv,old){
+    clearInterval(xfTimer);
+    pool.forEach(e=>{if(e!==nv&&e!==old){e.pause();lvl(e,0)}});
+    const t0=performance.now();
+    xfTimer=setInterval(()=>{
+      const k=Math.min(1,(performance.now()-t0)/(XF*1000));
+      lvl(nv,Math.sin(k*Math.PI/2));if(old)lvl(old,Math.cos(k*Math.PI/2));
+      if(k>=1){clearInterval(xfTimer);xfTimer=0;if(old){old.pause();lvl(old,0)}}
+    },40);
   }
   function defTrack(force,res){
     if(userMusic||!ctx)return;
@@ -718,10 +742,13 @@ const AE=(()=>{
     if(!nom||!MB[nom])return;
     if(nom===curTrack&&el&&!force&&!el.paused)return;
     ensureEl();curTrack=nom;
+    const old=el,fond=!!(old&&old.src&&!old.paused);   // fondu enchaîné si un morceau joue déjà
+    if(fond)el=(pool[0]===old?pool[1]:pool[0]);
     if(el._u)URL.revokeObjectURL(el._u);
-    el._u=URL.createObjectURL(MB[nom]);el.src=el._u;el.loop=(mmode==='jeu'?list.length===1:nom==='title_screen');apply();
+    el._u=URL.createObjectURL(MB[nom]);el.src=el._u;el.loop=false;lvl(el,0);apply();
     if(res&&res.n===nom&&res.t>1){const t0=res.t;el.addEventListener('loadedmetadata',()=>{try{el.currentTime=t0}catch(e){}},{once:true})}
     const p=el.play();
+    xfade(el,fond?old:null);   // 1er morceau : montée douce depuis le silence ; sinon fondu enchaîné
     /* v3.84 : si Android refuse la lecture automatique, on relance au prochain toucher */
     if(p&&p.catch)p.catch(()=>{if(userMusic||defTrack._w)return;defTrack._w=1;
       const go=()=>{defTrack._w=0;document.removeEventListener('pointerdown',go,true);if(el&&el.paused&&!userMusic){const q=el.play();if(q&&q.catch)q.catch(()=>{})}};
@@ -758,7 +785,7 @@ const AE=(()=>{
     init();if(!ctx)return false;
     if(isDefault&&userMusic)return false;if(!isDefault)userMusic=true;
     try{
-      ensureEl();el.loop=true;
+      ensureEl();clearInterval(xfTimer);xfTimer=0;pool.forEach(e=>{if(e!==el){e.pause();lvl(e,0)}});lvl(el,1);el.loop=true;
       if(el._u)URL.revokeObjectURL(el._u);
       el._u=URL.createObjectURL(file);el.src=el._u;apply();
       const p=el.play();if(p&&p.catch)p.catch(()=>{});
@@ -770,7 +797,7 @@ const AE=(()=>{
     if(mmode==='roue'&&el&&curTrack)sv={n:curTrack,t:el.currentTime||0,i:midx};
     mmode=m;
     if(m==='roue'&&sv){midx=sv.i;defTrack(true,sv)}else{midx=0;defTrack(true)}};
-  sfx.toggleMusic=()=>{if(!el)return;if(el.paused){userPause=false;const p=el.play();if(p&&p.catch)p.catch(()=>{})}else{userPause=true;el.pause()}};
+  sfx.toggleMusic=()=>{if(!el)return;if(el.paused){userPause=false;const p=el.play();if(p&&p.catch)p.catch(()=>{})}else{userPause=true;pool.forEach(e=>e.pause())}};
   sfx.hasMusic=()=>!!(el&&el.src);
   const relance=()=>{if(document.hidden||!ctx||userPause)return;if(ctx.state==='suspended')ctx.resume();if(el&&el.src&&el.paused){const q=el.play();if(q&&q.catch)q.catch(()=>{})}};
   document.addEventListener('visibilitychange',relance);const ivR=setInterval(relance,4000);if(ivR&&ivR.unref)ivR.unref();
