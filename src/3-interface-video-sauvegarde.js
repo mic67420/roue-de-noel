@@ -379,7 +379,7 @@ function vidRealloc(){   // recalcule la taille du détourage après un changeme
   VID.A=null;VID.T=null;VID.bb=null;VID.fullNext=true;VID.fade=null;VID.dirty=true;
 }
 function setPerf(lv,auto){
-  PERF=lv;PERFAUTO=!!auto;store.set(PERFKEY,{mode:auto?'auto':lv,lv});
+  PERF=lv;PERFAUTO=!!auto;store.set(PERFKEY,{mode:auto?'auto':lv,lv,ver:VERSION});
   sizeCanvases();vidRealloc();bgT=Math.max(bgT,99);
   if(big){big.S=0;small.S=0;if($('game').classList.contains('on')&&S)requestAnimationFrame(layoutWheels)}
 }
@@ -636,8 +636,8 @@ window.addEventListener('orientationchange',()=>setTimeout(onResize,250));
 
 function init(){
   setVars();sizeCanvases();
-  big=new Roue($('cvBig'),{rf:.385,ir:.82,imax:.15,q:2,hd:true,bulbs:true,hub:'⭐',view:segView,tick:s=>AE.tick(s)});
-  small=new Roue($('cvSmall'),{rf:.40,ir:.62,imax:.46,bulbs:false,hub:'🎄',view:playerView,tick:s=>AE.tick(s*.8),phys:{mu:2.3}});
+  big=new Roue($('cvBig'),{rf:.385,ir:.8,imax:.18,q:2,hd:true,bulbs:true,hub:'⭐',view:segView,tick:s=>AE.tick(s)});
+  small=new Roue($('cvSmall'),{rf:.40,ir:.62,imax:.46,q:2,bulbs:false,hub:'🎄',view:playerView,tick:s=>AE.tick(s*.8),phys:{mu:2.3}});
   small.setSegs(PLAYERS);
   saved=loadSave();
   if(saved)applyAv(saved.S.av);

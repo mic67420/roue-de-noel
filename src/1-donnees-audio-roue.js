@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.128';
+const VERSION='3.129';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -17,7 +17,7 @@ $('ver').textContent='v'+VERSION;
 // Fluidité : 0 = qualité max, 1 = moyen, 2 = léger. PERFMODE : 'auto' (le jeu baisse tout seul s'il rame) ou 0/1/2 fixé par Mic.
 const NOSANTA=true;   // v3.65 : Père Noël (vidéo + détourage) désactivé pour la fluidité ; mettre false pour le remettre
 const PERFKEY='roue_perf';
-const PERFCFG=(()=>{const v=store.get(PERFKEY);return v&&(v.mode==='auto'||v.mode===0||v.mode===1||v.mode===2)?v:{mode:'auto',lv:0}})();
+const PERFCFG=(()=>{const v=store.get(PERFKEY);if(!(v&&(v.mode==='auto'||v.mode===0||v.mode===1||v.mode===2)))return{mode:'auto',lv:0};return(v.mode==='auto'&&v.ver!==VERSION)?{mode:'auto',lv:0}:v})();   // v3.129 : la baisse automatique de qualité est remise à zéro à chaque nouvelle version
 let PERFAUTO=PERFCFG.mode==='auto';
 let PERF=PERFCFG.mode==='auto'?Math.max(0,Math.min(2,PERFCFG.lv|0)):PERFCFG.mode;
 
@@ -601,9 +601,9 @@ const mys2={
   function draw(g,key,z,d){
     if(key==='duel'&&!(SPR.duel&&SPR.duel.complete&&SPR.duel.naturalWidth)){duelIcon(g,z*.96);return}
     const sk=key==='gift'?'minijeu':(key==='pas'?'pas':key);
-    const im=(api.hd&&SPR[sk+'_hd'])||SPR[sk];   // v3.128 : version haute définition pendant le zoom
+    const im=SPR[sk+'_hd']||SPR[sk];   // v3.129 : toujours la version détaillée (96×96), réduite en douceur
     if(im&&im.complete&&im.naturalWidth){
-      g.save();g.imageSmoothingEnabled=false;g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=z*.05;g.shadowOffsetY=z*.03;   // v3.127 : icônes pixel art, pixels nets
+      g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=z*.05;g.shadowOffsetY=z*.03;   // v3.127 : icônes pixel art, pixels nets
       const s=z*.96;g.drawImage(im,-s/2,-s/2,s,s);g.restore();return;
     }
     vec(g,key==='pas'?'pas':key,z,d);
@@ -834,7 +834,7 @@ class Roue{
   zoomTo(z){this.zt=z}
   resize(){
     const r=this.cv.getBoundingClientRect();if(r.width<10)return;
-    const S=Math.round(r.width*Math.min(window.devicePixelRatio||1,[2.5,1.5,1][PERF]));
+    const S=Math.round(r.width*Math.min(window.devicePixelRatio||1,2.5));   // v3.129 : roues toujours nettes (la baisse de qualité auto ne touche plus leur résolution)
     if(S===this.S)return;this.S=S;this.cv.width=S;this.cv.height=S;this.R=S*this.o.rf;this.build();
   }
   setSegs(a){this.segs=a;this.n=a.length;this.s=360/this.n;this.w=Math.min(3.2,this.s*.45);this.lastK=null;this.rest();this.build()}
@@ -850,9 +850,9 @@ class Roue{
   }
   _bake(hd){
     if(!this.S||!this.n)return;
-    const n=this.n,R=this.R,D=Math.ceil(R*2)+4,q=hd?Math.max(1,Math.min(3.2,2800/D)):(this.o.q?(D*this.o.q>2000?1.5:this.o.q):1);if(!hd)this.q=q;
+    const n=this.n,R=this.R,D=Math.ceil(R*2)+4,q=hd?Math.max(1,Math.min(2.6,2200/D)):(this.o.q?(D*this.o.q>2000?1.5:this.o.q):1);if(!hd)this.q=q;
     const c=document.createElement('canvas');c.width=c.height=Math.ceil(D*q);
-    const g=c.getContext('2d');g.translate(c.width/2,c.width/2);g.scale(q,q);const sA=Math.PI*2/n;
+    const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.translate(c.width/2,c.width/2);g.scale(q,q);const sA=Math.PI*2/n;
     this.segs.forEach((sg,i)=>{
       const v=this.o.view(sg),a0=-Math.PI/2+i*sA;
       const gr=g.createRadialGradient(0,0,R*.12,0,0,R);gr.addColorStop(0,shade(v.col,-.38));gr.addColorStop(.55,v.col);gr.addColorStop(1,shade(v.col,.2));
