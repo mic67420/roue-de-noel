@@ -26,7 +26,7 @@ function mjtPoly(g,C,pts,z,fill){                  // pts = [[X,Y,z],…]
 }
 /* Solide de révolution à facettes : rings = [[hauteur, rayon],…] (du bas vers le haut), n côtés. Seules les facettes vers la caméra sont dessinées. */
 function mjt3Loft(g,C,X,Y0,z,rings,col,n,top){
-  n=n||10;const cull=Math.sin;
+  n=n||10;
   const V=(i,k)=>{const a=k/n*6.2832,r=rings[i][1],zz=z-r*Math.sin(a)*.9;return[C.X(X+r*Math.cos(a),zz),C.Y(Y0+rings[i][0],zz)]};
   for(let i=0;i<rings.length-1;i++){
     for(let k=0;k<n;k++){
@@ -206,7 +206,7 @@ function mjtDraw(g,s,W,H,tm){
     const zF=zN+1,zc=zN+.5,f=zb/zc,lane=R.t==='lane'&&r>0&&r<=s.N,Yg=lane?0:MJT_HS;
     const yN=C.Y(Yg,zN),yF=C.Y(Yg,zF);
     if(yF>H)continue;
-    const fogA=Math.max(0,Math.min(.8,(zN-5.5)/13));
+    
     // sol
     g.fillStyle=lane?b.lane:b.safe[((r%2)+2)%2];g.fillRect(0,yF,W,yN-yF+1);
     if(!lane&&r>=0){ // face avant du plateau (marche)
@@ -254,7 +254,7 @@ function mjtDraw(g,s,W,H,tm){
   }
   if(!santaDone)drawSanta();
   // brume lointaine : un seul dégradé pour tout l'horizon (beaucoup plus léger qu'une couche par rangée)
-  {const y5=C.Y(0,5.5),gb=g.createLinearGradient(0,C.hy-H*.03,0,y5);const rgb=fog;gb.addColorStop(0,fog);gb.addColorStop(.12,mjtA(fog,.9));gb.addColorStop(1,mjtA(fog,0));g.fillStyle=gb;g.fillRect(0,C.hy-H*.03,W,y5-C.hy+H*.03)}
+  {const y5=C.Y(0,5.5),gb=g.createLinearGradient(0,C.hy-H*.03,0,y5);gb.addColorStop(0,fog);gb.addColorStop(.12,mjtA(fog,.9));gb.addColorStop(1,mjtA(fog,0));g.fillStyle=gb;g.fillRect(0,C.hy-H*.03,W,y5-C.hy+H*.03)}
   // flocons
   g.fillStyle='rgba(255,255,255,.8)';
   for(let i=0;i<34;i++){const sz=1.5+(i%4),px=((i*131.7+tm*(10+i%5*6)+Math.sin(tm+i)*20)%(W+20))-10,py=((i*77.3+tm*(40+(i%4)*22))%(H+20))-10;g.beginPath();g.arc(px,py,sz,0,6.283);g.fill()}
@@ -392,7 +392,7 @@ function mjtVehDraw(g,C,key,X,zc,dir,h,asp,t,cache,vi){
   g.fillStyle='#fff6c2';g.beginPath();g.ellipse(px(front-.03*sg),py(.36),sx*.022,sy*.045,0,0,6.283);g.fill();
   g.fillStyle='#e22a2a';g.beginPath();g.ellipse(px(back+.03*sg),py(.38),sx*.02,sy*.05,0,0,6.283);g.fill();
   // pare-chocs
-  g.fillStyle='#9aa0aa';for(const e of[0,1]){const a=px(e),b=px(e?(dir>0?1.0:0):(dir>0?0:1.0));}
+  
   g.fillStyle='#8d939e';const bx0=px(dir>0?.0:.97),bx1=px(dir>0?.03:1);g.fillRect(Math.min(bx0,bx1),py(.26),Math.abs(bx1-bx0),sy*.06);
   const fx0=px(dir>0?.97:0),fx1=px(dir>0?1:.03);g.fillRect(Math.min(fx0,fx1),py(.26),Math.abs(fx1-fx0),sy*.06);
   // roues

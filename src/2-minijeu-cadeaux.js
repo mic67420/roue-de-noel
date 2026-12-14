@@ -3,7 +3,6 @@
    Il faut éviter les pierres, les glaçons et le charbon (un cœur perdu). Les sucres d'orge redonnent un cœur.
    Objectif : attraper assez de cadeaux avant la fin du temps. Alix : version lente, peu de mauvais objets, objectif plus petit. */
 const MJC_BONS=['B2_cadeau_rouge','B2_cadeau_bleu','B2_cadeau_vert','B2_cadeau_dore','B2_boule_rouge'];
-const MJC_MAUVAIS=['B2_charbon'];
 // météorites (tombent à la verticale) : h = hauteur (part de l'écran), hx/hy = position de la roche dans l'image
 const MJC_METEO={B9_meteo_roche:{h:.14,hx:.62,hy:.64,rot:.72},B9_meteo_noire:{h:.21,hx:.6,hy:.64,rot:.72},B9_meteo_glace:{h:.17,hx:.6,hy:.64,rot:.72},B9_meteo_lave:{h:.17,hx:.6,hy:.64,rot:.72},B9_meteo_cristal:{h:.16,hx:.32,hy:.7,rot:-.75}};   // rot : on redresse l'image pour que la météorite tombe bien droit
 const MJC_SOL=.93;                   // hauteur du sol (part de l'écran) où les météorites explosent

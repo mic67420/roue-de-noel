@@ -66,7 +66,7 @@ function mjUpdate(s,dt){
   s.t+=dt;const prog=Math.min(1,s.t/s.D);
   s.spd=s.base*(1+(s.easy?.35:.5)*prog);s.dist+=s.spd*dt;
   if(!s.easy&&s.btn){s.tx=Math.max(-1.05,Math.min(1.05,s.tx+((s.btn.r?1:0)-(s.btn.l?1:0))*MJ_VBTN*dt))}   // v3.78 : deux cercles en bas (gauche / droite)
-  const ox=s.x,mv=s.tx-s.x;s.x=s.tx;   // v3.66 : le traîneau suit le doigt instantanément (plus de lissage ni de limite de vitesse)
+  const ox=s.x;s.x=s.tx;   // v3.66 : le traîneau suit le doigt instantanément (plus de lissage ni de limite de vitesse)
   s.x=Math.max(-1.05,Math.min(1.05,s.x));
   s.vel+=((s.x-ox)/Math.max(dt,1e-3)-s.vel)*Math.min(1,dt*10);
   if(s.inv>0)s.inv-=dt;
@@ -95,100 +95,6 @@ function mjUpdate(s,dt){
   if(s.lives<=0)s.done='lose';else if(s.t>=s.D)s.done='win';
 }
 /* ---- dessin ---- */
-function mjDraw2D(g,s,W,H,tm){
-  const im=MJ.img,hy=H*.30,roadHalf=W*.42,gy=z=>hy+(H*1.0-hy)*z,px=(wx,z)=>W/2+wx*roadHalf*z,P=u=>MJ_ZS*Math.pow(Math.max(u,0)/MJ_ZS,1.5);   // P : effet de perspective, ce qui est proche défile plus vite
-  // ciel, collines lointaines, brume et neige du fond : dessinés une seule fois puis recopiés (plus fluide sur téléphone)
-  if(!MJ.bg||MJ.bg.width!==W||MJ.bg.height!==H){
-    const c=document.createElement('canvas');c.width=W;c.height=H;const k=c.getContext('2d');
-    let gr=k.createLinearGradient(0,0,0,hy);gr.addColorStop(0,'#070d2e');gr.addColorStop(.7,'#243f80');gr.addColorStop(1,'#3d5fa3');
-    k.fillStyle=gr;k.fillRect(0,0,W,hy+2);k.fillStyle='#fff';
-    for(let i=0;i<60;i++){k.globalAlpha=.45+.45*((i*37)%10)/10;k.beginPath();k.arc(i*173.7%W,i*97.3%(hy*.8),i%3?1.2:2,0,6.283);k.fill()}
-    k.globalAlpha=1;
-    // deux rangées de collines enneigées (plus claires et plus bleues au loin)
-    const colline=(col,amp,fr,ph,base)=>{k.fillStyle=col;k.beginPath();k.moveTo(0,hy+3);for(let x=0;x<=W;x+=8){const y=hy-base-amp*(.55+.45*Math.sin(x/W*fr+ph))-amp*.35*Math.sin(x/W*fr*2.7+ph*2);k.lineTo(x,y)}k.lineTo(W,hy+3);k.fill()};
-    colline('#4a6bad',H*.075,9,1.2,H*.01);colline('#6784c0',H*.05,14,3.1,0);
-    // brume à l'horizon
-    gr=k.createLinearGradient(0,hy-H*.07,0,hy+H*.07);gr.addColorStop(0,'rgba(190,210,245,0)');gr.addColorStop(.55,'rgba(205,222,250,.75)');gr.addColorStop(1,'rgba(205,222,250,0)');
-    k.fillStyle=gr;k.fillRect(0,hy-H*.07,W,H*.14);
-    // neige : sombre et bleutée au loin, blanche près de nous
-    gr=k.createLinearGradient(0,hy,0,H);gr.addColorStop(0,'#a9bde3');gr.addColorStop(.25,'#cddcf5');gr.addColorStop(.6,'#eaf1fc');gr.addColorStop(1,'#ffffff');
-    k.fillStyle=gr;k.fillRect(0,hy+2,W,H-hy);
-    gr=k.createLinearGradient(0,hy-4,0,hy+H*.05);gr.addColorStop(0,'rgba(205,222,250,.8)');gr.addColorStop(1,'rgba(205,222,250,0)');k.fillStyle=gr;k.fillRect(0,hy-4,W,H*.05+4);
-    MJ.bg=c;
-  }
-  g.drawImage(MJ.bg,0,0);
-  const N=9,ph=(s.dist*1.0)%(1/N),dt=Math.min(.05,Math.max(0,tm-(MJ.lastTm||tm)));MJ.lastTm=tm;
-  // piste : un peu plus claire, bords en congères
-  g.fillStyle='rgba(255,255,255,.6)';g.beginPath();g.moveTo(W/2-W*.03,hy);g.lineTo(W/2+W*.03,hy);g.lineTo(W/2+roadHalf*1.12,H);g.lineTo(W/2-roadHalf*1.12,H);g.fill();
-  // relief doux de la neige qui défile (dégradé lissé, pas de bandes dures : évite l'effet de clignotement)
-  {const M=40;
-    for(let j=0;j<M;j++){
-      const u0=j/M,u1=(j+1)/M,um=(u0+u1)/2,v=Math.sin(6.283*N*(um-ph)),z0=P(u0),z1=P(u1),y0=gy(z0),y1=gy(z1);
-      g.fillStyle=v>0?'rgba(255,255,255,'+(.07*v)+')':'rgba(120,150,205,'+(-.07*v)+')';
-      g.beginPath();g.moveTo(px(-1.12,z0),y0);g.lineTo(px(1.12,z0),y0);g.lineTo(px(1.12,z1),y1+1);g.lineTo(px(-1.12,z1),y1+1);g.fill();
-    }}
-  // ombre bleutée et bord clair des congères
-  for(const sd of [-1,1]){
-    g.fillStyle='rgba(95,125,185,.22)';g.beginPath();g.moveTo(px(sd*1.12,.02),gy(.02));g.lineTo(px(sd*1.34,.02),gy(.02));g.lineTo(px(sd*1.34,1.1),gy(1.1));g.lineTo(px(sd*1.12,1.1),gy(1.1));g.fill();
-    g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=4;g.beginPath();g.moveTo(px(sd*1.12,.02),gy(.02));g.lineTo(px(sd*1.12,1.1),gy(1.1));g.stroke();
-    // petites bosses de neige sur le bord, qui défilent
-    for(let i=0;i<N;i++){const u=i/N+ph,z=P(u);if(z<.04)continue;g.fillStyle='rgba(255,255,255,.95)';g.beginPath();g.ellipse(px(sd*1.2,z),gy(z),roadHalf*.12*z,H*.028*z,0,Math.PI,6.283);g.fill();g.fillStyle='rgba(95,125,185,.3)';g.beginPath();g.ellipse(px(sd*1.2,z),gy(z),roadHalf*.12*z,H*.007*z,0,0,6.283);g.fill()}
-  }
-  // traces de patins laissées par le traîneau (suivent ses déplacements)
-  const tr=MJ.trail||(MJ.trail=[]);
-  if(tr.length&&s.dist<tr[0].d)tr.length=0;
-  if(!tr.length||s.dist-tr[tr.length-1].d>.02)tr.push({d:s.dist,x:s.x});
-  while(tr.length&&s.dist-tr[0].d>.3)tr.shift();
-  g.strokeStyle='rgba(110,140,200,.5)';g.lineCap='round';
-  for(const off of [-.1,.1]){
-    g.beginPath();let first=true;
-    for(const t of tr){const z=P(MJ_ZS+(s.dist-t.d));g.lineWidth=1+3*z;const X=px(t.x+off,z),Y=gy(z);if(first){g.moveTo(X,Y);first=false}else g.lineTo(X,Y)}
-    g.stroke();
-  }
-  g.lineCap='butt';
-  // objets triés du plus loin au plus proche, le traîneau s'intercale à sa profondeur
-  const list=[];
-  s.sc.forEach(o=>list.push({z:o.z,k:o.k,wx:o.wx,hf:o.hf,lift:0,a:1}));
-  s.obj.forEach(o=>list.push({z:o.z,k:o.frames&&o.fps?o.frames[Math.floor(tm*o.fps)%o.frames.length]:o.k,wx:o.wx,hf:o.hf,lift:o.lift+(o.hop?o.hop*Math.abs(Math.sin(tm*7+o.wx*3)):0),a:o.hit?.5:1,bob:o.type!=='obst',flip:o.vx<0}));
-  list.push({z:MJ_ZS,sleigh:true});
-  list.sort((a,b)=>a.z-b.z);
-  for(const o of list){
-    if(o.sleigh){mjSleigh(g,s,W,H,gy,px,tm,dt);continue}
-    const i=im[o.k];if(!i||!i.naturalWidth)continue;
-    const z=P(o.z),h=H*o.hf*z,w=h*i.naturalWidth/i.naturalHeight,x=px(o.wx,z),yb=gy(z),y=yb-H*o.lift*z+(o.bob?Math.sin(tm*5+o.wx*7)*H*.008*z:0);
-    const al=Math.min(1,z*8)*o.a;
-    // ombre portée au sol (reste au sol quand l'objet saute)
-    g.globalAlpha=al*Math.max(.35,1-o.lift*3);g.fillStyle='rgba(70,95,160,.32)';g.beginPath();g.ellipse(x+w*.08,yb,w*.4,Math.max(2,h*.07),0,0,6.283);g.fill();
-    g.globalAlpha=al;
-    if(o.flip){g.save();g.translate(x,0);g.scale(-1,1);g.drawImage(i,-w/2,y-h,w,h);g.restore()}else g.drawImage(i,x-w/2,y-h,w,h);
-  }
-  g.globalAlpha=1;
-  // flocons qui filent vers nous depuis l'horizon (sensation de vitesse)
-  g.strokeStyle='rgba(255,255,255,.7)';
-  for(let i=0;i<34;i++){
-    const ang=(i*2.399)%1,sd=ang<.5?-1:1,wx=sd*(1.25+((i*0.6180339)%1)*2.4),u=((i*0.37)%1+s.dist*1.7)%1,z0=P(u),z1=P(Math.min(1.2,u+.06));
-    if(z0<.03)continue;g.globalAlpha=Math.min(1,z0*5)*.75;g.lineWidth=1+2*z1;g.beginPath();g.moveTo(px(wx,z0),gy(z0)-H*(.02+.1*((i*.77)%1))*z0);g.lineTo(px(wx,z1),gy(z1)-H*(.02+.1*((i*.77)%1))*z1);g.stroke();
-  }
-  g.globalAlpha=1;
-  // neige qui tombe
-  g.fillStyle='rgba(255,255,255,.8)';
-  for(let i=0;i<60;i++){const x=((i*131.7+Math.sin(tm*.8+i)*30)%W+W)%W,y=((i*83.1+tm*(60+i%5*18))%H),r=1+i%3;g.beginPath();g.arc(x,y,r,0,6.283);g.fill()}
-}
-function mjSleigh(g,s,W,H,gy,px,tm,dt){
-  const im=MJ.img,k=s.vel<-.35?'B1_traineau_gauche':s.vel>.35?'B1_traineau_droite':'B1_traineau_droit',i=im[k];
-  if(!i||!i.naturalWidth)return;
-  const h=H*.30,w=h*i.naturalWidth/i.naturalHeight,x=px(s.x,MJ_ZS),y=gy(MJ_ZS)+Math.sin(tm*14)*H*.004;
-  // poudreuse soulevée par les patins (plus forte quand on tourne)
-  const sp=MJ.spray||(MJ.spray=[]);
-  if(dt>0){const n=2+Math.min(3,Math.abs(s.vel)*2);for(let q=0;q<n;q++){const sd=Math.random()<.5?-1:1;sp.push({x:x+sd*w*.28,y:y-h*.03,vx:sd*(20+Math.random()*60)*H/720-s.vel*40*H/720,vy:(80+Math.random()*140)*H/720,r:(3+Math.random()*5)*H/720,l:0,L:.45+Math.random()*.3})}}
-  for(const q of sp){q.l+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy-=60*dt*H/720*0}
-  MJ.spray=sp.filter(q=>q.l<q.L);
-  g.fillStyle='rgba(60,80,130,.25)';g.beginPath();g.ellipse(x,y,w*.5,h*.07,0,0,6.283);g.fill();
-  if(!(s.inv>0&&Math.floor(tm*14)%2)){                           // clignote quand il vient d'être touché
-    g.save();g.translate(x,y);g.rotate(Math.max(-.1,Math.min(.1,s.vel*.035)));g.drawImage(i,-w/2,-h*.95,w,h);g.restore();
-  }
-  for(const q of MJ.spray){const a=1-q.l/q.L;g.fillStyle='rgba(255,255,255,'+(.85*a)+')';g.beginPath();g.arc(q.x,q.y,q.r*(1+q.l*1.6),0,6.283);g.fill()}
-}
 function mjBtnDessin(g,s,W,H){
   const B=mjBtnPos(W,H),u=H/720;
   for(const [cote,x] of [['l',B.xl],['r',B.xr]]){
@@ -296,7 +202,7 @@ function mjRunner(me,cfg){
     ['pointerdown','pointermove'].forEach(t=>cv.addEventListener(t,e=>{if(pa.paused)e.stopImmediatePropagation()},true));
     const s=cfg.nouveau(easy);
     pa.onChange=v=>{if(v&&s.btn)s.btn={l:false,r:false}};
-    let state='intro',tIntro=0,last=performance.now(),tm=0,raf=0,endT=0,fx=[],parts=[],flash=0,lastLeft=99999,lastN=4;
+    let state='intro',tIntro=0,last=performance.now(),tm=0,raf=0,endT=0,fx=[],flash=0,lastLeft=99999,lastN=4;
     const setX=cx=>{const r=cv.getBoundingClientRect();cfg.pointeur&&cfg.pointeur(s,(cx-r.left)/r.width,W)};
     cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}setX(e.clientX);if(state==='intro'&&tIntro>.6){state='count';tIntro=0;lastN=4;AE.p&&AE.p('click',1,.7)}else if(state==='play'&&cfg.tap){const r=cv.getBoundingClientRect();cfg.tap(s,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,W,H)}});
     let down=false;cv.addEventListener('pointerdown',()=>{down=true});const fin=()=>{if(down&&cfg.up&&state==='play')cfg.up(s);down=false};cv.addEventListener('pointerup',fin);cv.addEventListener('pointercancel',fin);
@@ -327,38 +233,6 @@ function mjRunner(me,cfg){
       g.fillStyle='#fff';g.font=`bold ${(left>=10?44:50)*u*pul}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(left),cx,cy+2*u);g.restore();
     }
     function txt(t,y,size,col){g.textAlign='center';g.textBaseline='middle';g.font=`italic 900 ${size}px Georgia,serif`;g.lineWidth=size*.12;g.strokeStyle='#6b3d00';g.strokeText(t,W/2,y);g.fillStyle=col||'#ffe48a';g.fillText(t,W/2,y)}
-    const COL=['#ff3b3b','#ffd23a','#3ad06a','#3aa0ff','#ff6ad5','#ffffff','#ff9a2e'];
-    function boom(second){
-      const pts=second?[[.2,.4],[.8,.4],[.5,.25]]:[[.5,.55],[.15,.7],[.85,.7],[.5,.2]];
-      for(const [px,py] of pts)for(let i=0;i<70;i++){
-        const a=Math.random()*6.283,v=H*(.5+Math.random()*1.5);
-        parts.push({x:px*W,y:py*H,vx:Math.cos(a)*v,vy:Math.sin(a)*v-H*.25,w:H*(.012+Math.random()*.014),h:H*(.022+Math.random()*.02),r:Math.random()*6,vr:(Math.random()-.5)*16,c:COL[Math.floor(Math.random()*COL.length)],life:2.2+Math.random()*1.2,age:0,star:Math.random()<.25});
-      }
-      flash=1;
-    }
-    function boomDraw(dt){
-      for(const q of parts){q.age+=dt;q.vy+=H*1.1*dt;q.vx*=1-1.1*dt;q.vy*=1-.5*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.r+=q.vr*dt}
-      parts=parts.filter(q=>q.age<q.life&&q.y<H*1.1);
-      for(const q of parts){
-        g.save();g.globalAlpha=Math.min(1,(q.life-q.age)*1.5);g.translate(q.x,q.y);g.rotate(q.r);g.fillStyle=q.c;
-        if(q.star){g.beginPath();for(let i=0;i<10;i++){const rr=i%2?q.w*.6:q.w*1.4,aa=i*Math.PI/5;g.lineTo(Math.cos(aa)*rr,Math.sin(aa)*rr)}g.fill()}
-        else g.fillRect(-q.w/2,-q.h/2,q.w,q.h*Math.abs(Math.cos(q.r*2)+.15));
-        g.restore();
-      }
-    }
-    function giftShow(t){
-      const im=MJ.img.B2_cadeau_rouge||MJ.img.B1_cadeau_rouge;if(!im||!im.naturalWidth)return;
-      // rayons de lumière
-      g.save();g.translate(W/2,H*.5);g.rotate(t*.8);
-      for(let i=0;i<14;i++){g.rotate(Math.PI/7);g.fillStyle='rgba(255,230,120,'+(.28*Math.min(1,t*3))+')';g.beginPath();g.moveTo(0,0);g.lineTo(H*.9,-H*.05);g.lineTo(H*.9,H*.05);g.fill()}
-      g.restore();
-      // onde de choc
-      if(t<.7){g.strokeStyle='rgba(255,255,255,'+(1-t/.7)+')';g.lineWidth=H*.03*(1-t/.7)+2;g.beginPath();g.arc(W/2,H*.5,H*.1+t*H*1.6,0,6.283);g.stroke()}
-      // le cadeau jaillit avec un rebond
-      const k=Math.min(1,t/.55),sc=k<1?(1-Math.pow(1-k,3))*1.25-Math.sin(k*3.14)*.0:1.0+Math.sin(Math.min(1,(t-.55)/.5)*6.283)*.06*Math.max(0,1-(t-.55));
-      const h=H*.55*Math.max(.01,k<1?1.2*k*k*(3-2*k)*(1+.25*Math.sin(k*3.14)):1+Math.sin(t*5)*.03),w=h*im.naturalWidth/im.naturalHeight;
-      g.save();g.translate(W/2,H*.5+(k<1?(1-k)*H*.25:Math.sin(t*4)*H*.01));g.rotate(Math.sin(t*6)*.06*Math.max(0,1.2-t));g.shadowColor='#ffe48a';g.shadowBlur=H*.08;g.drawImage(im,-w/2,-h/2,w,h);g.restore();
-    }
     function loop(now){
       const raw=(now-last)/1000,dt=pa.paused?0:Math.min(.05,raw);last=now;tm+=dt;pa.show(state==='play'||state==='count');
       if(calme>0)calme--;else if(raw<.12&&!pa.paused){accDt+=raw;if(++nDt>=24){const moy=accDt/nDt;accDt=0;nDt=0;if(moy>.024&&rs>.6){rs=rs>.9?.75:.6;MJ.rsMem=rs;applyRes();calme=30}}}
@@ -419,12 +293,10 @@ function mjListe(){return[
   {id:'traineau',nom:'🛷 Traîneau',fn:mjTraineau,emo:'🛷'},
   {id:'cadeaux',nom:'🎁 Cadeaux qui tombent',fn:mjCadeaux,emo:'🎁'},
   {id:'catapulte',nom:'🎯 Catapulte à boules de neige',fn:mjCatapulte,emo:'🎯'},
-  {id:'saut',nom:'🎅 Le grand saut',fn:mjSaut,emo:'🎅'},   // v3.67 : remplace « La course du renne » (code gardé dans 2-minijeu-course.js)
+  {id:'saut',nom:'🎅 Le grand saut',fn:mjSaut,emo:'🎅'},
   {id:'traversee',nom:'🎅 La grande traversée',fn:mjTraversee,emo:'🎅'},
   {id:'pont',nom:'🧊 Le pont de glace',fn:mjPont,emo:'🧊'},
   {id:'luge',nom:'🛷 La descente en luge',fn:mjLuge,emo:'🛷'}
-  // Bonhomme de neige retiré de la liste en v3.31 (ne fonctionnait pas bien) : le code reste dans 2-minijeu-bonhomme.js
-  //,{id:'bonhomme',nom:'⛄ Bonhomme de neige',fn:mjBonhomme,emo:'⛄'}
 ]}
 const mjDernier={};   // dernier mini-jeu joué par chaque joueur (jamais deux fois de suite le même pour un joueur)
 function mjChoisir(me){const L=mjListe(),ch=L.length>1?L.filter(x=>x.id!==mjDernier[me]):L,jeu=ch[Math.floor(Math.random()*ch.length)];mjDernier[me]=jeu.id;return jeu}
@@ -459,4 +331,4 @@ async function mjMenu(){
     msg=ok?'✅ Réussi ! Tu veux rejouer ?':'❌ Raté. Tu veux réessayer ?';
   }
 }
-window.MJ_TEST={ICON,Roue,segView,buildLayout,mjDuel,mjdNew,mjdUpdate,mjdDraw,mjdFx,mjdBg,mjClocher,mjqNew,mjqUpdate,mjqDrop,mjqDraw,trans,revealNum,mjDraw,mjChoisir,mjNew,mjUpdate,mjTraineau,mjCadeaux,mjlNew,mjlUpdate,mjlTap,mjLutins,mjBonhomme,mjbNew,mjbUpdate,mjbTap,mjbMove,mjbUp,mjbaNew,mjbaUpdate,mjbaTap,mjbaMove,mjbaUp,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDraw,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjCourse,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjrNew,mjrUpdate,mjrJump,mjrDown,mjrUp,mjrDrag,mjrSlide,mjrKey,mjrBox,mjrPano,mjrDraw,mjLoad,MJ,MJR_AIR,mjMenu,mjPont,mjpNew,mjpUpdate,mjpLane,mjpDraw,mjLuge,mjgNew,mjgUpdate,mjgLane,mjgMove,mjgDraw,mjtHash,rrect,mjtSpr,mjBtnDessin};
+window.MJ_TEST={ICON,Roue,segView,buildLayout,mjDuel,mjdNew,mjdUpdate,mjdDraw,mjdFx,mjdBg,mjClocher,mjqNew,mjqUpdate,mjqDrop,mjqDraw,trans,revealNum,mjDraw,mjChoisir,mjNew,mjUpdate,mjTraineau,mjCadeaux,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDraw,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjLoad,MJ,mjMenu,mjPont,mjpNew,mjpUpdate,mjpLane,mjpDraw,mjLuge,mjgNew,mjgUpdate,mjgLane,mjgMove,mjgDraw,mjtHash,rrect,mjtSpr,mjBtnDessin};

@@ -66,7 +66,7 @@ function mj3Sapin(g,C,X,D,h,R){             // sapin : trois étages de cônes e
     g.fillStyle=gr;g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(e.x-e.rx,e.y);g.ellipse(e.x,e.y,e.rx,e.ry,0,Math.PI,0,true);g.closePath();g.fill();
     g.lineWidth=Math.max(1,1.4*e.f);g.strokeStyle='rgba(12,22,40,.6)';g.stroke();
     // neige : calotte et liseré au bord de l'étage
-    const k=.5,sx=(e.x-A[0])*k,sy=(e.y-A[1])*k;
+    const k=.5,sy=(e.y-A[1])*k;
     g.fillStyle='rgba(240,246,255,.96)';g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(A[0]-Math.abs(e.rx)*k,A[1]+sy);g.quadraticCurveTo(A[0]-e.rx*k*.3,A[1]+sy*1.35,A[0],A[1]+sy*.95);g.quadraticCurveTo(A[0]+e.rx*k*.3,A[1]+sy*1.45,A[0]+e.rx*k,A[1]+sy);g.closePath();g.fill();
     g.strokeStyle='rgba(235,243,255,.9)';g.lineWidth=Math.max(1.5,3*e.f);g.beginPath();g.ellipse(e.x,e.y,e.rx*.98,e.ry*.98,0,.15,Math.PI-.15);g.stroke();
   }
@@ -90,7 +90,7 @@ function mj3Tronc(g,C,X,D,L,r){            // tronc couché en travers de la pis
   for(const sd of[-1,1])faces.push({v:cs.map(p=>[X+sd*L,p[1],D+p[0]]),c:[200,160,108]});
   mj3Mesh(g,C,faces,[X,r,D]);
   // cernes sur le bout visible
-  const sd=C.camX+C.off(D)>X?1:-1,e=mj3Ell(C,X+sd*L,r,D,0,0),p=C.P(X+sd*L,r,D),q=C.P(X+sd*L,r,D-r),q2=C.P(X+sd*L,r,D+r);
+  const sd=C.camX+C.off(D)>X?1:-1,p=C.P(X+sd*L,r,D),q=C.P(X+sd*L,r,D-r),q2=C.P(X+sd*L,r,D+r);
   g.strokeStyle='rgba(110,70,38,.7)';g.lineWidth=Math.max(1,1.5*p[2]);
   for(const k of[.35,.65]){g.beginPath();g.ellipse(p[0],p[1],Math.max(1,r*p[2]*.45*k*.5),Math.abs(q[1]-q2[1])/2*k,0,0,6.283);g.stroke()}
 }
@@ -172,38 +172,6 @@ function mj3Maison(g,C,X,D,w,h,sd){
   mj3Mesh(g,C,faces,ctr);
 }
 /* ---- le traîneau ---- */
-function mj3Traineau(g,C,s,tm){
-  const k=C.H/720*1.3,yaw=Math.max(-.25,Math.min(.25,s.vel*.06)),roll=Math.max(-.09,Math.min(.09,-s.vel*.03)),X=s.x*C.RH;
-  const cy=Math.cos(yaw),sy=Math.sin(yaw),cr=Math.cos(roll),sr=Math.sin(roll),bob=Math.sin(tm*14)*1.6*k;
-  const T=p=>{const x=p[0]*k,y=p[1]*k,d=p[2]*k;const x1=x*cy+d*sy,d1=-x*sy+d*cy;return[X+x1*cr-y*sr,bob+x1*sr+y*cr,d1]};
-  const M=(x0,x1,y0,y1,d0,d1,c)=>mj3Box(x0,x1,y0,y1,d0,d1,c).map(f=>({v:f.v.map(T),c:f.c,ctr:T(f.ctr)}));
-  const RED=[218,40,50],GOLD=[232,188,72],MET=[214,200,150];
-  // ombre
-  mj3Shadow(g,C,X,0,86*k,84*k,1);
-  // dessous et corps (tout ce qui est plus loin que le dossier arrière)
-  const body=[];
-  for(const sd of[-1,1]){
-    body.push(...M(sd*46-4,sd*46+4,0,9,-84,34,MET),...M(sd*46-4,sd*46+4,5,22,34,62,MET),...M(sd*46-4,sd*46+4,15,44,62,86,MET),...M(sd*46-3,sd*46+3,9,26,-50,-42,MET),...M(sd*46-3,sd*46+3,9,26,22,30,MET));
-    body.push(...M(sd*56-6,sd*56+6,24,84,-70,72,RED),...M(sd*56-7,sd*56+7,82,90,-72,74,GOLD));
-  }
-  body.push(...M(-56,56,22,34,-70,72,[150,22,32]),...M(-56,56,24,112,68,80,RED),...M(-58,58,108,118,66,82,GOLD));
-  mj3Mesh(g,C,body,T([0,40,0]));
-  // Père Noël (de dos) et son sac
-  const sp=(x,y,d,r,c)=>{const p=T([x,y,d]);mj3Sph(g,C,p[0],p[1],p[2],r*k,c)};
-  sp(0,104,14,42,[214,36,46]);
-  sp(0,174,20,27,[240,236,230]);
-  sp(-25,166,12,12,[246,244,240]);sp(25,166,12,12,[246,244,240]);
-  // bonnet
-  const hb=T([0,192,20]),ht=T([12,244,12]);{const e=mj3Ell(C,hb[0],hb[1],hb[2],27*k,27*k),A=C.P(ht[0],ht[1],ht[2]);
-    g.fillStyle=mj3Col([198,28,40],.95);g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(e.x-e.rx,e.y);g.ellipse(e.x,e.y,e.rx,e.ry,0,Math.PI,0,true);g.closePath();g.fill();g.lineWidth=Math.max(1,1.5);g.strokeStyle='rgba(18,22,52,.5)';g.stroke();
-    g.strokeStyle='#f4f4f8';g.lineWidth=Math.max(3,9*e.f*k);g.beginPath();g.ellipse(e.x,e.y,e.rx,e.ry,0,.1,Math.PI-.1);g.stroke();}
-  sp(14,246,8,10,[250,250,252]);
-  sp(-4,80,-30,46,[158,108,64]);       // sac
-  sp(18,124,-30,16,[146,98,58]);sp(18,134,-30,7,[222,190,70]);
-  // dossier arrière + liseré doré, devant tout le reste
-  const rear=[...M(-56,56,24,86,-84,-72,RED),...M(-58,58,84,94,-86,-70,GOLD),...M(-56,56,40,50,-88,-84,GOLD)];
-  mj3Mesh(g,C,rear,T([0,60,-78]));
-}
 /* ---- le décor et l'ensemble ---- */
 function mjDraw(g,s,W,H,tm){
   const C=mj3Cam(s,W,H),hy=C.hy,c=C.c,RH=C.RH,Lz=C.Lz,im=MJ.img,P=C.P,dt=Math.min(.05,Math.max(0,tm-(MJ.lastTm||tm)));MJ.lastTm=tm;
@@ -265,7 +233,7 @@ function mjDraw(g,s,W,H,tm){
       for(const q of sp){q.l+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt}
       MJ.spray=sp.filter(q=>q.l<q.L);
       if(!(s.inv>0&&Math.floor(tm*14)%2)){          // traîneau = dessin 2D (sprite) posé dans le décor 3D (le modèle 3D, mj3Traineau, est gardé mais non utilisé)
-        const n=Math.floor(tm*7)%2,k2=n?'B35_t1':'B35_t4',flip=false;     // uniquement le Père Noël vu de derrière (la perspective ne marche pas avec les poses de virage)
+        const n=Math.floor(tm*7)%2,k2=n?'B35_t1':'B35_t4';     // uniquement le Père Noël vu de derrière (la perspective ne marche pas avec les poses de virage)
         const i=im[k2];
         mj3Shadow(g,C,s.x*RH,0,80*H/720,60*H/720,1);
         if(i&&i.naturalWidth){const sc=H*.30/220,w=i.naturalWidth*sc,h=i.naturalHeight*sc,y=p[1]+Math.sin(tm*14)*H*.004;g.save();g.translate(p[0],y);g.rotate(Math.max(-.07,Math.min(.07,s.vel*.03)));g.drawImage(i,-w/2,-h*.97,w,h);g.restore()}

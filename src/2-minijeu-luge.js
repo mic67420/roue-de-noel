@@ -171,7 +171,7 @@ function mjgRock(g,x,y,s,seed){
   g.lineJoin='round';g.lineWidth=Math.max(1,s*.014);g.strokeStyle='#2f3846';g.beginPath();P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.stroke();
   g.strokeStyle='rgba(20,28,40,.55)';g.lineWidth=Math.max(1,s*.01);g.beginPath();g.moveTo(cx+s*.05,cy-s*.12);g.lineTo(cx+s*.02,cy);g.lineTo(cx+s*.1,cy+s*.1);g.stroke();
   // neige dessus, bord festonné
-  const top=P.filter(p=>p[1]<cy-s*.02).sort((a,b)=>a[0]-b[0]);
+  
   g.beginPath();g.moveTo(cx-s*.34,cy-s*.03);g.quadraticCurveTo(cx-s*.33,cy-s*.3,cx-s*.04,cy-s*.32);g.quadraticCurveTo(cx+s*.25,cy-s*.32,cx+s*.34,cy-s*.04);
   for(let k=0;k<5;k++){const x1=cx+s*.32-s*.126*(k+1),x0=x1+s*.126;g.quadraticCurveTo((x0+x1)/2,cy-s*(.0-(k%2)*.06),x1,cy-s*.05-(k%3)*s*.012)}
   g.closePath();const gr=g.createLinearGradient(cx-s*.3,0,cx+s*.3,0);gr.addColorStop(0,'#ffffff');gr.addColorStop(1,'#cfe0f2');g.fillStyle=gr;g.fill();
@@ -216,7 +216,7 @@ function mjgSnowman(g,x,y,s){
   // visage : carotte, yeux, sourire
   const fy=y-s*.67;g.fillStyle='#ff8a1e';g.beginPath();g.moveTo(x,fy);g.lineTo(x+s*.095,fy+s*.022);g.lineTo(x,fy+s*.04);g.closePath();g.fill();
   g.fillStyle='#1c1c24';for(const sd of[-1,1]){g.beginPath();g.arc(x+sd*s*.045,fy-s*.025,s*.014,0,6.283);g.fill()}
-  for(let i=0;i<5;i++){const a=.35+i*.6;g.beginPath();g.arc(x-s*.035+i*s*.0175,fy+s*.06+Math.sin(i*.8)*0-(i===0||i===4?s*.012:0),s*.008,0,6.283);g.fill()}
+  for(let i=0;i<5;i++){g.beginPath();g.arc(x-s*.035+i*s*.0175,fy+s*.06+Math.sin(i*.8)*0-(i===0||i===4?s*.012:0),s*.008,0,6.283);g.fill()}
   for(let i=0;i<3;i++){g.beginPath();g.arc(x,y-s*.5+i*s*.07,s*.014,0,6.283);g.fill()}   // boutons
   g.fillStyle='rgba(255,255,255,.8)';g.beginPath();g.ellipse(x-s*.07,y-s*.2,s*.04,s*.025,-.6,0,6.283);g.fill();
 }
@@ -372,7 +372,7 @@ function mjgFalaise(g,a,b,hn,hf,r,sd){
   g.strokeStyle='rgba(15,22,44,.22)';g.lineWidth=Math.max(1,(hn+hf)*.007);for(let k=0;k<2;k++){const t=.2+mjtHash(r,30+k+sd)*.6,p=Q(t);g.beginPath();g.moveTo(p[0],p[1]-p[2]*.15);g.lineTo(p[0]+p[2]*.03,p[1]-p[2]*.5);g.lineTo(p[0]-p[2]*.02,p[1]-p[2]*.85);g.stroke()}
   g.restore();
   // corniche de neige avec bosses et glaçons
-  const tn=hn*.16,tf=hf*.16;g.beginPath();g.moveTo(a[0],a[1]-hn);g.lineTo(b[0],b[1]-hf);g.lineTo(b[0],b[1]-hf+tf);
+  const tf=hf*.16;g.beginPath();g.moveTo(a[0],a[1]-hn);g.lineTo(b[0],b[1]-hf);g.lineTo(b[0],b[1]-hf+tf);
   for(let k=6;k>=0;k--){const t=k/6,p=Q(t),dep=p[2]*(.16+(k%2?.07:0)*(.5+mjtHash(r,40+k)));g.lineTo(p[0],p[1]-p[2]+dep)}g.closePath();
   g.fillStyle='#f6fbff';g.fill();g.fillStyle='rgba(170,200,232,.9)';
   for(let k=0;k<3;k++){const t=.15+mjtHash(r,50+k+sd)*.7,p=Q(t),w=p[2]*.03;g.beginPath();g.moveTo(p[0]-w*.7,p[1]-p[2]+p[2]*.15);g.lineTo(p[0]+w*.7,p[1]-p[2]+p[2]*.15);g.lineTo(p[0],p[1]-p[2]+p[2]*(.24+mjtHash(r,60+k)*.1));g.closePath();g.fill()}

@@ -35,14 +35,10 @@ function mjqTol(s,cw){return s.easy?.30*cw:.15}   // écart accepté
 function mjqDrop(s){
   if(s.done||s.fin||s.col||!s.mv)return;
   const m=s.mv,ax=m.ax,top=s.blocks[s.blocks.length-1],hk=ax==='x'?'w':'d';
-  const c=top[ax],cw=top[hk],mw=m[hk],p=m.pos,off=Math.abs(p-c);
-  const lo=Math.max(p-mw/2,c-cw/2),hi=Math.min(p+mw/2,c+cw/2),ov=hi-lo,y=s.blocks.length*MJQ_BH;
+  const c=top[ax],cw=top[hk],p=m.pos,off=Math.abs(p-c);
+  const y=s.blocks.length*MJQ_BH;
   const tol=mjqTol(s,cw);
   const nb={x:top.x,z:top.z,w:top.w,d:top.d,seed:Math.random()*99};
-  const cutPc=(a,b)=>{   // morceau qui dépasse, de a à b sur l'axe
-    const mid=(a+b)/2,len=b-a,sg=mid>c?1:-1,rgb=[190,172,146];
-    if(ax==='x')mjqNewPc(s,mid,y+MJQ_BH/2,top.z,len,MJQ_BH,m.d,sg*.7,0,rgb);else mjqNewPc(s,top.x,y+MJQ_BH/2,mid,m.w,MJQ_BH,len,0,sg*.7,rgb);
-  };
   let kind='pose';
   if(off<tol){   // assez bien aligné : la pierre se pose bien droite, toujours de la même taille
     if(off<.04){kind='parfait';s.perf++}else s.perf=0;
@@ -246,7 +242,7 @@ function* mjqVillageDessin(g,P,s,W,H,tm,pu,u,ph,fum,amp){
       const b0=P(o.x,0,o.z),r1=sc*.17,r2=sc*.12;g.fillStyle='#f4f8ff';g.beginPath();g.arc(b0[0],b0[1]-r1,r1,0,7);g.fill();g.beginPath();g.arc(b0[0],b0[1]-r1*2-r2*.7,r2,0,7);g.fill();
       g.fillStyle='#e0782a';g.fillRect(b0[0],b0[1]-r1*2-r2*.7,r2*.9,Math.max(1,r2*.2));g.fillStyle='#222';g.fillRect(b0[0]-r2*.7,b0[1]-r1*2-r2*1.9,r2*1.4,r2*.5);g.fillStyle='#c8102e';g.fillRect(b0[0]-r2*.8,b0[1]-r1*2-r2*.2,r2*1.6,r2*.28);
     }else if(o.t==='etal'){
-      const x=o.x,z=o.z,out=mjqBox(g,P,x-.45,x+.45,0,.42,z-.3,z+.3,[150,100,60],{plat:true,k:.9});
+      const x=o.x,z=o.z;mjqBox(g,P,x-.45,x+.45,0,.42,z-.3,z+.3,[150,100,60],{plat:true,k:.9});
       const a=P(x-.55,.42,z+.4),b=P(x+.55,.42,z+.4),c=P(x-.55,.85,z+.05),e=P(x+.55,.85,z+.05);poly([a,b,e,c],'#d8202c');
       for(let i=0;i<6;i+=2){const u0=i/6,u1=(i+1)/6;poly([[a[0]+(b[0]-a[0])*u0,a[1]+(b[1]-a[1])*u0],[a[0]+(b[0]-a[0])*u1,a[1]+(b[1]-a[1])*u1],[c[0]+(e[0]-c[0])*u1,c[1]+(e[1]-c[1])*u1],[c[0]+(e[0]-c[0])*u0,c[1]+(e[1]-c[1])*u0]],'#fff')}
       lumiere((a[0]+b[0])/2,a[1]+sc*.08,Math.max(2,sc*.05),'#ffd24a');
@@ -380,13 +376,6 @@ function mjqSky(g,s,W,H,tm){
   g.globalAlpha=1;
   const mx=W*.18,my=H*.2+s.camY*6;g.save();const mg=g.createRadialGradient(mx,my,H*.02,mx,my,H*.17);mg.addColorStop(0,'rgba(255,248,215,.95)');mg.addColorStop(.25,'rgba(255,248,215,.35)');mg.addColorStop(1,'rgba(255,248,215,0)');g.fillStyle=mg;g.beginPath();g.arc(mx,my,H*.17,0,7);g.fill();
   g.fillStyle='#fff6d6';g.beginPath();g.arc(mx,my,H*.04,0,7);g.fill();g.restore();
-}
-function mjqMaison(g,P,x,z,w,d,h,rgb,seed){
-  mjqBox(g,P,x-w/2,x+w/2,0,h,z-d/2,z+d/2,rgb,{seed,fenetre:true,k:.9});
-  const rh=h*.7,a=P(x-w/2-.05,h,z+d/2+.05),b=P(x+w/2+.05,h,z+d/2+.05),c=P(x-w/2-.05,h,z-d/2-.05),e=P(x+w/2+.05,h,z-d/2-.05),r1=P(x-w/2-.05,h+rh,z),r2=P(x+w/2+.05,h+rh,z);
-  const poly=(pts,col)=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=col;g.fill()};
-  poly([c,e,r2,r1],'#e9eef7');poly([a,b,r2,r1],'#f6f9ff');
-  g.strokeStyle='rgba(60,70,110,.5)';g.lineWidth=1;g.beginPath();g.moveTo(r1[0],r1[1]);g.lineTo(r2[0],r2[1]);g.stroke();
 }
 /* couleur du repère selon le décalage : vert = aligné, orange puis rouge = décalé */
 function mjqRepere(off,tol,cw){

@@ -44,7 +44,7 @@ function mjsNew(easy){
 function mjsVit(s){const p=Math.min(1,s.t/s.D);return s.easy?360+140*p:1.44*(520+1780*Math.pow(p,2.2))}
 // largeur (px) d'une zone de ciel libre au-dessus d'une hauteur donnée : le Père Noël y reste hy..sommet pendant tw secondes
 function mjsFenetre(s,hy){const q=s.V0*s.V0-2*s.G*hy;return q<=0?0:2*Math.sqrt(q)/s.G}
-function mjsHW(k,H){const d=MJS_OBS[k];return d[1]*H*d[2]*.5}    // demi-largeur de l'image
+    // demi-largeur de l'image
 function mjsMake(s,k,x){
   const d=MJS_OBS[k],H=s.H,hp=d[1]*H,o={k,key:d[0],x,hp,w:hp*d[2],ex:s.easy?d[3]*.45:d[3],hw:hp*d[2]*.5*d[4],ht:hp*.86,rot:0,hit:false,ht0:0,pass:false};
   return o;
@@ -131,7 +131,21 @@ function mjsUpdate(s,dt){
   mjsSpawn(s);
   if(s.t>=s.D){s.done='win';s.air=false;s.y=0}
 }
-function mjsPano(){return typeof mjrPano==='function'?mjrPano():null}
+/* panorama de fond (6 paysages raccordés en fondu), mis en cache */
+function mjsPano(){
+  if(MJ.runPano)return MJ.runPano;
+  const L=6*1280-5*200,c=document.createElement('canvas');c.width=L;c.height=720;const g=c.getContext('2d');
+  for(let i=0;i<6;i++){
+    const im=MJ.img['fond_run'+(i+1)];if(!im||!im.naturalWidth)continue;
+    if(i===0){g.drawImage(im,0,0,1280,720);continue}
+    const t=document.createElement('canvas');t.width=1280;t.height=720;const q=t.getContext('2d');
+    q.drawImage(im,0,0,1280,720);q.globalCompositeOperation='destination-in';
+    const gr=q.createLinearGradient(0,0,200,0);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,1)');q.fillStyle=gr;q.fillRect(0,0,1280,720);
+    g.drawImage(t,i*1080,0);
+  }
+  if(MJ.img.fond_run6&&MJ.img.fond_run6.naturalWidth)MJ.runPano=c;
+  return c;
+}
 function mjsPose(s){
   if(s.done==='win')return'B40_sommet';
   if(s.coup>0||s.done==='lose')return'B40_recep';
@@ -142,7 +156,7 @@ function mjsPose(s){
   const cad=9+9*Math.min(1,Math.max(0,(s.v-360)/3000));return'B39_c'+(1+Math.floor(s.tAnim*cad)%4);
 }
 function mjsDraw(g,s,W,H,tm){
-  s.W=W;s.H=H;const u=H/720,gy=MJS_GY*H,rx=W*MJS_RX,im=MJ.img;
+  s.W=W;s.H=H;const gy=MJS_GY*H,rx=W*MJS_RX,im=MJ.img;
   // paysage lointain : défile lentement sur la durée
   const pano=mjsPano();
   if(pano){const L=pano.width,bx=Math.max(0,Math.min(L-W,s.d*.12));g.drawImage(pano,bx,0,Math.min(W,L),720,0,0,W,H)}

@@ -1,67 +1,38 @@
 
 /* ============ FOND ETOILE, NEIGE, CONFETTIS ============ */
-const lc=$('lights'),lg=lc.getContext('2d'),bgc=$('bg'),bg=bgc.getContext('2d'),fxc=$('fx'),fg=fxc.getContext('2d');
+const bgc=$('bg'),bg=bgc.getContext('2d'),fxc=$('fx'),fg=fxc.getContext('2d');
 let BW=0,BH=0,DPR=1,bgT=-1,time=0;
 const stars=Array.from({length:170},()=>({x:Math.random(),y:Math.random()*.85,r:.6+Math.random()*1.7,ph:Math.random()*6.28,sp:1+Math.random()*3,t0:Math.random()*3}));
 function setVars(){document.documentElement.style.setProperty('--v',(window.innerHeight/100)+'px')}
 function sizeCanvases(){
   DPR=Math.min(window.devicePixelRatio||1,[2,1.25,1][PERF]);BW=window.innerWidth;BH=window.innerHeight;
-  [bgc,fxc].forEach(c=>{c.width=Math.round(BW*DPR);c.height=Math.round(BH*DPR)});lc.width=Math.round(BW*lqScale());lc.height=Math.round(BH*lqScale());$('santa').width=Math.round(BW*DPR);$('santa').height=Math.round(BH*DPR);
+  [bgc,fxc].forEach(c=>{c.width=Math.round(BW*DPR);c.height=Math.round(BH*DPR)});
 }
-/* ---- neige réaliste : vrais cristaux à 6 branches, 3 plans de profondeur + gros flocons flous au premier plan ---- */
-function flakeSprite(type){
-  const S=96,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.translate(S/2,S/2);
-  g.strokeStyle='rgba(255,255,255,.96)';g.fillStyle='rgba(255,255,255,.96)';g.lineCap='round';g.lineJoin='round';g.shadowColor='rgba(185,225,255,.95)';g.shadowBlur=5;
-  const R=S*.42;
-  for(let i=0;i<6;i++){g.save();g.rotate(i*Math.PI/3);
-    if(type===0){            // dendrite : branche principale + 3 paires de ramifications
-      g.lineWidth=2.4;g.beginPath();g.moveTo(0,0);g.lineTo(0,-R);g.stroke();
-      [[.34,.3],[.57,.24],[.77,.15]].forEach(([p,l])=>{g.lineWidth=1.8;g.beginPath();g.moveTo(0,-R*p);g.lineTo(-R*l*1.1,-R*(p+l*.85));g.moveTo(0,-R*p);g.lineTo(R*l*1.1,-R*(p+l*.85));g.stroke()});
-    }else if(type===1){      // étoile à losanges
-      g.lineWidth=2.6;g.beginPath();g.moveTo(0,-R*.1);g.lineTo(0,-R);g.stroke();
-      g.lineWidth=2;g.beginPath();g.moveTo(0,-R*.45);g.lineTo(-R*.17,-R*.66);g.lineTo(0,-R*.87);g.lineTo(R*.17,-R*.66);g.closePath();g.stroke();
-    }else{                   // plaque à nervures
-      g.lineWidth=2.1;g.beginPath();g.moveTo(0,0);g.lineTo(0,-R*.92);g.stroke();
-      g.beginPath();g.moveTo(-R*.15,-R*.84);g.lineTo(0,-R);g.lineTo(R*.15,-R*.84);g.stroke();
-      g.beginPath();g.moveTo(-R*.26,-R*.42);g.lineTo(0,-R*.58);g.lineTo(R*.26,-R*.42);g.stroke();
-    }
-    g.restore()}
-  if(type===2){g.lineWidth=2;g.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3-Math.PI/2;g.lineTo(Math.cos(a)*R*.36,Math.sin(a)*R*.36)}g.closePath();g.stroke()}
-  g.shadowBlur=0;const rg=g.createRadialGradient(0,0,0,0,0,R*.17);rg.addColorStop(0,'rgba(255,255,255,1)');rg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=rg;g.beginPath();g.arc(0,0,R*.17,0,7);g.fill();
-  return c;
-}
-const SNOWSP=[0,1,2].map(flakeSprite);
+/* ---- neige : ronds doux de tailles et de vitesses variées (3 plans de profondeur) ---- */
 const mkSoft=(a0,a1,a2)=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),rg=g.createRadialGradient(32,32,0,32,32,32);rg.addColorStop(0,`rgba(255,255,255,${a0})`);rg.addColorStop(.7,`rgba(255,255,255,${a1})`);rg.addColorStop(.92,`rgba(255,255,255,${a2})`);rg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=rg;g.fillRect(0,0,64,64);return c};
-const SNOWDOT=mkSoft(.95,.5,0),SNOWBOKEH=mkSoft(.14,.16,.22);
+const SNOWDOT=mkSoft(.95,.5,0);
 const snowF=[];
 (function(){
   const add=(n,zmin,zmax,kind)=>{for(let i=0;i<n;i++){const z=zmin+Math.random()*(zmax-zmin);snowF.push({kind,x:Math.random()*1000,y:Math.random()*600,z,
-    sz:kind==='dot'?3+z*12:kind==='small'?10+(z-.3)*50:kind==='big'?24+(z-.6)*55:46+Math.random()*50,
-    vy:kind==='dot'?20+z*40:kind==='small'?28+z*40:kind==='big'?38+z*40:70+Math.random()*40,
-    sw:.4+Math.random()*1.1,ph:Math.random()*6.28,rot:Math.random()*6.28,vr:(Math.random()-.5)*1.4,type:rnd(3),a:.55+Math.random()*.4})}};
-  add(140,0,.3,'dot');add(120,.3,.6,'small');add(60,.6,.9,'big');   // v3.66 : neige ×2 (test)
-  add(14,.9,1,'fg');
+    sz:kind==='dot'?3+z*12:kind==='small'?10+(z-.3)*50:24+(z-.6)*55,
+    vy:kind==='dot'?20+z*40:kind==='small'?28+z*40:38+z*40,
+    d:kind==='dot'?3+z*12:Math.min(14,2+(kind==='small'?10+(z-.3)*50:24+(z-.6)*55)*.28),
+    sw:.4+Math.random()*1.1,ph:Math.random()*6.28,a:.55+Math.random()*.4})}};
+  add(140,0,.3,'dot');add(120,.3,.6,'small');add(60,.6,.9,'big');
 })();
 function snowStep(dt){
   const wind=Math.sin(time*.23)*10+6;
   snowF.forEach(f=>{
-    f.y+=f.vy*dt;f.x+=(Math.sin(time*f.sw+f.ph)*16*(.5+f.z)+wind*(.4+f.z))*dt;f.rot+=f.vr*dt;
+    f.y+=f.vy*dt;f.x+=(Math.sin(time*f.sw+f.ph)*16*(.5+f.z)+wind*(.4+f.z))*dt;
     if(f.y>BH+f.sz){f.y=-f.sz;f.x=Math.random()*BW}
     if(f.x>BW+f.sz)f.x=-f.sz;if(f.x<-f.sz)f.x=BW+f.sz;
   });
 }
-function snowDraw(g,fgLayer,sa){
-  snowF.forEach((f,ix)=>{
-    if((f.kind==='fg')!==fgLayer)return;
-    if(PERF>=2&&(ix%5>2))return;   // niveau léger : 3 flocons sur 5
-    g.globalAlpha=sa*(f.kind==='fg'?.5:f.a);
-    {const d=f.kind==='dot'?f.sz:Math.min(14,2+f.sz*.28);g.drawImage(SNOWDOT,f.x-d/2,f.y-d/2,d,d);return}   // v3.65 : flocons remplacés par des ronds de tailles variées (plus léger)
-    if(f.kind==='dot'){g.drawImage(SNOWDOT,f.x-f.sz/2,f.y-f.sz/2,f.sz,f.sz);return}
-    if(f.kind==='fg'){g.drawImage(SNOWBOKEH,f.x-f.sz/2,f.y-f.sz/2,f.sz,f.sz);return}
-    if(PERF>=1){g.drawImage(SNOWSP[f.type],f.x-f.sz/2,f.y-f.sz*.31,f.sz,f.sz*.62);return}   // sans rotation : bien plus rapide
-    g.save();g.translate(f.x,f.y);g.rotate(f.rot);g.scale(1,.62+.38*Math.abs(Math.cos(f.ph+time*f.vr*.6)));
-    g.drawImage(SNOWSP[f.type],-f.sz/2,-f.sz/2,f.sz,f.sz);g.restore();
-  });
+function snowDraw(g,sa){
+  for(let ix=0;ix<snowF.length;ix++){
+    if(PERF>=2&&(ix%5>2))continue;   // niveau léger : 3 flocons sur 5
+    const f=snowF[ix];g.globalAlpha=sa*f.a;g.drawImage(SNOWDOT,f.x-f.d/2,f.y-f.d/2,f.d,f.d);
+  }
   g.globalAlpha=1;
 }
 let frameN=0;
@@ -77,7 +48,7 @@ function drawBg(dt){
     if(s.r>1.8&&PERF<1){bg.fillRect(x-s.r*2.4,y-.4,s.r*4.8,.8);bg.fillRect(x-.4,y-s.r*2.4,.8,s.r*4.8)}
   });
   const sa=clamp((bgT-2)/2,0,1);
-  snowStep(dt);if(sa>0)snowDraw(bg,false,sa);
+  snowStep(dt);if(sa>0)snowDraw(bg,sa);
   const ha=clamp((bgT-1)/2,0,1);
   if(ha>0){
     const h=BH*.07;bg.globalAlpha=ha*.9;
@@ -89,164 +60,13 @@ function drawBg(dt){
   bg.globalAlpha=1;
 }
 
-/* ============ LUMIERES v3 : 2 lyres façon « référence » : faisceaux larges et diffus, bicolores, taches au sol en perspective ============ */
-const PAL=[[[40,110,255],[60,255,120]],[[255,210,40],[90,90,255]],[[230,60,255],[80,170,255]],[[235,235,255],[150,120,255]],[[60,255,110],[255,50,50]],
-  [[50,200,255],[255,70,60]],[[255,70,40],[255,200,40]],[[180,70,255],[90,160,255]],[[255,200,30],[255,245,160]]];
-const HITCOL={gift:[255,200,70],mystery:[170,90,255],vol:[255,60,60],echange:[60,200,255],double:[255,235,170],bouclier:[90,140,255],choix:[80,255,140],autre:[255,90,190],pas:[120,170,255],duel:[210,225,240]};
-const eSin=u=>.5-.5*Math.cos(Math.PI*u),eOutC=u=>1-Math.pow(1-u,3);
-const mkLy=i=>({fx:i?.68:.32,px:i?.68:.32,py:.88,ax:i?.68:.32,ay:.88,bx:i?.68:.32,by:.88,t:1,dur:1,ease:eSin,
-  col:PAL[i?2:0][0].slice(),ecol:PAL[i?2:0][1].slice(),c0:PAL[i?2:0][0].slice(),c1:PAL[i?2:0][0].slice(),e0:PAL[i?2:0][1].slice(),e1:PAL[i?2:0][1].slice(),
-  ct:1,cdur:1,bl:0,gobo:i?1:2,gr:0,hw:.17,hwa:.17,hwb:.17});
-const LUMKEY='roueNoel_lum';
-const LQ={q:(()=>{const v=store.get(LUMKEY);return(v===0||v===1||v===2||v===3)?v:2})()};   // 0 éteintes, 1 faisceaux seuls, 2 légères (par défaut), 3 complètes
-const lqScale=()=>LQ.q===3?.5:.35;
-const LGT={t:0,m:0,lv:.55,next:.4,bnext:3,alt:false,flash:0,strobe:0,hitT:0,hitCol:null,spin:false,last:-1,ly:[mkLy(0),mkLy(1)]};
-const CUES=[
-  r=>[[.1+r()*.1,.82+r()*.12],[.9-r()*.1,.82+r()*.12]],                                   // éventail extérieur
-  r=>[[.6+r()*.25,.84+r()*.1],[.4-r()*.25,.84+r()*.1]],                                   // croisement
-  r=>[[.44+r()*.04,.9+r()*.06],[.56-r()*.04,.9+r()*.06]],                                 // côte à côte sous la roue
-  r=>[[.2+r()*.1,.95],[.8-r()*.1,.95]],                                                   // proches (grosses taches)
-  r=>[[.3+r()*.1,.8],[.7-r()*.1,.8]],                                                     // lointaines (petites taches)
-  r=>[[.18+r()*.05,.93],[.5+r()*.15,.88]],                                                // Père Noël + centre
-  r=>{const a=r()*6.28;return[[.5+Math.cos(a)*.3,.88+Math.sin(a)*.07],[.5-Math.cos(a)*.3,.88-Math.sin(a)*.07]]}  // orbite au sol
-];
-function lgtNewCue(){
-  const r=Math.random,spin=LGT.spin,hit=LGT.hitT>0;
-  let k;do{k=rnd(CUES.length)}while(k===LGT.last);LGT.last=k;
-  let g=CUES[k](r);
-  if(hit)g=[[.4,.9],[.6,.9]];
-  const dur=hit?.16:spin?.3+r()*.35:2.6+r()*1.8;
-  const pi=[rnd(PAL.length),0];do{pi[1]=rnd(PAL.length)}while(pi[1]===pi[0]);
-  LGT.ly.forEach((l,i)=>{
-    l.ax=l.px;l.ay=l.py;l.bx=g[i][0];l.by=g[i][1];l.t=0;l.dur=dur;l.ease=(spin||hit)?eOutC:eSin;
-    l.hwa=l.hw;l.hwb=spin?.15+r()*.06:.16+r()*.07;
-    const pal=PAL[pi[i]],main=(hit&&LGT.hitCol)?LGT.hitCol:pal[0],edge=(hit&&LGT.hitCol)?[255,255,255]:pal[1];
-    l.c0=l.col.slice();l.c1=main.slice();l.e0=l.ecol.slice();l.e1=edge.slice();l.ct=0;l.cdur=(spin||hit)?.12:1.8;
-    l.gobo=rnd(5);
-  });
-  if(spin&&r()<.4)LGT.strobe=.25;
-  LGT.next=hit?1.5:spin?.6+r()*.7:dur+1+r()*1.6;
-}
-function lightHit(kind){
-  LGT.hitT=1.3;LGT.hitCol=HITCOL[kind]||[255,220,120];
-  LGT.flash=kind==='double'?1.6:kind==='pas'?.25:1;LGT.strobe=kind==='pas'?0:.5;LGT.next=0;
-}
-function lgtStep(dt){
-  LGT.t+=dt;
-  {const on=LGT.spin||LGT.hitT>0;LGT.m+=((on?1:0)-LGT.m)*Math.min(1,dt*(on?6:3))}   // allumées pendant le lancer jusqu'au résultat, puis éteintes en fondu
-  const tgt=LGT.hitT>0?1.25:LGT.spin?1:.6;
-  LGT.lv+=(tgt-LGT.lv)*Math.min(1,dt*(tgt>LGT.lv?7:1.4));
-  LGT.flash=Math.max(0,LGT.flash-dt/1.3);LGT.strobe=Math.max(0,LGT.strobe-dt);
-  if(LGT.hitT>0)LGT.hitT-=dt;
-  LGT.next-=dt;if(LGT.next<=0)lgtNewCue();
-  LGT.bnext-=dt;
-  if(LGT.bnext<=0){const w=Math.random(),d=.35+Math.random()*.55;LGT.bnext=LGT.spin?1.2+Math.random()*1.6:3.5+Math.random()*5;LGT.alt=false;
-    if(w<.35)LGT.ly[0].bl=d;else if(w<.7)LGT.ly[1].bl=d;else{LGT.ly[0].bl=LGT.ly[1].bl=d+.3;LGT.alt=w>.85}}
-  LGT.ly.forEach((l,i)=>{
-    l.bl=Math.max(0,l.bl-dt);l.t+=dt;const e=l.ease(clamp(l.t/l.dur,0,1));
-    l.px=l.ax+(l.bx-l.ax)*e;l.py=l.ay+(l.by-l.ay)*e;l.hw=l.hwa+(l.hwb-l.hwa)*e;
-    l.ct+=dt;const u=clamp(l.ct/l.cdur,0,1);
-    l.col=[0,1,2].map(j=>Math.round(l.c0[j]+(l.c1[j]-l.c0[j])*u));
-    l.ecol=[0,1,2].map(j=>Math.round(l.e0[j]+(l.e1[j]-l.e0[j])*u));
-    l.gr+=dt*(LGT.spin?2.4:.6)*(i?-1:1);
-  });
-}
-const NS=11,SLC=Array.from({length:NS},(_,i)=>{const u0=i/NS*2-1,u1=(i+1)/NS*2-1,uc=(u0+u1)/2;return{u0,u1,w:Math.exp(-Math.pow(uc*1.1,2)),t:clamp((uc+.9)/.55,0,1)}});
-const dust=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),vx:(Math.random()-.5)*.012,vy:(Math.random()-.5)*.01,ph:Math.random()*6.28}));
-const mixc=(a,b,t)=>[0,1,2].map(j=>Math.round(a[j]+(b[j]-a[j])*t));
-function conePath(g,ax,ay,cx,cy,a,b){
-  // contour du cône = sommet (lyre) + deux tangentes à l'ellipse + arc de l'ellipse du côté opposé au sommet
-  const px=ax-cx,py=ay-cy,A=px/a,B=py/b,R=Math.hypot(A,B);
-  g.beginPath();
-  if(R<=1.02){g.ellipse(cx,cy,a,b,0,0,Math.PI*2);return}
-  const phi=Math.atan2(B,A),d=Math.acos(1/R),t1=phi+d,t2=phi-d;
-  g.moveTo(ax,ay);g.lineTo(cx+a*Math.cos(t1),cy+b*Math.sin(t1));
-  g.ellipse(cx,cy,a,b,0,t1,t2+Math.PI*2,false);
-  g.closePath();
-}
-function drawGobo(g,k,r){
-  if(k===1){for(let i=0;i<6;i++){g.save();g.rotate(i*Math.PI/3);g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(r*.6,-r*.4,r*.95,-r*.05);g.quadraticCurveTo(r*.62,r*.2,0,0);g.fill();g.restore()}}          // moulinet
-  else if(k===2){for(let ring=0;ring<2;ring++){const n=ring?10:6,rr=ring?r*.72:r*.4;for(let i=0;i<n;i++){const a=i*Math.PI*2/n+ring*.3;g.beginPath();g.arc(Math.cos(a)*rr,Math.sin(a)*rr,r*(ring?.1:.12),0,7);g.fill()}}g.beginPath();g.arc(0,0,r*.1,0,7);g.fill()}   // points
-  else if(k===3){g.lineWidth=r*.2;g.lineCap='butt';for(let i=0;i<6;i++){g.beginPath();g.arc(0,0,r*.68,i*Math.PI/3,i*Math.PI/3+.78);g.stroke()}}                                  // anneau
-  else if(k===4){for(let i=0;i<8;i++){g.save();g.rotate(i*Math.PI/4);g.beginPath();g.ellipse(r*.52,0,r*.3,r*.13,0,0,7);g.fill();g.restore()}}                                         // fleur
-}
-function drawPool(p,I,boost){
-  const l=p.l,r=p.rx;
-  lg.save();lg.translate(p.tx,p.ty);
-  lg.save();lg.scale(1,.42);const gg=lg.createRadialGradient(0,0,0,0,0,r*1.8);gg.addColorStop(0,`rgba(${p.col},${Math.min(1,.32*I*boost)})`);gg.addColorStop(1,`rgba(${p.col},0)`);lg.fillStyle=gg;lg.beginPath();lg.arc(0,0,r*1.8,0,7);lg.fill();lg.restore();   // lueur diffuse au sol
-  lg.scale(1,.38);                                                           // perspective : le cercle devient une ellipse posée au sol
-  const gobo=l.gobo,baseA=gobo===0?.5:.32,Ab=Math.min(1,baseA*I*boost);
-  // deux lumières colorées qui se recouvrent au centre : le mélange est additif (comme de vrais projecteurs)
-  [[p.ecol,0],[p.col,1]].forEach(([c,side])=>{
-    const g1=side?lg.createLinearGradient(-r,0,r,0):lg.createLinearGradient(-r,0,r,0);
-    if(side){g1.addColorStop(0,`rgba(${c},0)`);g1.addColorStop(.28,`rgba(${c},0)`);g1.addColorStop(.62,`rgba(${c},${Ab*.9})`);g1.addColorStop(1,`rgba(${c},${Ab})`)}
-    else{g1.addColorStop(0,`rgba(${c},${Ab})`);g1.addColorStop(.38,`rgba(${c},${Ab*.9})`);g1.addColorStop(.72,`rgba(${c},0)`);g1.addColorStop(1,`rgba(${c},0)`)}
-    lg.fillStyle=g1;lg.beginPath();lg.arc(0,0,r,0,7);lg.fill();
-  });
-  if(gobo>0){
-    lg.save();lg.beginPath();lg.arc(0,0,r*.97,0,7);lg.clip();lg.rotate(l.gr);
-    const A=Math.min(.85,.8*I*boost),gc=Math.cos(l.gr),gs=Math.sin(l.gr),g2=lg.createLinearGradient(-r*gc,r*gs,r*gc,-r*gs);
-    g2.addColorStop(0,`rgba(${p.elite},${A})`);g2.addColorStop(.4,`rgba(${p.elite},${A})`);g2.addColorStop(.5,`rgba(${p.mixl},${A})`);g2.addColorStop(.6,`rgba(${p.lite},${A})`);g2.addColorStop(1,`rgba(${p.lite},${A})`);
-    lg.fillStyle=g2;lg.strokeStyle=g2;drawGobo(lg,gobo,r);lg.restore();
-  }
-  lg.strokeStyle=`rgba(${p.lite},${Math.min(1,.5*I*boost)})`;lg.lineWidth=r*.04;lg.beginPath();lg.arc(0,0,r,.06,Math.PI-.06);lg.stroke();   // liseré lumineux du bord avant
-  lg.restore();
-}
-function drawLights(dt){
-  lg.setTransform(lqScale(),0,0,lqScale(),0,0);lg.clearRect(0,0,BW,BH);   // résolution réduite : lumières floues, bien moins de pixels à calculer
-  return;   // v3.62 : lyres et faisceaux supprimés
-  if(LQ.q===0)return;
-  const K=clamp((bgT-3.4)/2,0,1);if(K<=.01)return;
-  const u=BH*.012,fl=LGT.flash,boost=1+fl*.7;
-  const str=LGT.strobe>0?(Math.floor(time*14)%2?1:.05):1;
-  const I=(.5+.5*LGT.lv)*K*str*LGT.m;
-  const F=LGT.ly.map((l,i)=>{
-    const depth=clamp((l.py-.8)/.17,0,1),hwF=l.hw*BH*(.8+.5*depth);
-    const sway=Math.sin(time*.8+i*2.1)*.012,fx=l.fx*BW,fy=BH*.034,tx=(l.px+sway)*BW,ty=Math.min(l.py*BH,BH-hwF*.38*1.1-3),dx=tx-fx,dy=ty-fy,D=Math.max(BH*.5,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);   // la tache reste entière dans l'écran
-    return{l,fx,fy,tx,ty,D,a,ca:Math.cos(a),sa:Math.sin(a),hwF,rx:hwF,col:l.col.join(','),ecol:l.ecol.join(','),lite:mixc(l.col,[255,255,255],.22).join(','),elite:mixc(l.ecol,[255,255,255],.22).join(','),mix:mixc(l.ecol,l.col,.5).map(v=>Math.min(255,Math.round(v*1.5))).join(','),mixl:mixc(mixc(l.ecol,l.col,.5),[255,255,255],.4).join(','),lm:(l.bl>0?(Math.floor(time*(LGT.spin?12:8)+(LGT.alt?i:0))%2?1:.05):1)};
-  });
-  // corps des lyres (suspendues en haut, comme sur la photo)
-  F.forEach(p=>{
-    lg.strokeStyle='#2a3040';lg.lineWidth=u*.6;lg.beginPath();lg.moveTo(p.fx-u*2,0);lg.lineTo(p.fx-u*2,p.fy);lg.moveTo(p.fx+u*2,0);lg.lineTo(p.fx+u*2,p.fy);lg.stroke();
-    lg.fillStyle='#161923';lg.fillRect(p.fx-u*2.4,0,u*4.8,u*1.2);
-    lg.save();lg.translate(p.fx,p.fy);lg.rotate(p.a);
-    const hg=lg.createLinearGradient(0,-u*1.5,0,u*1.5);hg.addColorStop(0,'#6a748c');hg.addColorStop(.5,'#262b3a');hg.addColorStop(1,'#0e1017');
-    lg.fillStyle=hg;rrect(lg,-u*1.6,-u*1.5,u*4,u*3,u*.9);lg.fill();lg.restore();
-  });
-  if(LGT.m<.01){lg.globalCompositeOperation='source-over';return}   // éteintes : rien d'autre à dessiner
-  lg.globalCompositeOperation='lighter';
-  F.forEach(p=>{
-    const L=p.D*1.03,nx=-p.sa,ny=p.ca,w0=u*.7,half=d=>(w0+(p.hwF*2-w0)*d/p.D)/2;
-    const ex=p.fx+p.ca*L,ey=p.fy+p.sa*L;
-    // faisceau = vrai cône dont la base est l'ellipse de la tache au sol ; cônes imbriqués => cœur lumineux, bords diffus
-    // les deux couleurs de la lyre se fondent l'une dans l'autre (zone centrale = mélange additif des deux lumières)
-    const ax=p.fx+p.ca*u*1.6,ay=p.fy+p.sa*u*1.6,ry=p.rx*.38,NC=LQ.q===3?12:LQ.q===2?6:5,Il=I*p.lm;
-    for(let k=0;k<NC;k++){
-      const sc=1-k*(.8/(NC-1)),al=Math.min(1,.08*(12/NC)*Il*boost*(.5+.5*(k/(NC-1)))),aw=p.rx*sc;
-      const gr=lg.createLinearGradient(p.tx-aw,p.ty,p.tx+aw,p.ty);
-      gr.addColorStop(0,`rgba(${p.ecol},${al})`);gr.addColorStop(.3,`rgba(${p.ecol},${al})`);gr.addColorStop(.5,`rgba(${p.mix},${Math.min(1,al*1.15)})`);gr.addColorStop(.7,`rgba(${p.col},${al})`);gr.addColorStop(1,`rgba(${p.col},${al})`);
-      lg.fillStyle=gr;conePath(lg,ax,ay,p.tx,p.ty,aw,ry*sc);lg.fill();
-    }
-    // lentille
-    const lx=p.fx+p.ca*u*2.4,ly=p.fy+p.sa*u*2.4,lgr=lg.createRadialGradient(lx,ly,0,lx,ly,u*3.6);
-    lgr.addColorStop(0,`rgba(255,255,255,${Math.min(1,.95*Il*boost)})`);lgr.addColorStop(.3,`rgba(${p.col},${Math.min(1,.6*Il*boost)})`);lgr.addColorStop(1,`rgba(${p.col},0)`);
-    lg.fillStyle=lgr;lg.beginPath();lg.arc(lx,ly,u*3.6,0,7);lg.fill();
-    if(LQ.q>=2)drawPool(p,Il,boost);
-  });
-  // poussière scintillante dans les faisceaux
-  if(LQ.q===3)dust.forEach(d=>{
-    d.x+=d.vx*dt;d.y+=d.vy*dt;if(d.x<0)d.x+=1;if(d.x>1)d.x-=1;if(d.y<0)d.y+=1;if(d.y>1)d.y-=1;
-    const px=d.x*BW,py=d.y*BH;
-    F.forEach(p=>{
-      const rx=px-p.fx,ry=py-p.fy,t=rx*p.ca+ry*p.sa;if(t<0||t>p.D)return;
-      const perp=Math.abs(-rx*p.sa+ry*p.ca),hw=(u*.35+(p.hwF-u*.35)*t/p.D);
-      if(perp>=hw)return;
-      const al=(1-perp/hw)*(.35+.65*Math.max(0,Math.sin(time*3+d.ph)))*Math.min(1,I*boost*p.lm);
-      lg.fillStyle=`rgba(${p.col},${al*.9})`;lg.beginPath();lg.arc(px,py,1.1+al*.9,0,7);lg.fill();
-    });
-  });
-  if(fl>0.02){lg.fillStyle=`rgba(255,255,255,${Math.min(.14,fl*.07)})`;lg.fillRect(0,0,BW,BH)}
-  lg.globalCompositeOperation='source-over';
+/* ============ NIVEAU DE LUMIÈRE DE LA ROUE (LV) : .6 au repos, 1 pendant le lancer, 1,25 sur le résultat (les lyres ont été retirées en v3.137) ============ */
+const LG={spin:false,hit:0};
+function lightHit(){LG.hit=1.3}
+function lvStep(dt){
+  if(LG.hit>0)LG.hit-=dt;
+  const tgt=LG.hit>0?1.25:LG.spin?1:.6;
+  LV+=(tgt-LV)*Math.min(1,dt*(tgt>LV?7:1.4));
 }
 const P=[],CC=['#ff4d4d','#3ddc84','#ffd84d','#ffffff','#5cc3ff','#ff8ad8'];
 function confetti(n=120,o={}){
@@ -298,8 +118,8 @@ function buildLayout(){
   slots.forEach((s,i)=>{s.id='s'+i+'_'+rnd(1e6)});
   return slots;
 }
-function newState(cfg){
-  return{ver:VERSION,set:{total:cfg.total},
+function newState(){
+  return{ver:VERSION,
     players:PLAYERS.map(()=>({gifts:[]})),next:1,
     shields:[],layout:buildLayout(),current:-1,phase:'smallReady'};
 }
@@ -376,7 +196,6 @@ function layoutWheels(){
 }
 function showScreen(id){
   ['intro','settings','avPick','game'].forEach(x=>$(x).classList.toggle('on',x===id));
-  $('santa').style.display=id==='game'&&!NOSANTA?'block':'none';
   if(id==='game'){bgT=Math.max(bgT,99);requestAnimationFrame(()=>requestAnimationFrame(layoutWheels))}
 }
 
@@ -436,18 +255,17 @@ async function doBig(fl){
   busy=true;pushHistory();S.phase='bigSpin';hud();
   while(true){
     const si=pickSeg(),seg=S.layout[si];
-    LGT.spin=true;
+    LG.spin=true;
     const zm=()=>{big.zoomTo(big.Zmax);AE.zoom()};
     if(fl){                                                    // v3.131 : lancer au doigt (la 1re fois seulement ; une relance automatique repart normalement)
       AE.launch();AE.p&&AE.p('whoosh_deep',1,.7);
       const f0=fl;fl=null;await big.flick(si,f0.w,{dur:8.8,turns:7,zoomAt:3,onZoom:zm});
     }else{
       const plan=big.plan(si,{dur:8.8});                        // la physique du lancer se calcule pendant l'élan du Père Noël
-      const vd=vidLaunch();if(vd>0)await sleep(vd);
-      AE.launch();AE.p&&AE.p('whoosh_deep',1,.7);santaPush();
+      AE.launch();AE.p&&AE.p('whoosh_deep',1,.7);
       await big.spin(si,{dur:8.8,turns:7,zoomAt:3,onZoom:zm,plan});
     }
-    LGT.spin=false;
+    LG.spin=false;
     await sleep(1100);
     big.zoomTo(1);await sleep(1100);
     const r=await resolveSeg(seg);
@@ -492,7 +310,7 @@ const TR={
 function trans(kind,me,sub){
   const K=TR[kind]||TR.gift,lose=!!K.lose;
   const cv=document.createElement('canvas');cv.width=cv.height=420;
-  try{const g=cv.getContext('2d');g.translate(210,210);ICON.hd=true;try{ICON.draw(g,K.ic,380,0)}finally{ICON.hd=false}}catch(e){}
+  try{const g=cv.getContext('2d');g.translate(210,210);ICON.draw(g,K.ic,380)}catch(e){}
   const who=(me>=0&&PLAYERS[me])?`${av(me)} ${nm(me)}`:'';
   const stage=lose
     ?`<div class="flakes">${Array.from({length:16},()=>`<i style="left:${rnd(96)}%;animation-delay:${(Math.random()*2.6).toFixed(2)}s">❄️</i>`).join('')}</div><div class="trPud"></div>`
