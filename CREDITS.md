@@ -6,16 +6,5 @@
 
 
 ## Musiques de Noël (v3.92) — Openverse / Jamendo, licence CC BY (auteur à citer)
-- `musique/douce_nuit.mp3` : « Silent Night » de Gerry Baird, licence CC BY 3.0, https://www.jamendo.com/track/1198557
-- `musique/calme2.mp3` : « Away in a Manger » de Gerry Baird, licence CC BY 3.0, https://www.jamendo.com/track/1198562
-- `musique/calme3.mp3` : « O Little Town of Bethlehem » de Gerry Baird, licence CC BY 3.0, https://www.jamendo.com/track/1198566
-- `musique/calme4.mp3` : « The First Noel » de Gerry Baird, licence CC BY 3.0, https://www.jamendo.com/track/1198567
-- `musique/calme5.mp3` : « O Come O Come Emmanuel » de Gerry Baird, licence CC BY 3.0, https://www.jamendo.com/track/1198565
-- `musique/calme6.mp3` : « Christmas Lullaby » de Blik, licence CC BY 3.0, https://www.jamendo.com/track/700573
-- `musique/calme7.mp3` : « minuit chrétien » de Adragante, licence CC BY 3.0, https://www.jamendo.com/track/1078362
-- `musique/jeu1.mp3` : « Christmas Songs - Holly Jolly » de Roman Ram Lobashkov, licence CC BY 3.0, https://www.jamendo.com/track/1079785
-- `musique/jeu2.mp3` : « Christmas Songs - Is It Lovely » de Roman Ram Lobashkov, licence CC BY 3.0, https://www.jamendo.com/track/1079787
-- `musique/jeu3.mp3` : « Best Christmas Yet (Instrumental) » de Stellar Art Wars Free License, licence CC BY 3.0, https://www.jamendo.com/track/693405
-- `musique/jeu4.mp3` : « The 12 Days Of Christmas » de JELLi, licence CC BY 3.0, https://www.jamendo.com/track/478598
-- `musique/jeu5.mp3` : « Little Christmas Town » de Roman Ram Lobashkov, licence CC BY 3.0, https://www.jamendo.com/track/1399219
-- `musique/jeu6.mp3` : « Christmas Mix » de Blik, licence CC BY 3.0, https://www.jamendo.com/track/700572
+
+- Musiques (v3.132, fournies par Mic pour un usage familial ; fichiers recompressés en mp3 mono) : `musique/intro_roue.mp3` (TwinWorld: Land of Vision, Amiga, Haiko Ruttmann, « Level 1: Caves »), `musique/title_screen.mp3` (TwinWorld, « Title Screen »), `musique/jeu_blackthorn.mp3` (TwinWorld, « Level 3: Blackthorn »), `musique/jeu_cancan.mp3` (Lemmings, DMA Design, « Galop Infernal (Can-can) »), `musique/jeu_lemming2.mp3` (Lemmings, « One Way or Another »), `musique/jeu_cygnes.mp3` (Lemmings, « Dance of the Little Swans »), `musique/jeu_rondo.mp3` (Lemmings, « Rondo alla Turca »), `musique/jeu_postcard.mp3` (Lemmings, « Postcard From Lemmingland »), `musique/jeu_montagne.mp3` (Lemmings, « She'll Be Coming Round the Mountain »).

@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.131';
+const VERSION='3.132';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -686,11 +686,12 @@ const AE=(()=>{
   }
   /* v3.92 : vraies musiques de Noël (Openverse, voir CREDITS.md), un fichier par morceau dans musique/.
      Roue et menus : « Douce nuit » toujours, en boucle (v3.93, demande de Mic). Mini-jeux : morceaux rythmés. */
-  const MLIST={roue:['douce_nuit'],jeu:['jeu1','jeu2','jeu3','jeu4','jeu5','jeu6','calme2','calme3','calme4','calme5','calme6','calme7']}; /* v3.95 : mini-jeux = les 12 autres morceaux, au hasard */
+  const MLIST={roue:['intro_roue','title_screen'],jeu:['jeu_cancan','jeu_lemming2','jeu_blackthorn','jeu_cygnes','jeu_rondo','jeu_postcard','jeu_montagne']}; /* v3.132 : intro du jeu puis Title Screen (roue) ; 7 morceaux pour les mini-jeux, au hasard */
+  let introDone=false;
   function startBgMusic(){
     if(bgStarted)return;bgStarted=true;
     /* téléchargement l'un après l'autre : Douce nuit tout de suite, puis 2 calmes, puis les rythmés, puis le reste */
-    const ordre=['douce_nuit'].concat(MLIST.jeu);
+    const ordre=MLIST.roue.concat(MLIST.jeu);
     let i=0;
     (function suite(){
       if(i>=ordre.length)return;const n=ordre[i++];
@@ -706,18 +707,19 @@ const AE=(()=>{
     if(el)return;
     el=new Audio();el.loop=true;el.preload='auto';
     try{const src=ctx.createMediaElementSource(el);src.connect(mus);hasSrc=true}catch(e){hasSrc=false}
-    el.addEventListener('ended',()=>{if(!userMusic){midx++;defTrack(true)}});
+    el.addEventListener('ended',()=>{if(!userMusic){if(curTrack==='intro_roue')introDone=true;midx++;defTrack(true)}});
   }
   function defTrack(force,res){
     if(userMusic||!ctx)return;
     const list=(mmode==='jeu'?MLIST.jeu:MLIST.roue).filter(n=>MB[n]);
     let nom=list[midx%Math.max(1,list.length)];
+    if(mmode!=='jeu')nom=(introDone||!MB.intro_roue)?'title_screen':'intro_roue';   /* v3.132 : l'intro une fois, puis Title Screen en boucle */
     if(mmode==='jeu'&&list.length>1&&!(res&&res.n)){const l2=list.filter(n=>n!==curTrack);nom=l2[Math.floor(Math.random()*l2.length)]}
     if(!nom||!MB[nom])return;
     if(nom===curTrack&&el&&!force&&!el.paused)return;
     ensureEl();curTrack=nom;
     if(el._u)URL.revokeObjectURL(el._u);
-    el._u=URL.createObjectURL(MB[nom]);el.src=el._u;el.loop=(list.length===1);apply();
+    el._u=URL.createObjectURL(MB[nom]);el.src=el._u;el.loop=(mmode==='jeu'?list.length===1:nom==='title_screen');apply();
     if(res&&res.n===nom&&res.t>1){const t0=res.t;el.addEventListener('loadedmetadata',()=>{try{el.currentTime=t0}catch(e){}},{once:true})}
     const p=el.play();
     /* v3.84 : si Android refuse la lecture automatique, on relance au prochain toucher */
