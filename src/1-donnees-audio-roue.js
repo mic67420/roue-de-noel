@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.130';
+const VERSION='3.131';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -796,7 +796,7 @@ const RAD=Math.PI/180;
 // rec = true : enregistre toute la trajectoire (pour la rejouer) ; sinon ne renvoie que la position d'arrêt (pour chercher la bonne force).
 function physSim(n,rotDeg,d0,w0,P,rec){
   const sA=Math.PI*2/n,dt=P.dt,Rp=P.Rp,L=P.L,rr=P.pr+P.rt,rp=P.rp,In=P.In,Iw=P.Iw,nMax=Math.ceil(30/dt);
-  let rot=rotDeg*RAD,w=0,d=d0,dd=0,t=0,still=0,wasTouch=false,np=0,rotMark=-1e9;const nStill=Math.round(.4/dt);
+  let rot=rotDeg*RAD,w=P.push>0?0:w0,d=d0,dd=0,t=0,still=0,wasTouch=false,np=0,rotMark=-1e9;const nStill=Math.round(.4/dt);
   const RR=rec?new Float64Array(nMax+2):null,DR=rec?new Float64Array(nMax+2):null,ev=rec?[]:null;
   if(rec){RR[0]=rot/RAD;DR[0]=d;np=1}
   for(let s=0;s<nMax;s++){
@@ -888,6 +888,9 @@ class Roue{
   update(dt){
     this.zoom+=(this.zt-this.zoom)*(1-Math.exp(-dt*3));
     const a=this.anim;
+    if(a&&a.coast){                                       // v3.131 : lancer au doigt, la roue continue sur sa lancée pendant que la physique se calcule
+      a.w-=Math.sign(a.w)*1.4*dt;const prev=this.rot;this.rot+=a.w/RAD*dt;this.speed=Math.abs(a.w/RAD);
+      const k=Math.floor(mod(this.rot,360)/this.s);if(this.lastK!==null&&k!==this.lastK&&this.o.tick)this.o.tick(this.speed);this.lastK=k;return}
     if(a&&a.R)return this.playPhys(dt,a);                 // lancer physique : on rejoue la trajectoire calculée
     if(a)return this.updateLegacy(dt);                    // secours : ancienne animation scriptée
     this.speed=0;                                         // roue arrêtée : l'aiguille reste où la physique l'a laissée
@@ -897,7 +900,7 @@ class Roue{
     if(!a.z&&a.zoomAt&&a.t>=a.zoomAt){a.z=1;a.onZoom&&a.onZoom()}
     const N=R.n-1;let f=a.t/R.dt,end=false;if(f>=N){f=N;end=true}
     const i=Math.floor(f),u=f-i,j=i<N?i+1:i,r0=R.rot[i],r1=R.rot[j];
-    this.rot=r0+(r1-r0)*u;this.th=R.d[i]+(R.d[j]-R.d[i])*u;this.speed=Math.abs(r1-r0)/R.dt;
+    this.rot=r0+(r1-r0)*u;if(a.off){this.rot+=a.off;a.off*=Math.exp(-dt*6)}this.th=R.d[i]+(R.d[j]-R.d[i])*u;this.speed=Math.abs(r1-r0)/R.dt;
     while(a.e<R.ev.length&&R.ev[a.e][0]<=a.t){    // sons : un clic à chaque choc picot/aiguille, un petit claquement quand elle se libère (roue lente)
       const e=R.ev[a.e++];if(this.o.tick){if(e[1]===0)this.o.tick(e[2]);else if(e[2]<150)this.o.tick(300)}
     }
@@ -1047,21 +1050,24 @@ class Roue{
   // amplitude du plus grand recul (°) d'une trajectoire enregistrée
   static recul(R){let mx=-1e9,back=0;for(let i=0;i<R.n;i+=8){if(R.rot[i]>mx)mx=R.rot[i];back=Math.max(back,mx-R.rot[i])}return back}
   async _plan(T,opt){
-    const n=this.n,s=this.s,P=this.P;if(!n)return null;
+    const n=this.n,s=this.s,P=opt.flick?{...this.P,push:0}:this.P;if(!n)return null;   // v3.131 : lancer au doigt = la roue part déjà à pleine vitesse (push:0)
+    const dir=opt.dir<0?-1:1;if(dir<0)T=n-1-T;          // roue lancée dans le sens horaire : on calcule dans un miroir (la physique est symétrique)
     const dc=this.dc(),gapW=s-2*dc;if(gapW<2)return null;
-    const rot0=this.rot,d0=this.th,dur=opt.dur||6,tol=Math.max(.5,gapW*.12);
+    const rot0=dir*(opt.rot0!==undefined?opt.rot0:this.rot),d0=dir*(opt.d0!==undefined?opt.d0:this.th),dur=opt.dur||6,tol=Math.max(.5,gapW*.12);
+    const flip=R=>dir<0?{dt:R.dt,n:R.n,rot:R.rot.map(x=>-x),d:R.d.map(x=>-x),ev:R.ev}:R;
     const dist=w=>physSim(n,rot0,d0,w,P,false).rot-rot0;
-    if(!this.tab||this.tab.key!==n+'|'+P.mu){          // table « vitesse de lancement -> distance, durée » (une seule fois par roue)
+    if(!opt.flick&&(!this.tab||this.tab.key!==n+'|'+P.mu)){          // table « vitesse de lancement -> distance, durée » (une seule fois par roue)
       const tab=[],r0=s*.5;
       for(let w=3,q=0;w<19;w*=1.25,q++){const r=physSim(n,r0,0,w,P,false);tab.push({w,dist:r.rot-r0,dur:r.t});if(q%2)await nap()}
       this.tab={key:n+'|'+P.mu,tab};
     }
-    const tab=this.tab.tab;
+    const tab=opt.flick?null:this.tab.tab;
+    const Fflick=opt.flick?dist(opt.w):0;
     let recul=Math.random()<.38;                       // environ un lancer sur trois se termine par un recul de la roue
     for(let att=0;att<8;att++){
       const Dt=dur*(.92+.16*Math.random());
-      let wd=tab[tab.length-1].w,Fd=tab[tab.length-1].dist;                       // vitesse qui donne la durée voulue
-      for(let i=1;i<tab.length;i++)if(tab[i].dur>=Dt){const a=tab[i-1],b=tab[i],u=(Dt-a.dur)/Math.max(1e-6,b.dur-a.dur);wd=a.w+(b.w-a.w)*u;Fd=a.dist+(b.dist-a.dist)*u;break}
+      let wd=opt.flick?opt.w:tab[tab.length-1].w,Fd=opt.flick?Fflick:tab[tab.length-1].dist;                       // vitesse qui donne la durée voulue
+      if(!opt.flick)for(let i=1;i<tab.length;i++)if(tab[i].dur>=Dt){const a=tab[i-1],b=tab[i],u=(Dt-a.dur)/Math.max(1e-6,b.dur-a.dur);wd=a.w+(b.w-a.w)*u;Fd=a.dist+(b.dist-a.dist)*u;break}
       const alpha=recul?T*s+(s-dc)-1.2:T*s+dc+gapW*(.1+.8*Math.random()),base=mod(alpha-rot0,360);   // « recul » : on vise la fin de la case
       let A=base+360*Math.round((Fd-base)/360);if(A<360)A+=360;
       let lo=wd*.88,hi=wd*1.12;
@@ -1075,21 +1081,43 @@ class Roue{
         if(F<A)lo=m;else hi=m;
         if(it%3===2)await nap();
       }
-      const okDur=r=>att<5?(r.t>dur*.8&&r.t<dur*1.3):(r.t>dur*.6&&r.t<dur*1.6);
+      const okDur=r=>opt.flick?r.t>1.2:att<5?(r.t>dur*.8&&r.t<dur*1.3):(r.t>dur*.6&&r.t<dur*1.6);
+      const okW=w=>!opt.flick||Math.abs(w-opt.w)<=opt.w*.18;       // lancer au doigt : la vitesse de départ reste à moins de 18 % de celle du geste
       const okPos=r=>{const pos=mod(r.rot,360)-T*s;return pos>dc+.8&&pos<s-dc-.8&&Math.abs(r.d)<.03};   // v3.130 : l'aiguille doit être LIBRE (droite) à l'arrêt, pas appuyée contre un picot
       if(recul){                                       // on retient une force qui donne un recul visible (2 à 7°)
         for(const w of await this._recul(rot0,m,T,dist)){
           const r=physSim(n,rot0,d0,w,P,true),b=Roue.recul(r.R);
-          if(okPos(r)&&okDur(r)&&b>=2&&b<=7)return{R:r.R,w0:w,recul:b};
+          if(okW(w)&&okPos(r)&&okDur(r)&&b>=2&&b<=7)return{R:flip(r.R),w0:w,recul:b};
           await nap();
         }
         recul=false;continue;                          // pas de recul trouvé pour ce tirage : on passe à une fin sans recul
       }
       const r=physSim(n,rot0,d0,m,P,true);
-      if(okPos(r)&&okDur(r)&&(Roue.recul(r.R)<1.2||att>=5))return{R:r.R,w0:m,recul:0};
+      if(okW(m)&&okPos(r)&&okDur(r)&&(Roue.recul(r.R)<1.2||att>=5))return{R:flip(r.R),w0:m,recul:0};
       await nap();
     }
     return null;
+  }
+  // v3.131 : le doigt fait tourner la roue (d = degrés, + = anti-horaire)
+  drag(d){
+    this.anim=null;this.rot=mod(this.rot+d,360);this.th=0;this.speed=0;
+    const k=Math.floor(this.rot/this.s);if(this.lastK!==null&&k!==this.lastK&&this.o.tick)this.o.tick(Math.min(400,Math.abs(d)*40+60));this.lastK=k;
+  }
+  // v3.131 : lancer au doigt. w = vitesse du geste (rad/s, + anti-horaire, − horaire). La case T est tirée avant ; la vitesse est celle du doigt (à ±12 % près pour tomber dans la case).
+  flick(T,w,opt={}){
+    return new Promise(async res=>{
+      const t0=performance.now(),dir=w<0?-1:1,mag=Math.min(18,Math.max(5,Math.abs(w))),L=.35;
+      this.th=0;this.rot=mod(this.rot,360);
+      const rotPred=this.rot+dir*(mag*L-.5*1.4*L*L);
+      this.anim={coast:true,w:dir*mag};this.lastK=null;
+      let pl=null;
+      for(const f of [1,1.05,.95,1.1,.9,1.15]){if(pl)break;pl=await this.plan(T,{flick:true,dir,w:Math.min(19,mag*f),rot0:rotPred,d0:0})}
+      const el=(performance.now()-t0)/1000;
+      if(!pl||!pl.R){this.anim=null;this.spinLegacy(T,opt).then(res);return}
+      if(el<L)await new Promise(r=>setTimeout(r,(L-el)*1000));
+      const t=Math.max(0,(performance.now()-t0)/1000-L),R=pl.R,ii=Math.min(R.n-1,Math.round(t/R.dt));
+      this.anim={R,t,e:0,done:()=>res(T),zoomAt:opt.zoomAt||0,onZoom:opt.onZoom,z:0,off:this.rot-R.rot[ii]};
+    });
   }
   spin(T,opt={}){
     return new Promise(res=>{

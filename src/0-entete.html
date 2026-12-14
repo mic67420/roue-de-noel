@@ -76,7 +76,7 @@ body.mjOn #lights{display:none}
 .btn:disabled{opacity:.4}
 /* ---------- JEU ---------- */
 #game{position:fixed;inset:0;z-index:5;display:none;grid-template-columns:1fr min(96vh,58vw) 1fr;align-items:center}
-#game.on{display:grid}
+#game.on{display:grid;touch-action:none}
 #colL,#colR{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:2vh 1.2vh;gap:1vh;min-width:0}
 #players{width:100%;display:flex;flex-direction:column;gap:1vh}
 .chip{display:flex;align-items:center;gap:.9vh;padding:.7vh 1.2vh;border-radius:2vh;background:rgba(10,16,56,.75);border:.5vh solid var(--c);font-size:3.1vh;font-weight:800;line-height:1.1;transition:transform .3s,box-shadow .3s;white-space:nowrap;overflow:hidden}
