@@ -8,6 +8,7 @@ const mains = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 let code = mains[mains.length - 1][1];
 code = code
   .replace("async function mjClocher(me){", "async function mjClocher(me){return Math.random()<.7;")
+  .replace("function mjDuel(a,b){", "function mjDuel(a,b){return Promise.resolve(Math.random()<.5?a:b);")   // le duel demande un vrai écran : le gagnant est tiré au hasard
   .replace("async function mjCase(me){", "async function mjCase(me){return Math.random()<.7;")   // les mini-jeux demandent un vrai écran : ici réussis 7 fois sur 10
   .replace("function ov(html,cls=''){", "function ov(html,cls=''){globalThis.__html=html;")
   .replace(/function waitTap\(el,delay=800\)\{[^\n]*\n/, "function waitTap(el,delay=800){return Promise.resolve()}\n")
@@ -19,20 +20,20 @@ fs.writeFileSync(tmp, parts[0] + code + parts[1]);
 const T = charger(tmp, 'newState,pickSeg,resolveSeg,gameOver,buildLayout,setS:v=>{S=v},getS:()=>S,PLAYERS');
 fs.unlinkSync(tmp);
 let erreurs = 0;
-const SPEC = ['vol', 'echange', 'double', 'bouclier', 'autre', 'pas'];
+const SPEC = ['vol', 'echange', 'double', 'bouclier', 'autre', 'pas', 'duel'];
 const ordres = new Set();
 for (let i = 0; i < 500; i++) {
   const L = T.buildLayout(), c = {}; L.forEach(x => c[x.k] = (c[x.k] || 0) + 1);
   const ds = L.filter(x => x.k === 'gift').map(x => x.d);
   let cotea = 0; for (let j = 0; j < L.length; j++) { const a = L[j].k, b = L[(j + 1) % L.length].k; if (a === b) cotea++; }   // v3.117 : jamais deux cases identiques côte à côte
   const ids = new Set(L.map(x => x.id));
-  if (L.length !== 12 || c.mystery || c.choix || c.gift !== 4 || c.double !== 3 || SPEC.filter(k => k !== 'double').some(k => c[k] !== 1) || cotea || ids.size !== 12) {
+  if (L.length !== 13 || c.mystery || c.choix || c.gift !== 4 || c.double !== 3 || SPEC.filter(k => k !== 'double').some(k => c[k] !== 1) || cotea || ids.size !== 13) {
     erreurs++; console.log('ERREUR roue', JSON.stringify(c), 'cadeaux côte à côte :', cotea);
   }
   ordres.add(L.map(x => x.k).join(','));
 }
 if (ordres.size < 200) { erreurs++; console.log('ERREUR : l’ordre des cases n’est pas assez mélangé', ordres.size); }
-console.log('Roue : 12 cases (3 ×2 + 5 spéciales + 4 cadeaux), jamais deux cases identiques côte à côte, ordre mélangé (' + ordres.size + ' ordres sur 500 roues) :', erreurs ? 'ECHEC' : 'OK');
+console.log('Roue : 13 cases (3 ×2 + 6 spéciales dont le Duel + 4 cadeaux), jamais deux cases identiques côte à côte, ordre mélangé (' + ordres.size + ' ordres sur 500 roues) :', erreurs ? 'ECHEC' : 'OK');
 (async () => {
   const stats = {};
   for (const lancers of [10, 40, 120, 300]) {
@@ -42,7 +43,7 @@ console.log('Roue : 12 cases (3 ×2 + 5 spéciales + 4 cadeaux), jamais deux cas
       while (n < lancers && guard < 5000) { guard++; S.current = Math.floor(Math.random() * 5); const r = await T.resolveSeg(S.layout[T.pickSeg()]); if (r !== 'relaunch') n++; }
       const all = S.players.flatMap(p => p.gifts), set = new Set(all);
       // v3.107 : sac sans limite ; chaque cadeau garde un identifiant unique invisible, aucun n'est perdu ni dupliqué
-      if (guard >= 5000 || all.length !== S.next - 1 || set.size !== all.length || S.layout.length !== 12 || T.gameOver()) { erreurs++; console.log('ERREUR partie', lancers); }
+      if (guard >= 5000 || all.length !== S.next - 1 || set.size !== all.length || S.layout.length !== 13 || T.gameOver()) { erreurs++; console.log('ERREUR partie', lancers); }
       (stats[lancers] = stats[lancers] || []).push(all.length);
     }
   }

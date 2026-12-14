@@ -1,6 +1,6 @@
 // Teste les règles du mini-jeu du traîneau sans écran : un joueur qui esquive doit gagner, un joueur immobile doit perdre.
 const { charger } = require('./_faux-navigateur.js');
-const T = charger(null, 'mjNew,mjUpdate,mjcNew,mjcUpdate,mjlNew,mjlUpdate,mjlTap,mjbNew,mjbUpdate,mjbTap,mjbMove,mjbUp,mjbaNew,mjbaUpdate,mjbaTap,mjbaMove,mjbaUp,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjrNew,mjrUpdate,mjrJump,mjrDown,mjrUp,mjrDrag,mjrSlide,mjrBox,mjqNew,mjqUpdate,mjqDrop');
+const T = charger(null, 'mjdNew,mjdUpdate,mjNew,mjUpdate,mjcNew,mjcUpdate,mjlNew,mjlUpdate,mjlTap,mjbNew,mjbUpdate,mjbTap,mjbMove,mjbUp,mjbaNew,mjbaUpdate,mjbaTap,mjbaMove,mjbaUp,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjrNew,mjrUpdate,mjrJump,mjrDown,mjrUp,mjrDrag,mjrSlide,mjrBox,mjqNew,mjqUpdate,mjqDrop');
 let ok = true;
 const dt = 1 / 60, MJ_ZS = .86;
 function jouer(easy, bot) {
@@ -372,5 +372,31 @@ if (!ok) { console.error('ÉCHEC mini-jeu'); process.exit(1); }
   for (let i = 0; i < 5; i++) { const s = partieClocher(true, 'idle'); if (s.fin) aIdle++; }
   const bon = bonP >= N * .5 && bonP > bonL && hasard <= N * .02 && idle === 0 && aBot >= N * .95 && aIdle === 0;
   console.log(`Clocher : adultes précis (±12 ms) ${bonP}/${N}, moyens (±30 ms) ${bonM}/${N}, brouillons (±55 ms) ${bonL}/${N}, immobiles ${idle}/${N}, au hasard ${hasard}/${N} ; Alix (±120 ms) ${aBot}/${N}`, bon ? 'OK' : 'ÉCHEC');
+  if (!bon) process.exitCode = 1;
+}
+
+/* v3.118 : duel d'épées (pong). Un robot qui suit la boule gagne contre un joueur immobile, deux robots parfaits finissent toujours (mort subite),
+   et Alix (épée géante, boule lente, 3 points) bat un adulte qui joue mal. */
+{
+  const W = 1280, H = 720, N = 60;
+  const duel = (a, b, botA, botB, maxS = 600) => {
+    const s = T.mjdNew(a, b, W, H); let n = 0; const off = [0, 0]; let hv = -1;
+    const suit = (i, err) => { const bl = s.ball; if (s.state === 'ball') s.ty[i] = bl.y + off[i] * err * (err < 1 ? H : s.len[i]); };
+    while (!s.done && n++ < 60 * maxS) {
+      if (s.hits !== hv) { hv = s.hits; off[0] = Math.random() - .5; off[1] = Math.random() - .5; }   // l'imprécision du doigt est tirée une fois par échange (pas à chaque image)
+      if (botA) suit(0, botA === true ? 1 : botA); if (botB) suit(1, botB === true ? 1 : botB);
+      T.mjdUpdate(s, 1 / 60); s.ev.length = 0;
+    }
+    return s;
+  };
+  let gagneBot = 0, perdIdle = 0, finis = 0, alixGagne = 0, n2 = 0;
+  for (let i = 0; i < N; i++) {
+    const s1 = duel(0, 1, true, false); if (s1.done && s1.winner === 0) gagneBot++;          // robot (gauche) contre joueur immobile
+    const s2 = duel(0, 1, false, true); if (s2.done && s2.winner === 1) perdIdle++;
+    const s3 = duel(0, 1, .2, .2); if (s3.done) finis++;                                    // deux robots précis : la partie doit se terminer
+    const s4 = duel(4, 0, true, 1.6); n2++; if (s4.done && s4.winner === 4) alixGagne++;      // Alix (indice 4) bien placé contre un adulte brouillon
+  }
+  const bon = gagneBot >= N * .95 && perdIdle >= N * .95 && finis === N && alixGagne >= N * .5;
+  console.log(`Duel d'épées : robot contre immobile ${gagneBot}/${N} et ${perdIdle}/${N}, deux robots précis terminent ${finis}/${N}, Alix contre adulte brouillon ${alixGagne}/${n2}`, bon ? 'OK' : 'ÉCHEC');
   if (!bon) process.exitCode = 1;
 }

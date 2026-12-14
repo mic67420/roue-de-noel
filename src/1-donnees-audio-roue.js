@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.117';
+const VERSION='3.118';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -55,7 +55,7 @@ function avDraw(g,p,x,y,h){   // dessine l'avatar (ou l'emoji avec la police dé
 }
 const SPECIALS={
   vol:{col:'#8e24aa'},echange:{col:'#039be5'},double:{col:'#ffb300'},bouclier:{col:'#43a047'},   // v3.117 : palette « Bonbons » (choix de Mic)
-  choix:{col:'#07514e'},autre:{col:'#ec407a'},pas:{col:'#26a69a'}
+  choix:{col:'#07514e'},autre:{col:'#ec407a'},pas:{col:'#26a69a'},duel:{col:'#455a64'}
 };
 const EMOJI='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 let LV=.6; // niveau d'intensité des lumières (0.55 au repos → 1 en action)
@@ -587,7 +587,23 @@ const mys2={
     g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=z*.03;g.shadowOffsetY=z*.02;
     fn(X);g.restore();
   }
+  function duelIcon(g,z){   // v3.118 : deux épées croisées + étincelle (icône plate, gros contour)
+    g.save();g.scale(z,z);g.lineJoin='round';g.lineCap='round';
+    for(const sg of[-1,1]){
+      g.save();g.rotate(sg*.72);
+      g.fillStyle='#f4f7fb';g.strokeStyle='#142033';g.lineWidth=.04;
+      g.beginPath();g.moveTo(-.055,.12);g.lineTo(-.055,-.30);g.lineTo(0,-.43);g.lineTo(.055,-.30);g.lineTo(.055,.12);g.closePath();g.fill();g.stroke();
+      g.fillStyle='#ffc83d';g.beginPath();g.roundRect?g.roundRect(-.16,.12,.32,.06,.03):g.rect(-.16,.12,.32,.06);g.fill();g.stroke();
+      g.fillStyle='#c0392b';g.fillRect(-.04,.18,.08,.14);g.strokeRect(-.04,.18,.08,.14);
+      g.fillStyle='#ffc83d';g.beginPath();g.arc(0,.37,.05,0,6.283);g.fill();g.stroke();
+      g.restore();
+    }
+    g.fillStyle='#fff3a0';g.strokeStyle='#e08a00';g.lineWidth=.025;g.beginPath();
+    for(let i=0;i<16;i++){const a=i*Math.PI/8,r=i%2?.05:.14;g.lineTo(Math.cos(a)*r,-.2+Math.sin(a)*r)}g.closePath();g.fill();g.stroke();
+    g.restore();
+  }
   function draw(g,key,z,d){
+    if(key==='duel'){duelIcon(g,z*.96);return}
     const sk=key==='gift'?'minijeu':(key==='pas'?'pas':key);
     const im=SPR[sk==='pas'?'pas':sk];
     if(im&&im.complete&&im.naturalWidth){

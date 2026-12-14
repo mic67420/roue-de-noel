@@ -92,7 +92,7 @@ function drawBg(dt){
 /* ============ LUMIERES v3 : 2 lyres façon « référence » : faisceaux larges et diffus, bicolores, taches au sol en perspective ============ */
 const PAL=[[[40,110,255],[60,255,120]],[[255,210,40],[90,90,255]],[[230,60,255],[80,170,255]],[[235,235,255],[150,120,255]],[[60,255,110],[255,50,50]],
   [[50,200,255],[255,70,60]],[[255,70,40],[255,200,40]],[[180,70,255],[90,160,255]],[[255,200,30],[255,245,160]]];
-const HITCOL={gift:[255,200,70],mystery:[170,90,255],vol:[255,60,60],echange:[60,200,255],double:[255,235,170],bouclier:[90,140,255],choix:[80,255,140],autre:[255,90,190],pas:[120,170,255]};
+const HITCOL={gift:[255,200,70],mystery:[170,90,255],vol:[255,60,60],echange:[60,200,255],double:[255,235,170],bouclier:[90,140,255],choix:[80,255,140],autre:[255,90,190],pas:[120,170,255],duel:[210,225,240]};
 const eSin=u=>.5-.5*Math.cos(Math.PI*u),eOutC=u=>1-Math.pow(1-u,3);
 const mkLy=i=>({fx:i?.68:.32,px:i?.68:.32,py:.88,ax:i?.68:.32,ay:.88,bx:i?.68:.32,by:.88,t:1,dur:1,ease:eSin,
   col:PAL[i?2:0][0].slice(),ecol:PAL[i?2:0][1].slice(),c0:PAL[i?2:0][0].slice(),c1:PAL[i?2:0][0].slice(),e0:PAL[i?2:0][1].slice(),e1:PAL[i?2:0][1].slice(),
@@ -287,17 +287,17 @@ function fxStep(dt){
 /* ============ ETAT DE LA PARTIE ============ */
 let S=null,H=[],busy=false,big=null,small=null,finalTimer=null,saved=null;
 function buildLayout(){
-  // v3.117 : roue FIXE de 12 cases : 3 cases « Cadeau ×2 » (défi de la tour), 5 cases spéciales (une de chaque sorte) et 4 cases « Cadeau » (mini-jeu)
+  // v3.118 : 13 cases (+ 1 case « Duel »). v3.117 : roue FIXE de 12 cases : 3 cases « Cadeau ×2 » (défi de la tour), 5 cases spéciales (une de chaque sorte) et 4 cases « Cadeau » (mini-jeu)
   // jamais deux cases identiques côte à côte (les cadeaux comme les ×2), roue qui démarre à un endroit au hasard
-  const keys=['vol','echange','bouclier','autre','pas','double','double','double'];
+  const keys=['vol','echange','bouclier','autre','pas','duel','double','double','double'];
   const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
   let order=null;
   for(let essai=0;essai<500&&!order;essai++){
-    const sp=shuf(keys),gaps=shuf([0,1,2,3,4,5,6,7]).slice(0,4),o=[];
-    for(let i=0;i<8;i++){o.push(sp[i]);if(gaps.includes(i))o.push('g')}
+    const sp=shuf(keys),gaps=shuf([0,1,2,3,4,5,6,7,8]).slice(0,4),o=[];
+    for(let i=0;i<9;i++){o.push(sp[i]);if(gaps.includes(i))o.push('g')}
     if(o.every((k,i)=>k!==o[(i+1)%o.length]))order=o;
   }
-  if(!order)order=['double','vol','g','double','echange','g','bouclier','double','g','autre','g','pas'];
+  if(!order)order=['double','vol','g','double','echange','g','bouclier','double','g','autre','g','pas','duel'];
   const r0=rnd(order.length),rot=order.slice(r0).concat(order.slice(0,r0));
   const slots=rot.map(k=>k==='g'?{k:'gift'}:{k,v:0});
   slots.forEach((s,i)=>{s.id='s'+i+'_'+rnd(1e6)});
@@ -309,7 +309,7 @@ function newState(cfg){
     shields:[],layout:buildLayout(),current:-1,phase:'smallReady'};
 }
 function save(){store.set(KEY,{S,H:H.slice(-60)})}
-function loadSave(){const o=store.get(KEY);return(o&&o.S&&o.S.players&&o.S.layout&&o.S.layout.length===12&&!('mysteryDrawn' in o.S))?o:null}   // une partie sauvegardée avec l'ancienne roue (24 cases) n'est pas reprise
+function loadSave(){const o=store.get(KEY);return(o&&o.S&&o.S.players&&o.S.layout&&o.S.layout.length===13&&!('mysteryDrawn' in o.S))?o:null}   // une partie sauvegardée avec l'ancienne roue (24 cases) n'est pas reprise
 const nm=i=>PLAYERS[i].name,av=i=>PLAYERS[i].av;
 const isShield=g=>S.shields.includes(g);
 const unprot=i=>S.players[i].gifts.filter(g=>!isShield(g));
@@ -326,7 +326,7 @@ function weightedPlayer(){
   return PLAYERS.length-1;
 }
 function pickSeg(){
-  return rnd(S.layout.length);      // v3.97 : les 12 cases ont toujours la même chance (plus de « fin chaude »)
+  return rnd(S.layout.length);      // v3.97 : les 13 cases ont toujours la même chance (plus de « fin chaude »)
 }
 const gameOver=()=>false;      // v3.107 : le jeu tourne sans limite ; on termine avec le bouton 🏁
 
@@ -450,6 +450,7 @@ const TR={
   bouclier:{t:'BOUCLIER !',s:'Protège un de tes cadeaux',c:'#5ab0f0',ic:'bouclier'},
   autre:{t:'CADEAU POUR UN AUTRE !',s:'Offre un cadeau surprise',c:'#f0589e',ic:'autre'},
   double:{t:'DOUBLE CADEAU !',s:'Construis le clocher pour gagner 2 cadeaux',c:'#ffc030',ic:'double'},
+  duel:{t:'DUEL !',s:'Défie un joueur : le gagnant vole un cadeau',c:'#90a4ae',ic:'duel'},
   pas:{t:'PERDU !',s:'Tu passes ton tour',c:'#8cc0f0',ic:'pas',lose:1},
   gagne:{t:'GAGNÉ !',s:'Bravo, tu as réussi !',c:'#3ae070',ic:'gift',win:1},
   perdu:{t:'PERDU !',s:'Raté…',c:'#8cc0f0',ic:'pas',lose:1}
@@ -543,6 +544,22 @@ async function resolveSeg(seg){
       pl[r].gifts.push(n);
       clearUI();
       await revealNum(n,`💝 ${av(me)} ${nm(me)} offre un cadeau à ${av(r)} ${nm(r)} !`);return'ok';
+    }
+    case'duel':{   // v3.118 : duel d'épées à deux doigts (pong) ; le gagnant vole un cadeau non protégé au perdant
+      const cand=PLAYERS.map((_,i)=>i).filter(i=>i!==me&&(unprot(i).length||unprot(me).length));
+      if(!cand.length)return relaunch('⚔️','Aucun cadeau à gagner pour l’instant…<br>on relance la roue !');
+      await trans('duel',me);
+      const el=ov(`<h2>⚔️ Duel !</h2><div class="sub s">${av(me)} ${nm(me)}, qui veux-tu défier ?</div><div class="whoRow">${PLAYERS.map((p,i)=>i===me?'':`<button class="who" style="--c:${p.col}" data-p="${i}"${cand.includes(i)?'':' disabled'}><span class="a">${p.av}</span>${p.name}</button>`).join('')}</div>`);
+      const b=await pick(el),opp=+b.dataset.p;clearUI();
+      const w=await mjDuel(me,opp);clearUI();
+      if(w<0)return'ok';
+      const l=w===me?opp:me,pool=unprot(l);
+      if(!pool.length){await trans('gagne',w,`${nm(w)} gagne le duel, mais ${nm(l)} n’a rien à perdre !`);return'ok'}
+      const g=pool[rnd(pool.length)];
+      pl[l].gifts.splice(pl[l].gifts.indexOf(g),1);pl[w].gifts.push(g);
+      await trans('gagne',w,`${nm(w)} gagne le duel et vole un cadeau à ${nm(l)} !`);
+      const e2=ov(`<div class="sub">${av(w)} ${nm(w)} vole le cadeau de ${av(l)} ${nm(l)} !</div><div class="volScene"><div class="th">${av(w)}</div><div class="vi">${av(l)}</div><div class="vh">🖐️</div><div class="vg">${tag(g)}</div></div>${tapHint()}`,'vol');
+      AE.steal();AE.p&&AE.p('whoosh_swipe',1,.6);await waitTap(e2,2600);return'ok';
     }
     case'pas':{
       await trans('pas',me);return'ok';
