@@ -123,16 +123,20 @@ function mjdFx(s,fx,dt){   // étincelles (visuel seulement)
       const n=8+Math.round(e.pw*10);
       for(let i=0;i<n;i++){const a=(e.side===0?0:Math.PI)+(Math.random()-.5)*2.4,v=s.H*(.35+Math.random()*1.1);fx.p.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.3+Math.random()*.3,age:0,c:Math.random()<.5?'#fff6c0':'#ffd23a',w:s.H*(.005+Math.random()*.007)})}
       fx.ring.push({x:e.x,y:e.y,t:0,R:.4});fx.shake=Math.max(fx.shake,.2+.5*e.pw);
-    }else if(e.k==='boom'){   // jaillissement d'étincelles dans le camp du perdant
-      for(let i=0;i<170;i++){const a=Math.random()*6.283,v=s.H*(.3+Math.random()*2.3);fx.p.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-s.H*.25,life:.8+Math.random()*1.4,age:0,c:['#fff6c0','#ffd23a','#ff8c1a','#ff3b1a','#ffffff'][i%5],w:s.H*(.006+Math.random()*.012)})}
-      for(let i=0;i<3;i++)fx.ring.push({x:e.x,y:e.y,t:-i*.12,R:1.6+i*.5});
-      fx.shake=1.6;fx.flash=1;fx.fire={x:e.x,y:e.y,t:0};
+    }else if(e.k==='boom'){   // EXPLOSION MAGISTRALE : gerbe de ~600 étincelles, braises, fumée, 6 ondes de choc, boule de feu géante, flash, gros tremblement
+      const C=['#fff6c0','#ffd23a','#ff8c1a','#ff3b1a','#ffffff'];
+      for(let i=0;i<460;i++){const a=Math.random()*6.283,v=s.H*(.3+Math.pow(Math.random(),.6)*3.2);fx.p.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-s.H*.3,life:.7+Math.random()*1.5,age:0,c:C[i%5],w:s.H*(.006+Math.random()*.014)})}
+      for(let i=0;i<70;i++){const a=Math.random()*6.283,v=s.H*(.2+Math.random()*1.1);fx.p.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-s.H*.9,life:1.6+Math.random()*1.6,age:0,c:i%2?'#ff7a1a':'#ffb347',w:s.H*(.014+Math.random()*.02)})}   // grosses braises qui retombent
+      fx.smoke=fx.smoke||[];for(let i=0;i<22;i++){const a=Math.random()*6.283,v=s.H*(.05+Math.random()*.35);fx.smoke.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-s.H*.12,r:s.H*(.05+Math.random()*.08),age:-Math.random()*.25,life:1.6+Math.random()*.9})}
+      for(let i=0;i<6;i++)fx.ring.push({x:e.x,y:e.y,t:-i*.1,R:1.2+i*.55});
+      fx.shake=3;fx.flash=1.4;fx.fire={x:e.x,y:e.y,t:0};
     }
   }
   for(const q of fx.p){q.age+=dt;q.vy+=s.H*1.2*dt;q.vx*=1-.5*dt;q.x+=q.vx*dt;q.y+=q.vy*dt}
-  fx.p=fx.p.filter(q=>q.age<q.life);for(const r of fx.ring)r.t+=dt;fx.ring=fx.ring.filter(r=>r.t<.6);
-  if(fx.fire){fx.fire.t+=dt;if(fx.fire.t>1.2)fx.fire=null}
-  fx.shake=Math.max(0,fx.shake-dt*2.2);fx.flash=Math.max(0,fx.flash-dt*1.8);
+  fx.p=fx.p.filter(q=>q.age<q.life);for(const r of fx.ring)r.t+=dt;fx.ring=fx.ring.filter(r=>r.t<.8);
+  if(fx.smoke){for(const m of fx.smoke){m.age+=dt;if(m.age>0){m.x+=m.vx*dt;m.y+=m.vy*dt;m.vx*=1-1.2*dt;m.vy-=s.H*.05*dt}}fx.smoke=fx.smoke.filter(m=>m.age<m.life)}
+  if(fx.fire){fx.fire.t+=dt;if(fx.fire.t>1.8)fx.fire=null}
+  fx.shake=Math.max(0,fx.shake-dt*1.4);fx.flash=Math.max(0,fx.flash-dt*1.6);
 }
 function mjdBarre(g,s,i,H,pl){   // la barre de Pong : chromée, avec une bande de la couleur du joueur
   const x=s.px[i],y=s.y[i],len=s.len[i],th=s.th,fl=s.sw2[i];
@@ -152,7 +156,7 @@ function mjdCommande(g,s,i,H,pl){   // la petite barre de défilement : le curse
 function mjdDraw(g,s,W,H,tm,fx,ph){   // ph = phase de l'écran : {etat:'intro'|'count'|'play'|'end', ready:[b,b], n:compte, t:temps}
   if(!s.bg)s.bg=mjdBg(s);
   g.save();
-  if(fx.shake>0)g.translate((Math.random()-.5)*H*.05*fx.shake,(Math.random()-.5)*H*.05*fx.shake);
+  if(fx.shake>0){const k=fx.shake;g.translate(W/2+(Math.random()-.5)*H*.06*k,H/2+(Math.random()-.5)*H*.06*k);if(k>1)g.rotate((Math.random()-.5)*.03*k);g.translate(-W/2,-H/2)}   // tremblement (très fort à l'explosion)
   g.drawImage(s.bg,0,0,W,H);
   const txt=(t,x,y,size,col,al,st)=>{g.textAlign=al||'center';g.textBaseline='middle';g.font=`italic 900 ${size}px Georgia,serif`;g.lineWidth=size*.13;g.lineJoin='round';g.strokeStyle=st||'#10204a';g.strokeText(t,x,y);g.fillStyle=col||'#fff';g.fillText(t,x,y)};
   const pl=[PLAYERS[s.a],PLAYERS[s.b]];
@@ -173,11 +177,13 @@ function mjdDraw(g,s,W,H,tm,fx,ph){   // ph = phase de l'écran : {etat:'intro'|
     else s.trail=[];
     mjdBombe(g,b.x,b.y,s.r*(s.state==='serve'?1+.1*Math.sin(tm*14):1),tm,s.k,s.calme,s.fl,s.ball.rot);
   }
-  // explosion
-  if(fx.fire){const t=fx.fire.t,R=H*(.12+.5*Math.min(1,t/.35)),a=Math.max(0,1-t/1.1),gr=g.createRadialGradient(fx.fire.x,fx.fire.y,0,fx.fire.x,fx.fire.y,R);gr.addColorStop(0,'rgba(255,255,230,'+a+')');gr.addColorStop(.35,'rgba(255,190,60,'+a*.9+')');gr.addColorStop(.7,'rgba(255,70,20,'+a*.6+')');gr.addColorStop(1,'rgba(120,20,0,0)');g.fillStyle=gr;g.beginPath();g.arc(fx.fire.x,fx.fire.y,R,0,6.283);g.fill()}
-  for(const r of fx.ring){if(r.t<0)continue;const k=r.t/.6;g.strokeStyle='rgba(255,255,255,'+(1-k)+')';g.lineWidth=H*.014*(1-k)+1;g.beginPath();g.arc(r.x,r.y,H*.03+k*H*.5*(r.R||1),0,6.283);g.stroke()}
+  // explosion magistrale
+  if(fx.smoke)for(const m of fx.smoke){if(m.age<=0)continue;const k=m.age/m.life,R=m.r*(1+k*1.6),al=.55*(1-k),sg=g.createRadialGradient(m.x,m.y,0,m.x,m.y,R);sg.addColorStop(0,'rgba(45,40,50,'+al+')');sg.addColorStop(1,'rgba(45,40,50,0)');g.fillStyle=sg;g.beginPath();g.arc(m.x,m.y,R,0,6.283);g.fill()}   // fumée douce (dégradé, pas de bord dur)
+  if(fx.fire){const f=fx.fire,t=f.t,R=H*(.18+.85*Math.min(1,t/.4)),a=Math.max(0,1-t/1.6),gr=g.createRadialGradient(f.x,f.y,0,f.x,f.y,R);gr.addColorStop(0,'rgba(255,255,240,'+a+')');gr.addColorStop(.25,'rgba(255,220,90,'+a*.95+')');gr.addColorStop(.55,'rgba(255,110,20,'+a*.75+')');gr.addColorStop(.85,'rgba(150,25,0,'+a*.4+')');gr.addColorStop(1,'rgba(60,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(f.x,f.y,R,0,6.283);g.fill();
+    g.save();g.translate(f.x,f.y);g.globalAlpha=a*.8;g.fillStyle='#fff3b0';for(let i=0;i<14;i++){const an=i*6.283/14+i*.7,L=R*(.9+.5*((i*37)%5)/5);g.save();g.rotate(an);g.beginPath();g.moveTo(0,-H*.012);g.lineTo(L,0);g.lineTo(0,H*.012);g.fill();g.restore()}g.restore()}   // rayons de lumière
+  for(const r of fx.ring){if(r.t<0)continue;const k=r.t/.8;g.strokeStyle='rgba(255,'+Math.round(255-120*k)+','+Math.round(220-180*k)+','+(1-k)+')';g.lineWidth=H*.03*(1-k)+1;g.beginPath();g.arc(r.x,r.y,H*.03+k*H*.75*(r.R||1),0,6.283);g.stroke()}
   for(const q of fx.p){g.globalAlpha=Math.max(0,1-q.age/q.life);g.fillStyle=q.c;g.fillRect(q.x-q.w/2,q.y-q.w/2,q.w,q.w)}g.globalAlpha=1;
-  if(fx.flash>0){g.fillStyle='rgba(255,255,255,'+fx.flash*.6+')';g.fillRect(0,0,W,H)}
+  if(fx.flash>0){g.fillStyle='rgba(255,250,230,'+Math.min(1,fx.flash*.7)+')';g.fillRect(-W*.1,-H*.1,W*1.2,H*1.2)}
   // phases
   if(ph.etat==='intro'||ph.etat==='count'){
     g.fillStyle='rgba(6,10,36,.74)';g.fillRect(0,0,W,H);
@@ -203,7 +209,7 @@ function mjdDraw(g,s,W,H,tm,fx,ph){   // ph = phase de l'écran : {etat:'intro'|
   }
   if(ph.etat==='end'){
     const t=ph.t;
-    if(t<1.1){txt(s.why==='temps'?'BOUM !':'RATÉ !',W/2,H*.4,H*.2,'#ffd23a','center','#7a1500')}
+    if(t<1.9){txt(s.why==='temps'?'BOUM !':'RATÉ !',W/2,H*.4,H*.2+Math.max(0,.8-t)*H*.25,'#ffd23a','center','#7a1500')}
     else{
       g.fillStyle='rgba(6,10,36,.6)';g.fillRect(0,0,W,H);
       const w=s.winner===s.a?0:1;
@@ -232,7 +238,7 @@ function mjDuel(a,b){
       rc=cv.getBoundingClientRect();e.preventDefault();const p=pos(e),side=p.x<.5?0:1;ptr.set(e.pointerId,side);pose(side,p.y);   // la barre suit le doigt (tout ton côté de l'écran répond, la glissière sert de repère)
       if(etat==='intro'&&!ready[side]){ready[side]=true;AE.p&&AE.p('click',1.2,.7);AE.init&&AE.init()}
     });
-    const mv=e=>{if(!ptr.has(e.pointerId))return;const ce=e.getCoalescedEvents?e.getCoalescedEvents():null,l=ce&&ce.length?ce[ce.length-1]:e;pose(ptr.get(e.pointerId),pos(l).y)};
+    const mv=e=>{if(!ptr.has(e.pointerId))return;const ce=e.getCoalescedEvents?e.getCoalescedEvents():null,l=ce&&ce.length?ce[ce.length-1]:e;pose(ptr.get(e.pointerId),pos(l).y);if(etat==='play'&&performance.now()-lastR>7)render()};   // la raquette est REDESSINÉE tout de suite, sans attendre l'image suivante
     cv.addEventListener('pointermove',mv);if('onpointerrawupdate' in cv)cv.addEventListener('pointerrawupdate',mv);
     const lache=e=>{ptr.delete(e.pointerId)};cv.addEventListener('pointerup',lache);cv.addEventListener('pointercancel',lache);
     const kd=e=>{if(etat==='intro'&&(e.key==='w'||e.key==='s'))ready[0]=true;if(etat==='intro'&&(e.key==='ArrowUp'||e.key==='ArrowDown'))ready[1]=true;
@@ -247,8 +253,11 @@ function mjDuel(a,b){
       if(e.k==='rebond'){AE.p('ob_metal',.8+Math.random()*.3+e.pw*.4,.7)}
       else if(e.k==='mur')AE.p('click',.6,.35);
       else if(e.k==='lance')AE.p('whoosh_swipe',1.2,.35);
-      else if(e.k==='boom'){AE.p('explosion',1,.95);AE.p('fireworks',1,.4,.1)}
+      else if(e.k==='boom'){AE.p('explosion',.75,1);AE.p('explosion',1.3,.7,.07);AE.p('fireworks',1,.5,.15)}
     };
+    let lastR=0;
+    function render(){lastR=performance.now();g.setTransform(rs,0,0,rs,0,0);g.clearRect(0,0,W,H);
+      mjdDraw(g,s,W,H,tm,fx,{etat,ready,n:3-Math.floor(tIntro/.8),t:endT,score,fin:score[0]>=2||score[1]>=2,man:score[0]+score[1]+(etat==='end'&&s.pt?0:1)})}
     function loop(now){
       const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;tm+=dt;
       if(calme>0)calme--;else if(raw<.12){accDt+=raw;if(++nDt>=24){const moy=accDt/nDt;accDt=0;nDt=0;if(moy>.024&&rs>.6){rs=rs>.9?.75:.6;MJ.rsMem=rs;applyRes();calme=30}}}
@@ -261,15 +270,14 @@ function mjDuel(a,b){
           if(s.state==='ball'&&AE.p){tick-=dt;if(tick<=0){tick=.1+.9*s.k*s.k;AE.p('click',1.6+(1-s.k)*1.2,.18)}}   // tic-tac de plus en plus rapide
           if(s.done){etat='end';endT=0}
         }else{endT+=dt;mjdFx(s,fx,dt);
-          if(endT>=1.1&&!s.pt){s.pt=true;score[s.winner===s.a?0:1]++;if(score[0]>=2||score[1]>=2){AE.p&&AE.p('applause',1,.7)}}
-          if(endT>(score[0]>=2||score[1]>=2?3.6:3.2)){
+          if(endT>=1.9&&!s.pt){s.pt=true;score[s.winner===s.a?0:1]++;if(score[0]>=2||score[1]>=2){AE.p&&AE.p('applause',1,.7)}}
+          if(endT>(score[0]>=2||score[1]>=2?4.4:4)){
             if(score[0]>=2||score[1]>=2){finish(score[0]>=2?s.a:s.b);return}
-            const bg=s.bg;s=mjdNew(a,b,W,H);s.bg=bg;fx.p.length=0;fx.ring.length=0;fx.fire=null;fx.flash=0;fx.shake=0;etat='count';tIntro=0;lastN=4;endT=0;tick=0;   // manche suivante : on repart avec un nouveau 3-2-1
+            const bg=s.bg;s=mjdNew(a,b,W,H);s.bg=bg;fx.p.length=0;fx.ring.length=0;if(fx.smoke)fx.smoke.length=0;fx.fire=null;fx.flash=0;fx.shake=0;etat='count';tIntro=0;lastN=4;endT=0;tick=0;   // manche suivante : on repart avec un nouveau 3-2-1
           }}
         s.ev.length=0;
       }
-      g.setTransform(rs,0,0,rs,0,0);g.clearRect(0,0,W,H);
-      mjdDraw(g,s,W,H,tm,fx,{etat,ready,n:3-Math.floor(tIntro/.8),t:endT,score,fin:score[0]>=2||score[1]>=2,man:score[0]+score[1]+(etat==='end'&&s.pt?0:1)});
+      render();
       raf=requestAnimationFrame(loop);
     }
     raf=requestAnimationFrame(loop);
