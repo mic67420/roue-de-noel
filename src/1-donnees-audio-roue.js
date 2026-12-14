@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.129';
+const VERSION='3.130';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -1076,7 +1076,7 @@ class Roue{
         if(it%3===2)await nap();
       }
       const okDur=r=>att<5?(r.t>dur*.8&&r.t<dur*1.3):(r.t>dur*.6&&r.t<dur*1.6);
-      const okPos=r=>{const pos=mod(r.rot,360)-T*s;return pos>dc&&pos<s-dc};
+      const okPos=r=>{const pos=mod(r.rot,360)-T*s;return pos>dc+.8&&pos<s-dc-.8&&Math.abs(r.d)<.03};   // v3.130 : l'aiguille doit être LIBRE (droite) à l'arrêt, pas appuyée contre un picot
       if(recul){                                       // on retient une force qui donne un recul visible (2 à 7°)
         for(const w of await this._recul(rot0,m,T,dist)){
           const r=physSim(n,rot0,d0,w,P,true),b=Roue.recul(r.R);
@@ -1105,7 +1105,7 @@ class Roue{
     return new Promise(res=>{
       const s=this.s,w=this.w,rot0=this.rot,dur=opt.dur||6,turns=opt.turns||5;
       const q=Math.random();let m=q<.45?'A':q<.75?'B':'N';if(this.n<3)m='N';
-      const lo=T*s+.8,hi=(T+1)*s-w-.4,Lf=lo+(hi-lo)*Math.random(),e=w*(.25+.3*Math.random());
+      const dcL=this.dc(),lo=T*s+dcL+.8,hi=(T+1)*s-dcL-.8,Lf=lo+(hi-lo)*Math.random(),e=w*(.25+.3*Math.random());
       let Lm=Lf;if(m==='A')Lm=T*s-e;else if(m==='B')Lm=(T+1)*s-e;
       const need=mod(Lm-rot0,360),rotMain=rot0+360*(turns+rnd(2))+need;
       const ph=[{f:rot0,to:rotMain,d:dur,e:easeOut}];

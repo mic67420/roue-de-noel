@@ -291,13 +291,8 @@ function buildLayout(){
   // Jamais deux cases identiques côte à côte ; roue qui démarre à un endroit au hasard.
   const sortes=['gift','vol','echange','bouclier','autre','double','duel','pas'];
   const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
-  const tout=[];sortes.forEach(k=>{for(let i=0;i<3;i++)tout.push(k)});
-  let order=null;
-  for(let essai=0;essai<4000&&!order;essai++){
-    const o=shuf(tout);
-    if(o.every((k,i)=>k!==o[(i+1)%o.length]))order=o;
-  }
-  if(!order){order=[];for(let i=0;i<3;i++)order.push(...sortes)}   // ordre de secours (jamais deux identiques côte à côte)
+  // v3.130 : répartition RÉGULIÈRE : les 8 sortes dans un ordre mélangé, répétées 3 fois (chaque sorte revient toutes les 8 cases, donc tous les 120°).
+  const order=[];const base=shuf(sortes);for(let i=0;i<3;i++)order.push(...base);
   const r0=rnd(order.length),rot=order.slice(r0).concat(order.slice(0,r0));
   const slots=rot.map(k=>k==='gift'?{k:'gift'}:{k,v:0});
   slots.forEach((s,i)=>{s.id='s'+i+'_'+rnd(1e6)});
@@ -430,7 +425,7 @@ async function relaunch(ico,msg){
   await sleep(2000);clearUI();return'relaunch';
 }
 /* v3.107 : le cadeau sort d'un grand sac secoué (plus de numéro) */
-const SAC_SVG=`<svg viewBox="0 0 200 230" class="sacSvg"><defs><radialGradient id="sg" cx="35%" cy="35%" r="80%"><stop offset="0" stop-color="#c58a4e"/><stop offset=".6" stop-color="#9a6130"/><stop offset="1" stop-color="#6a3f1c"/></radialGradient></defs><ellipse cx="100" cy="222" rx="78" ry="9" fill="rgba(0,0,0,.35)"/><path d="M62 70 C20 110 10 170 28 205 C45 228 155 228 172 205 C190 170 180 110 138 70 Z" fill="url(#sg)" stroke="#4a2810" stroke-width="5" stroke-linejoin="round"/><path d="M50 120 C70 135 100 140 150 118" fill="none" stroke="rgba(70,35,10,.45)" stroke-width="4"/><path d="M40 170 C75 185 120 185 160 165" fill="none" stroke="rgba(70,35,10,.4)" stroke-width="4"/><path d="M62 70 C50 52 60 36 80 40 L120 40 C142 36 150 52 138 70 Z" fill="#a86a32" stroke="#4a2810" stroke-width="5" stroke-linejoin="round"/><rect x="58" y="62" width="84" height="14" rx="7" fill="#d93a3a" stroke="#6a1010" stroke-width="4"/><path d="M96 66 C80 90 70 86 64 96 M104 66 C120 90 130 86 136 96" fill="none" stroke="#d93a3a" stroke-width="7" stroke-linecap="round"/><text x="100" y="168" text-anchor="middle" font-size="44" fill="rgba(255,226,130,.9)">★</text></svg>`;
+const SAC_SVG=`<svg viewBox="0 0 200 230" class="sacSvg"><defs><linearGradient id="bx1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e53935"/><stop offset=".55" stop-color="#c62828"/><stop offset="1" stop-color="#8e1620"/></linearGradient><linearGradient id="bx2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a6e"/><stop offset="1" stop-color="#e53935"/></linearGradient><radialGradient id="bx3" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#050509"/><stop offset="1" stop-color="#241018"/></radialGradient></defs><ellipse cx="100" cy="222" rx="88" ry="9" fill="rgba(0,0,0,.35)"/><rect x="22" y="92" width="156" height="126" rx="8" fill="url(#bx1)" stroke="#5a0d14" stroke-width="5"/><rect x="88" y="92" width="24" height="126" fill="#ffd54a" stroke="#a87a10" stroke-width="3"/><path d="M14 92 L40 52 L160 52 L186 92 Z" fill="url(#bx2)" stroke="#5a0d14" stroke-width="5" stroke-linejoin="round"/><ellipse cx="100" cy="72" rx="52" ry="15" fill="#ffd54a" stroke="#a87a10" stroke-width="4"/><ellipse cx="100" cy="72" rx="44" ry="11" fill="url(#bx3)"/><path d="M100 150 C70 120 56 146 82 156 Z M100 150 C130 120 144 146 118 156 Z" fill="#ffd54a" stroke="#a87a10" stroke-width="4" stroke-linejoin="round"/><circle cx="100" cy="153" r="10" fill="#ffc21a" stroke="#a87a10" stroke-width="4"/></svg>`;
 async function revealNum(n,sub){
   const el=ov(`<div class="burst"></div><div class="sub">${sub}</div><div class="sacBox" id="sacBox">${SAC_SVG}<div class="sacGift">🎁</div></div><div class="tapHint" id="sacHint">👆 Touche la boîte pour piocher un cadeau !</div>`,'gift');
   const box=el.querySelector('#sacBox');

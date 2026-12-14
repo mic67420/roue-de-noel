@@ -7,7 +7,7 @@ let html = fs.readFileSync(require('path').join(__dirname, '..', 'index.html'), 
 const mains = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 let code = mains[mains.length - 1][1];
 code = code
-  .replace("async function mjClocher(me){", "async function mjClocher(me){return Math.random()<.7;")
+  .replace("function mjClocher(me){", "function mjClocher(me){return Promise.resolve(Math.random()<.7);")   // v3.130 : (plus « async » dans le code : l'ancien remplacement ne s'appliquait plus et le test s'arrêtait en silence)
   .replace("function mjDuel(a,b){", "function mjDuel(a,b){return Promise.resolve(Math.random()<.5?a:b);")   // le duel demande un vrai écran : le gagnant est tiré au hasard
   .replace("async function mjCase(me){", "async function mjCase(me){return Math.random()<.7;")   // les mini-jeux demandent un vrai écran : ici réussis 7 fois sur 10
   .replace("function ov(html,cls=''){", "function ov(html,cls=''){globalThis.__html=html;")
@@ -19,7 +19,8 @@ const parts = html.split(mains[mains.length - 1][1]);
 fs.writeFileSync(tmp, parts[0] + code + parts[1]);
 const T = charger(tmp, 'newState,pickSeg,resolveSeg,gameOver,buildLayout,setS:v=>{S=v},getS:()=>S,PLAYERS');
 fs.unlinkSync(tmp);
-let erreurs = 0;
+let erreurs = 0, fini = false;
+process.on('exit', c => { if (!fini) { console.log('ECHEC : le test s\'est arrêté avant la fin (une promesse ne se termine jamais)'); process.exitCode = 1; } });
 const SPEC = ['vol', 'echange', 'double', 'bouclier', 'autre', 'pas', 'duel'];
 const ordres = new Set();
 for (let i = 0; i < 500; i++) {
@@ -49,5 +50,5 @@ console.log('Roue : 24 cases (3 de chacune des 8 sortes), jamais deux cases iden
   }
   for (const t in stats) console.log(`  ${t} lancers : ${(stats[t].reduce((a, b) => a + b, 0) / stats[t].length).toFixed(0)} cadeaux en moyenne`);
   console.log('200 parties simulées :', erreurs ? 'ECHEC' : 'OK, aucune anomalie');
-  process.exit(erreurs ? 1 : 0);
+  fini = true; process.exit(erreurs ? 1 : 0);
 })();

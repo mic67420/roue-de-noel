@@ -636,7 +636,7 @@ window.addEventListener('orientationchange',()=>setTimeout(onResize,250));
 
 function init(){
   setVars();sizeCanvases();
-  big=new Roue($('cvBig'),{rf:.385,ir:.8,imax:.18,q:2,hd:true,bulbs:true,hub:'⭐',view:segView,tick:s=>AE.tick(s)});
+  big=new Roue($('cvBig'),{rf:.385,ir:.8,imax:.145,q:2,hd:true,bulbs:true,hub:'⭐',view:segView,tick:s=>AE.tick(s)});
   small=new Roue($('cvSmall'),{rf:.40,ir:.62,imax:.46,q:2,bulbs:false,hub:'🎄',view:playerView,tick:s=>AE.tick(s*.8),phys:{mu:2.3}});
   small.setSegs(PLAYERS);
   saved=loadSave();
