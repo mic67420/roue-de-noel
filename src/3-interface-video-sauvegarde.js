@@ -115,19 +115,24 @@ function resume(){
 }
 
 /* ============ INTRO ============ */
+let introGo=false;   // v3.139 : faux = ciel étoilé seul ; vrai = le titre est apparu (et la musique a démarré)
 function buildIntro(){
   if(window.SANTA_FONT&&window.FontFace){   // police de Noël intégrée (marche hors ligne)
     try{new FontFace('NoelPolice','url('+window.SANTA_FONT.u+')',{weight:'700'}).load().then(f=>document.fonts.add(f)).catch(()=>{})}catch(e){}
   }
-  bgT=0;   // les étoiles scintillent dès l'ouverture
-  if(saved){
-    $('introCenter').innerHTML=`<button class="btn g" id="cResume">▶️ Reprendre</button><button class="btn" id="cNew">🆕 Nouvelle partie</button>`;
-    $('cResume').onclick=resume;$('cNew').onclick=()=>showSettings();
-  }
+  bgT=0;introGo=false;   // les étoiles scintillent dès l'ouverture
 }
 $('intro').addEventListener('pointerdown',e=>{
-  if(e.target.closest('button')||saved)return;
-  showSettings();
+  if(e.target.closest('button'))return;
+  if(!introGo){   // 1er toucher : le titre apparaît, la musique démarre (AE.init est appelé par le toucher)
+    introGo=true;$('intro').classList.add('go');AE.init();
+    if(saved){
+      $('introCenter').innerHTML=`<button class="btn g" id="cResume">▶️ Reprendre</button><button class="btn" id="cNew">🆕 Nouvelle partie</button>`;
+      $('cResume').onclick=resume;$('cNew').onclick=()=>showSettings();
+    }else $('introCenter').innerHTML='';
+    return;
+  }
+  if(!saved)showSettings();   // 2e toucher : écran suivant
 });
 
 
@@ -223,7 +228,7 @@ function perfWatch(raw){   // mode auto : si le jeu tourne sous ~35 images/s pen
 }
 function loop(now){
   const raw=(now-last)/1000;perfWatch(raw);
-  const dt=Math.min(.05,raw);last=now;time+=dt;
+  const dt=Math.max(0,Math.min(.05,raw));last=now;time+=dt;   // jamais négatif (1re image : sinon le décor restait éteint)
   if(MJ.active){fxStep(dt);requestAnimationFrame(loop);return}      // pendant un mini-jeu, le décor de la roue est mis en pause (plus de fluidité)
   lvStep(dt);
   drawBg(dt);

@@ -35,7 +35,8 @@ function snowDraw(g,sa){
   }
   g.globalAlpha=1;
 }
-let frameN=0;
+const introEl=$('intro');
+let frameN=0,hillK=0;   // hillK : sol enneigé (0 pendant l'intro, v3.139)
 function drawBg(dt){
   frameN++;if(PERF>=2&&(frameN&1)&&bgT>=0){bgT+=dt;snowStep(dt);return}   // niveau léger : le décor n'est redessiné qu'une image sur deux
   bg.setTransform(DPR,0,0,DPR,0,0);bg.clearRect(0,0,BW,BH);
@@ -49,7 +50,8 @@ function drawBg(dt){
   });
   const sa=clamp((bgT-2)/2,0,1);
   snowStep(dt);if(sa>0)snowDraw(bg,sa);
-  const ha=clamp((bgT-1)/2,0,1);
+  hillK+=((introEl.classList.contains('on')?0:1)-hillK)*Math.min(1,dt*3);
+  const ha=clamp((bgT-1)/2,0,1)*hillK;
   if(ha>0){
     const h=BH*.07;bg.globalAlpha=ha*.9;
     bg.fillStyle='#b9c9ee';bg.beginPath();bg.moveTo(0,BH);bg.lineTo(0,BH-h*.9);

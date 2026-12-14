@@ -27,10 +27,10 @@ button{font-family:inherit;cursor:pointer}
 /* ---------- INTRO ---------- */
 #intro{gap:2.2vh;padding:2vh 3vw;text-align:center}
 body:has(#intro.on){background:radial-gradient(ellipse at 50% 0%,#0a1240 0%,#050a26 50%,#01030e 100%)}
-#introRing{width:86vh;height:86vh;overflow:visible;animation:ringIn 2.4s ease-out both,ringSpin 90s linear 2.4s infinite;filter:drop-shadow(0 0 1.4vh rgba(255,200,80,.55))}
+#introRing{width:86vh;height:86vh;overflow:visible;opacity:0;transition:opacity 2.2s ease-out;will-change:transform}
+#intro.go #introRing{opacity:1;animation:ringSpin 90s linear infinite}
 #introRing text{font-family:"NoelPolice","Mountains of Christmas",Georgia,"Times New Roman",serif;font-weight:700;font-size:118px;fill:url(#introGold);stroke:#5a2f00;stroke-width:3px;paint-order:stroke;white-space:pre}
-@keyframes ringSpin{to{transform:rotate(360deg)}}
-@keyframes ringIn{0%{opacity:0;transform:scale(.85) rotate(-40deg)}100%{opacity:1;transform:none}}
+@keyframes ringSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 #introCenter{position:absolute;inset:0;display:flex;flex-direction:column;gap:2.2vh;align-items:center;justify-content:center}
 #introHint{font-size:4vh;font-weight:800;color:#ffe48a;text-align:center;animation:pulseTxt 1.8s ease-in-out infinite;text-shadow:0 0 1.4vh rgba(255,200,80,.6)}
 /* ---------- REGLAGES ---------- */

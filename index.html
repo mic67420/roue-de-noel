@@ -27,10 +27,10 @@ button{font-family:inherit;cursor:pointer}
 /* ---------- INTRO ---------- */
 #intro{gap:calc(var(--v)*2.2);padding:calc(var(--v)*2) 3vw;text-align:center}
 body:has(#intro.on){background:radial-gradient(ellipse at 50% 0%,#0a1240 0%,#050a26 50%,#01030e 100%)}
-#introRing{width:calc(var(--v)*86);height:calc(var(--v)*86);overflow:visible;animation:ringIn 2.4s ease-out both,ringSpin 90s linear 2.4s infinite;filter:drop-shadow(0 0 calc(var(--v)*1.4) rgba(255,200,80,.55))}
+#introRing{width:calc(var(--v)*86);height:calc(var(--v)*86);overflow:visible;opacity:0;transition:opacity 2.2s ease-out;will-change:transform}
+#intro.go #introRing{opacity:1;animation:ringSpin 90s linear infinite}
 #introRing text{font-family:"NoelPolice","Mountains of Christmas",Georgia,"Times New Roman",serif;font-weight:700;font-size:118px;fill:url(#introGold);stroke:#5a2f00;stroke-width:3px;paint-order:stroke;white-space:pre}
-@keyframes ringSpin{to{transform:rotate(360deg)}}
-@keyframes ringIn{0%{opacity:0;transform:scale(.85) rotate(-40deg)}100%{opacity:1;transform:none}}
+@keyframes ringSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 #introCenter{position:absolute;inset:0;display:flex;flex-direction:column;gap:calc(var(--v)*2.2);align-items:center;justify-content:center}
 #introHint{font-size:calc(var(--v)*4);font-weight:800;color:#ffe48a;text-align:center;animation:pulseTxt 1.8s ease-in-out infinite;text-shadow:0 0 calc(var(--v)*1.4) rgba(255,200,80,.6)}
 /* ---------- REGLAGES ---------- */
@@ -265,7 +265,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.138';
+const VERSION='3.139';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -879,7 +879,7 @@ class Roue{
 }
 
 /* v3.89 : la musique démarre dès l'ouverture (dans l'application, la lecture automatique est autorisée ; dans un navigateur elle part au 1er toucher) */
-try{AE.init()}catch(e){}
+/* v3.139 : plus de démarrage automatique : la musique part au 1er toucher de l'intro, quand le titre apparaît */
 
 /* v3.91 : petit clic sur tous les boutons et sur le choix des avatars */
 document.addEventListener('pointerdown',e=>{try{const t=e.target&&e.target.closest&&e.target.closest('button,.btn,.avb');if(t&&AE.p)AE.p('click',1,.45)}catch(_){}},true);
@@ -4297,7 +4297,8 @@ function snowDraw(g,sa){
   }
   g.globalAlpha=1;
 }
-let frameN=0;
+const introEl=$('intro');
+let frameN=0,hillK=0;   // hillK : sol enneigé (0 pendant l'intro, v3.139)
 function drawBg(dt){
   frameN++;if(PERF>=2&&(frameN&1)&&bgT>=0){bgT+=dt;snowStep(dt);return}   // niveau léger : le décor n'est redessiné qu'une image sur deux
   bg.setTransform(DPR,0,0,DPR,0,0);bg.clearRect(0,0,BW,BH);
@@ -4311,7 +4312,8 @@ function drawBg(dt){
   });
   const sa=clamp((bgT-2)/2,0,1);
   snowStep(dt);if(sa>0)snowDraw(bg,sa);
-  const ha=clamp((bgT-1)/2,0,1);
+  hillK+=((introEl.classList.contains('on')?0:1)-hillK)*Math.min(1,dt*3);
+  const ha=clamp((bgT-1)/2,0,1)*hillK;
   if(ha>0){
     const h=BH*.07;bg.globalAlpha=ha*.9;
     bg.fillStyle='#b9c9ee';bg.beginPath();bg.moveTo(0,BH);bg.lineTo(0,BH-h*.9);
@@ -4798,19 +4800,24 @@ function resume(){
 }
 
 /* ============ INTRO ============ */
+let introGo=false;   // v3.139 : faux = ciel étoilé seul ; vrai = le titre est apparu (et la musique a démarré)
 function buildIntro(){
   if(window.SANTA_FONT&&window.FontFace){   // police de Noël intégrée (marche hors ligne)
     try{new FontFace('NoelPolice','url('+window.SANTA_FONT.u+')',{weight:'700'}).load().then(f=>document.fonts.add(f)).catch(()=>{})}catch(e){}
   }
-  bgT=0;   // les étoiles scintillent dès l'ouverture
-  if(saved){
-    $('introCenter').innerHTML=`<button class="btn g" id="cResume">▶️ Reprendre</button><button class="btn" id="cNew">🆕 Nouvelle partie</button>`;
-    $('cResume').onclick=resume;$('cNew').onclick=()=>showSettings();
-  }
+  bgT=0;introGo=false;   // les étoiles scintillent dès l'ouverture
 }
 $('intro').addEventListener('pointerdown',e=>{
-  if(e.target.closest('button')||saved)return;
-  showSettings();
+  if(e.target.closest('button'))return;
+  if(!introGo){   // 1er toucher : le titre apparaît, la musique démarre (AE.init est appelé par le toucher)
+    introGo=true;$('intro').classList.add('go');AE.init();
+    if(saved){
+      $('introCenter').innerHTML=`<button class="btn g" id="cResume">▶️ Reprendre</button><button class="btn" id="cNew">🆕 Nouvelle partie</button>`;
+      $('cResume').onclick=resume;$('cNew').onclick=()=>showSettings();
+    }else $('introCenter').innerHTML='';
+    return;
+  }
+  if(!saved)showSettings();   // 2e toucher : écran suivant
 });
 
 
@@ -4906,7 +4913,7 @@ function perfWatch(raw){   // mode auto : si le jeu tourne sous ~35 images/s pen
 }
 function loop(now){
   const raw=(now-last)/1000;perfWatch(raw);
-  const dt=Math.min(.05,raw);last=now;time+=dt;
+  const dt=Math.max(0,Math.min(.05,raw));last=now;time+=dt;   // jamais négatif (1re image : sinon le décor restait éteint)
   if(MJ.active){fxStep(dt);requestAnimationFrame(loop);return}      // pendant un mini-jeu, le décor de la roue est mis en pause (plus de fluidité)
   lvStep(dt);
   drawBg(dt);
