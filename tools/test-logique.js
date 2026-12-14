@@ -27,13 +27,13 @@ for (let i = 0; i < 500; i++) {
   const ds = L.filter(x => x.k === 'gift').map(x => x.d);
   let cotea = 0; for (let j = 0; j < L.length; j++) { const a = L[j].k, b = L[(j + 1) % L.length].k; if (a === b) cotea++; }   // v3.117 : jamais deux cases identiques côte à côte
   const ids = new Set(L.map(x => x.id));
-  if (L.length !== 13 || c.mystery || c.choix || c.gift !== 4 || c.double !== 3 || SPEC.filter(k => k !== 'double').some(k => c[k] !== 1) || cotea || ids.size !== 13) {
+  if (L.length !== 15 || c.mystery || c.choix || c.gift !== 4 || c.double !== 3 || SPEC.filter(k => k !== 'double' && k !== 'duel').some(k => c[k] !== 1) || c.duel !== 3 || cotea || ids.size !== 15) {
     erreurs++; console.log('ERREUR roue', JSON.stringify(c), 'cadeaux côte à côte :', cotea);
   }
   ordres.add(L.map(x => x.k).join(','));
 }
 if (ordres.size < 200) { erreurs++; console.log('ERREUR : l’ordre des cases n’est pas assez mélangé', ordres.size); }
-console.log('Roue : 13 cases (3 ×2 + 6 spéciales dont le Duel + 4 cadeaux), jamais deux cases identiques côte à côte, ordre mélangé (' + ordres.size + ' ordres sur 500 roues) :', erreurs ? 'ECHEC' : 'OK');
+console.log('Roue : 15 cases (3 ×2 + 3 Duel + 5 spéciales + 4 cadeaux), jamais deux cases identiques côte à côte, ordre mélangé (' + ordres.size + ' ordres sur 500 roues) :', erreurs ? 'ECHEC' : 'OK');
 (async () => {
   const stats = {};
   for (const lancers of [10, 40, 120, 300]) {
@@ -43,7 +43,7 @@ console.log('Roue : 13 cases (3 ×2 + 6 spéciales dont le Duel + 4 cadeaux), ja
       while (n < lancers && guard < 5000) { guard++; S.current = Math.floor(Math.random() * 5); const r = await T.resolveSeg(S.layout[T.pickSeg()]); if (r !== 'relaunch') n++; }
       const all = S.players.flatMap(p => p.gifts), set = new Set(all);
       // v3.107 : sac sans limite ; chaque cadeau garde un identifiant unique invisible, aucun n'est perdu ni dupliqué
-      if (guard >= 5000 || all.length !== S.next - 1 || set.size !== all.length || S.layout.length !== 13 || T.gameOver()) { erreurs++; console.log('ERREUR partie', lancers); }
+      if (guard >= 5000 || all.length !== S.next - 1 || set.size !== all.length || S.layout.length !== 15 || T.gameOver()) { erreurs++; console.log('ERREUR partie', lancers); }
       (stats[lancers] = stats[lancers] || []).push(all.length);
     }
   }
