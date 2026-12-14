@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.127';
+const VERSION='3.128';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -601,7 +601,7 @@ const mys2={
   function draw(g,key,z,d){
     if(key==='duel'&&!(SPR.duel&&SPR.duel.complete&&SPR.duel.naturalWidth)){duelIcon(g,z*.96);return}
     const sk=key==='gift'?'minijeu':(key==='pas'?'pas':key);
-    const im=SPR[sk==='pas'?'pas':sk];
+    const im=(api.hd&&SPR[sk+'_hd'])||SPR[sk];   // v3.128 : version haute définition pendant le zoom
     if(im&&im.complete&&im.naturalWidth){
       g.save();g.imageSmoothingEnabled=false;g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=z*.05;g.shadowOffsetY=z*.03;   // v3.127 : icônes pixel art, pixels nets
       const s=z*.96;g.drawImage(im,-s/2,-s/2,s,s);g.restore();return;
@@ -612,7 +612,8 @@ const mys2={
     const D=window.SANTA_ICONS;if(!D)return;const ks=Object.keys(D);let n=0;
     ks.forEach(k=>{const im=new Image();im.onload=()=>{if(++n===ks.length&&onAll)onAll()};im.onerror=()=>{if(++n===ks.length&&onAll)onAll()};im.src=D[k];SPR[k]=im});
   }
-  return{draw,load};
+  const api={draw,load,hd:false};
+  return api;
 })();
 
 /* ============ AUDIO (Web Audio, tout est synthétisé) ============ */
@@ -829,7 +830,7 @@ function physSim(n,rotDeg,d0,w0,P,rec){
 }
 const nap=()=>new Promise(r=>setTimeout(r,0));
 class Roue{
-  constructor(cv,o){this.cv=cv;this.g=cv.getContext('2d');this.o=o;this.segs=[];this.rot=rnd(360);this.fa=0;this.fv=0;this.anim=null;this.lastK=null;this.S=0;this.n=0;this.s=72;this.w=3.2;this.bmp=null;this.zoom=1;this.zt=1;this.Zmax=2.7;this.q=1;this.th=0;this.P=Object.assign({},PHB,o.phys||{});this.tab=null}
+  constructor(cv,o){this.cv=cv;this.g=cv.getContext('2d');this.o=o;this.segs=[];this.rot=rnd(360);this.fa=0;this.fv=0;this.anim=null;this.lastK=null;this.S=0;this.n=0;this.s=72;this.w=3.2;this.bmp=null;this.bmpHD=null;this.qHD=1;this.zoom=1;this.zt=1;this.Zmax=3.6;this.q=1;this.th=0;this.P=Object.assign({},PHB,o.phys||{});this.tab=null}
   zoomTo(z){this.zt=z}
   resize(){
     const r=this.cv.getBoundingClientRect();if(r.width<10)return;
@@ -843,9 +844,13 @@ class Roue{
     if(p<dc)this.rot+=dc-p+.2;else if(p>s-dc)this.rot-=p-(s-dc)+.2;
     this.rot=mod(this.rot,360);this.th=0;
   }
-  build(){
+  build(){   // v3.128 : roue normale tout de suite, version haute définition (icônes détaillées, très nette au zoom) préparée juste après
+    this.bmpHD=null;this._bake(false);
+    if(this.o.hd){clearTimeout(this._ht);this._ht=setTimeout(()=>{if(!this.S||!this.n)return;ICON.hd=true;try{this._bake(true)}catch(e){this.bmpHD=null}finally{ICON.hd=false}},500)}
+  }
+  _bake(hd){
     if(!this.S||!this.n)return;
-    const n=this.n,R=this.R,D=Math.ceil(R*2)+4,q=this.o.q?(D*this.o.q>2000?1.5:this.o.q):1;this.q=q;
+    const n=this.n,R=this.R,D=Math.ceil(R*2)+4,q=hd?Math.max(1,Math.min(3.2,2800/D)):(this.o.q?(D*this.o.q>2000?1.5:this.o.q):1);if(!hd)this.q=q;
     const c=document.createElement('canvas');c.width=c.height=Math.ceil(D*q);
     const g=c.getContext('2d');g.translate(c.width/2,c.width/2);g.scale(q,q);const sA=Math.PI*2/n;
     this.segs.forEach((sg,i)=>{
@@ -878,7 +883,7 @@ class Roue{
     }}
     const ir=g.createRadialGradient(0,0,R*.86,0,0,R);ir.addColorStop(0,'rgba(0,0,0,0)');ir.addColorStop(1,'rgba(0,0,0,.4)');
     g.beginPath();g.arc(0,0,R,0,7);g.fillStyle=ir;g.fill();
-    this.bmp=c;
+    if(hd){this.bmpHD=c;this.qHD=q}else this.bmp=c;
   }
   update(dt){
     this.zoom+=(this.zt-this.zoom)*(1-Math.exp(-dt*3));
@@ -934,6 +939,7 @@ class Roue{
     g.beginPath();g.arc(c,c,R*1.13,0,7);g.fillStyle=bev;g.fill();
     g.beginPath();g.arc(c,c,R,0,7);g.fillStyle='#10152b';g.fill();
     if(this.bmp){const q=this.q;g.save();g.translate(c,c);g.rotate(-this.rot*Math.PI/180);g.drawImage(this.bmp,-this.bmp.width/(2*q),-this.bmp.height/(2*q),this.bmp.width/q,this.bmp.height/q);g.restore()}
+    if(this.bmpHD&&z>1.25){const a=Math.min(1,(z-1.25)/.5),h=this.bmpHD,qh=this.qHD;g.save();g.globalAlpha=a;g.translate(c,c);g.rotate(-this.rot*Math.PI/180);g.drawImage(h,-h.width/(2*qh),-h.height/(2*qh),h.width/qh,h.height/qh);g.restore()}   // v3.128 : au zoom, icônes haute définition
     // reflets de lumière (fixes dans l'espace, la roue tourne dessous)
     if(PERF<2){g.save();g.beginPath();g.arc(c,c,R,0,7);g.clip();g.globalCompositeOperation='lighter';
     const la=t*.8,lx=c+Math.cos(la)*R*.55,ly=c+Math.sin(la)*R*.55;

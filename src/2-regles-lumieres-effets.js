@@ -287,19 +287,19 @@ function fxStep(dt){
 /* ============ ETAT DE LA PARTIE ============ */
 let S=null,H=[],busy=false,big=null,small=null,finalTimer=null,saved=null;
 function buildLayout(){
-  // v3.126 : 15 cases (3 « Duel »). v3.118 : 13 cases (+ 1 case « Duel »). v3.117 : roue FIXE de 12 cases : 3 cases « Cadeau ×2 » (défi de la tour), 5 cases spéciales (une de chaque sorte) et 4 cases « Cadeau » (mini-jeu)
-  // jamais deux cases identiques côte à côte (les cadeaux comme les ×2), roue qui démarre à un endroit au hasard
-  const keys=['vol','echange','bouclier','autre','pas','duel','duel','duel','double','double','double'];
+  // v3.128 : 24 cases = 3 de chacune des 8 sortes (mini-jeu, vol, échange, bouclier, cadeau pour un autre, cadeau ×2, duel, pas de chance).
+  // Jamais deux cases identiques côte à côte ; roue qui démarre à un endroit au hasard.
+  const sortes=['gift','vol','echange','bouclier','autre','double','duel','pas'];
   const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+  const tout=[];sortes.forEach(k=>{for(let i=0;i<3;i++)tout.push(k)});
   let order=null;
-  for(let essai=0;essai<500&&!order;essai++){
-    const sp=shuf(keys),gaps=shuf([0,1,2,3,4,5,6,7,8,9,10]).slice(0,4),o=[];
-    for(let i=0;i<11;i++){o.push(sp[i]);if(gaps.includes(i))o.push('g')}
+  for(let essai=0;essai<4000&&!order;essai++){
+    const o=shuf(tout);
     if(o.every((k,i)=>k!==o[(i+1)%o.length]))order=o;
   }
-  if(!order)order=['double','vol','g','double','echange','g','bouclier','double','g','autre','g','pas','duel','duel','duel'];
+  if(!order){order=[];for(let i=0;i<3;i++)order.push(...sortes)}   // ordre de secours (jamais deux identiques côte à côte)
   const r0=rnd(order.length),rot=order.slice(r0).concat(order.slice(0,r0));
-  const slots=rot.map(k=>k==='g'?{k:'gift'}:{k,v:0});
+  const slots=rot.map(k=>k==='gift'?{k:'gift'}:{k,v:0});
   slots.forEach((s,i)=>{s.id='s'+i+'_'+rnd(1e6)});
   return slots;
 }
@@ -309,7 +309,7 @@ function newState(cfg){
     shields:[],layout:buildLayout(),current:-1,phase:'smallReady'};
 }
 function save(){store.set(KEY,{S,H:H.slice(-60)})}
-function loadSave(){const o=store.get(KEY);return(o&&o.S&&o.S.players&&o.S.layout&&o.S.layout.length===15&&!('mysteryDrawn' in o.S))?o:null}   // une partie sauvegardée avec l'ancienne roue (24 cases) n'est pas reprise
+function loadSave(){const o=store.get(KEY);return(o&&o.S&&o.S.players&&o.S.layout&&o.S.layout.length===24&&!('mysteryDrawn' in o.S))?o:null}   // une partie sauvegardée avec l'ancienne roue (24 cases) n'est pas reprise
 const nm=i=>PLAYERS[i].name,av=i=>PLAYERS[i].av;
 const isShield=g=>S.shields.includes(g);
 const unprot=i=>S.players[i].gifts.filter(g=>!isShield(g));
@@ -412,7 +412,7 @@ async function doBig(){
     const plan=big.plan(si,{dur:8.8});                        // la physique du lancer se calcule pendant l'élan du Père Noël
     const vd=vidLaunch();if(vd>0)await sleep(vd);
     AE.launch();AE.p&&AE.p('whoosh_deep',1,.7);santaPush();
-    await big.spin(si,{dur:8.8,turns:7,zoomAt:3,onZoom:()=>{big.zoomTo(2.7);AE.zoom()},plan});
+    await big.spin(si,{dur:8.8,turns:7,zoomAt:3,onZoom:()=>{big.zoomTo(big.Zmax);AE.zoom()},plan});
     LGT.spin=false;
     await sleep(1100);
     big.zoomTo(1);await sleep(1100);
@@ -458,7 +458,7 @@ const TR={
 function trans(kind,me,sub){
   const K=TR[kind]||TR.gift,lose=!!K.lose;
   const cv=document.createElement('canvas');cv.width=cv.height=420;
-  try{const g=cv.getContext('2d');g.translate(210,210);ICON.draw(g,K.ic,380,0)}catch(e){}
+  try{const g=cv.getContext('2d');g.translate(210,210);ICON.hd=true;try{ICON.draw(g,K.ic,380,0)}finally{ICON.hd=false}}catch(e){}
   const who=(me>=0&&PLAYERS[me])?`${av(me)} ${nm(me)}`:'';
   const stage=lose
     ?`<div class="flakes">${Array.from({length:16},()=>`<i style="left:${rnd(96)}%;animation-delay:${(Math.random()*2.6).toFixed(2)}s">❄️</i>`).join('')}</div><div class="trPud"></div>`
