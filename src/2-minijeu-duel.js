@@ -60,7 +60,7 @@ function mjdUpdate(s,dt){
 }
 /* ---------- dessin ---------- */
 const mjdRgba=(c,a)=>{const n=parseInt(String(c).slice(1),16);return isNaN(n)?c:`rgba(${n>>16},${(n>>8)&255},${n&255},${a})`};
-const mjdPiste=s=>({top:s.H*.27,h:s.H*.69});   // la glissière des barres de défilement
+const mjdPiste=s=>({top:s.H*.03,h:s.H*.94});   // la glissière des barres de défilement
 function mjdBg(s){
   const W=s.W,H=s.H,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
   const sk=g.createLinearGradient(0,0,0,H);sk.addColorStop(0,'#070d2e');sk.addColorStop(.55,'#14246a');sk.addColorStop(1,'#2a4a8c');g.fillStyle=sk;g.fillRect(0,0,W,H);
@@ -138,11 +138,11 @@ function mjdDraw(g,s,W,H,tm,fx,ph){   // ph = phase de l'écran : {etat:'intro'|
   g.drawImage(s.bg,0,0,W,H);
   const txt=(t,x,y,size,col,al,st)=>{g.textAlign=al||'center';g.textBaseline='middle';g.font=`italic 900 ${size}px Georgia,serif`;g.lineWidth=size*.13;g.lineJoin='round';g.strokeStyle=st||'#10204a';g.strokeText(t,x,y);g.fillStyle=col||'#fff';g.fillText(t,x,y)};
   const pl=[PLAYERS[s.a],PLAYERS[s.b]];
-  // colonnes de commande : avatar, nom, curseur
+  // colonnes de commande (toute la hauteur de l'écran, rien dessus) ; le personnage choisi par chaque joueur est dans son camp, en haut
   for(let i=0;i<2;i++){
-    const cx=(i===0?0:s.fx1)+s.sw/2;
-    g.font=`${H*.08}px ${EMOJI}`;g.textBaseline='middle';avDraw(g,pl[i],cx-H*.045,H*.085,H*.085);
-    txt(pl[i].name,cx,H*.19,H*.04,'#fff');
+    const cx=s.fx0+(s.fx1-s.fx0)*(i===0?.2:.8);
+    g.globalAlpha=.8;g.font=`${H*.08}px ${EMOJI}`;g.textBaseline='middle';avDraw(g,pl[i],cx-H*.05,H*.085,H*.085);
+    txt(pl[i].name,cx,H*.17,H*.04,'#fff');g.globalAlpha=1;
     mjdCommande(g,s,i,H,pl[i]);
   }
   for(let i=0;i<2;i++)mjdBarre(g,s,i,H,pl[i]);
