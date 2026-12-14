@@ -294,7 +294,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.120';
+const VERSION='3.121';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -2996,24 +2996,24 @@ function mjCourse(me){
    Règles testables sans écran : mjdNew / mjdUpdate. Dessin : mjdDraw. La partie : mjDuel(a,b) → renvoie l'indice du gagnant. */
 function mjdNew(a,b,W,H){
   const al=[PLAYERS[a].name==='Alix',PLAYERS[b].name==='Alix'],calme=al[0]||al[1];
-  const len=al.map(x=>H*(x?.36:.2)),sw=H*.17,th=H*.03;
-  return{W,H,a,b,al,calme,len,sw,th,r:H*.04,fx0:sw,fx1:W-sw,
+  const len=al.map(x=>H*(x?.36:.2)),sw=H*.17,th=H*.03,bw=H*.035;   // bw = épaisseur des bandes de la patinoire
+  const fuse=45+Math.random()*15;
+  return{W,H,a,b,al,calme,len,sw,th,bw,yp:[H*.5,H*.5],fl:1.5+(fuse-45)/15*1.7,r:H*.04,fx0:sw,fx1:W-sw,
     px:[sw+H*.04,W-sw-H*.04],y:[H*.5,H*.5],ty:[H*.5,H*.5],vyb:[0,0],vm:al.map(x=>H*(x?3.6:2.8)),sw2:[0,0],
     v0:H*.65,vmax:H*2.3,acc:calme?0:H*.022,mul:calme?1:1.04,   // accélération continue + petit coup à chaque renvoi (jamais quand Alix joue)
-    fuse:45+Math.random()*15,tf:0,k:1,
+    fuse,tf:0,k:1,
     ball:{x:W/2,y:H/2,vx:0,vy:0,sp:0},state:'serve',st:0,dir:Math.random()<.5?1:-1,t:0,ev:[],done:false,winner:-1,loser:-1,why:'',hits:0,boom:null};
 }
-function mjdBornes(s,i){return[s.len[i]/2,s.H-s.len[i]/2]}   // la barre peut couvrir tout le terrain, de haut en bas
+function mjdBornes(s,i){return[s.bw+s.len[i]/2,s.H-s.bw-s.len[i]/2]}   // la barre peut couvrir tout le terrain, de haut en bas
 function mjdBoom(s,loser,why){
   s.state='fin';s.done=true;s.loser=loser;s.winner=loser===0?s.b:s.a;s.why=why;s.boom={x:s.ball.x,y:s.ball.y};
   s.ev.push({k:'boom',side:loser,x:s.ball.x,y:s.ball.y,why});
 }
 function mjdUpdate(s,dt){
   s.t+=dt;const H=s.H;
-  for(let i=0;i<2;i++){   // chaque barre suit le doigt, à vitesse limitée (même règle pour tous) ; on mesure sa vitesse pour l'effet sur la bombe
-    const [lo,hi]=mjdBornes(s,i);s.ty[i]=Math.max(lo,Math.min(hi,s.ty[i]));
-    const d=s.ty[i]-s.y[i],m=s.vm[i]*dt,old=s.y[i];s.y[i]+=Math.abs(d)<m?d:Math.sign(d)*m;
-    s.y[i]=Math.max(lo,Math.min(hi,s.y[i]));s.vyb[i]=dt>0?(s.y[i]-old)/dt:0;
+  for(let i=0;i<2;i++){   // la barre est AU doigt, sans aucun retard : plus de vitesse limitée (la position est déjà posée par l'événement tactile)
+    const [lo,hi]=mjdBornes(s,i);s.ty[i]=Math.max(lo,Math.min(hi,s.ty[i]));s.y[i]=s.ty[i];
+    const v=dt>0?(s.y[i]-s.yp[i])/dt:0;s.yp[i]=s.y[i];s.vyb[i]=Math.max(-H*2.5,Math.min(H*2.5,s.vyb[i]*.5+v*.5));   // vitesse de la barre (pour l'effet), lissée
     s.sw2[i]=Math.max(0,s.sw2[i]-dt/.25);
   }
   if(s.state==='serve'){
@@ -3026,8 +3026,8 @@ function mjdUpdate(s,dt){
     const n=Math.max(1,Math.ceil(b.sp*dt/(r*.45))),h=dt/n;
     for(let q=0;q<n&&s.state==='ball';q++){
       b.x+=b.vx*h;b.y+=b.vy*h;
-      if(b.y<r){b.y=r;b.vy=Math.abs(b.vy);s.ev.push({k:'mur',x:b.x,y:0})}   // rebonds élastiques en haut et en bas
-      else if(b.y>H-r){b.y=H-r;b.vy=-Math.abs(b.vy);s.ev.push({k:'mur',x:b.x,y:H})}
+      if(b.y<r+s.bw){b.y=r+s.bw;b.vy=Math.abs(b.vy);s.ev.push({k:'mur',x:b.x,y:s.bw})}   // rebonds élastiques en haut et en bas
+      else if(b.y>H-r-s.bw){b.y=H-r-s.bw;b.vy=-Math.abs(b.vy);s.ev.push({k:'mur',x:b.x,y:H-s.bw})}
       for(let i=0;i<2;i++){
         const dir=i===0?1:-1;
         if(!((i===0&&b.vx<0)||(i===1&&b.vx>0)))continue;
@@ -3053,19 +3053,35 @@ const mjdRgba=(c,a)=>{const n=parseInt(String(c).slice(1),16);return isNaN(n)?c:
 const mjdPiste=s=>({top:s.H*.03,h:s.H*.94});   // la glissière des barres de défilement
 function mjdBg(s){
   const W=s.W,H=s.H,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
-  const sk=g.createLinearGradient(0,0,0,H);sk.addColorStop(0,'#070d2e');sk.addColorStop(.55,'#14246a');sk.addColorStop(1,'#2a4a8c');g.fillStyle=sk;g.fillRect(0,0,W,H);
-  for(let i=0;i<2;i++){   // aurore
-    const au=g.createLinearGradient(0,H*.1,0,H*.6);au.addColorStop(0,'rgba(60,255,160,0)');au.addColorStop(.5,i?'rgba(150,90,255,.16)':'rgba(60,255,170,.18)');au.addColorStop(1,'rgba(60,255,160,0)');
-    g.fillStyle=au;g.beginPath();g.moveTo(0,H*.15);for(let x=0;x<=W;x+=W/24)g.lineTo(x,H*(.22+i*.12)+Math.sin(x*.006+i*2)*H*.06);g.lineTo(W,H*.7);g.lineTo(0,H*.7);g.fill();
+  g.fillStyle='#05081f';g.fillRect(0,0,W,H);
+  const x0=s.fx0,x1=s.fx1,fw=x1-x0,mid=W/2,bw=s.bw;
+  // glace : dégradé clair, reflets, traces de patins (dessinées une seule fois)
+  const ic=g.createLinearGradient(0,0,0,H);ic.addColorStop(0,'#cfe8f7');ic.addColorStop(.5,'#eaf6ff');ic.addColorStop(1,'#c4e0f2');g.fillStyle=ic;g.fillRect(x0,0,fw,H);
+  g.fillStyle=mjdRgba(PLAYERS[s.a].col,.1);g.fillRect(x0,0,mid-x0,H);g.fillStyle=mjdRgba(PLAYERS[s.b].col,.1);g.fillRect(mid,0,x1-mid,H);   // léger voile à la couleur de chaque joueur
+  let seed=7;const rd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  g.lineCap='round';for(let i=0;i<150;i++){const px=x0+rd()*fw,py=bw+rd()*(H-2*bw),l=H*(.08+rd()*.3),an=(rd()-.5)*.5+(rd()<.5?0:3.14);g.strokeStyle='rgba(120,160,195,'+(.06+rd()*.1)+')';g.lineWidth=1+rd()*1.6;g.beginPath();g.moveTo(px,py);g.quadraticCurveTo(px+Math.cos(an)*l*.5,py+Math.sin(an)*l*.5+(rd()-.5)*H*.05,px+Math.cos(an)*l,py+Math.sin(an)*l);g.stroke()}
+  const sh=g.createLinearGradient(x0,0,x1,0);sh.addColorStop(0,'rgba(255,255,255,.35)');sh.addColorStop(.5,'rgba(255,255,255,0)');sh.addColorStop(1,'rgba(255,255,255,.35)');g.fillStyle=sh;g.fillRect(x0,0,fw,H);
+  // marquages de hockey : ligne rouge centrale, lignes bleues, rond central, points de mise en jeu
+  const blue='rgba(30,90,200,.75)',red='rgba(200,30,40,.8)',zL=fw*.2;
+  g.fillStyle=blue;g.fillRect(mid-zL*1.6-H*.012,bw,H*.024,H-2*bw);g.fillRect(mid+zL*1.6-H*.012,bw,H*.024,H-2*bw);
+  g.fillStyle=red;g.fillRect(mid-H*.011,bw,H*.022,H-2*bw);g.fillStyle='rgba(255,255,255,.7)';for(let y=bw+H*.02;y<H-bw;y+=H*.05)g.fillRect(mid-H*.004,y,H*.008,H*.025);
+  g.strokeStyle=blue;g.lineWidth=H*.012;g.beginPath();g.arc(mid,H/2,H*.17,0,6.283);g.stroke();g.fillStyle=blue;g.beginPath();g.arc(mid,H/2,H*.02,0,6.283);g.fill();
+  for(const fxp of[x0+fw*.2,x1-fw*.2])for(const fyp of[H*.27,H*.73]){g.strokeStyle=red;g.lineWidth=H*.009;g.beginPath();g.arc(fxp,fyp,H*.11,0,6.283);g.stroke();g.fillStyle=red;g.beginPath();g.arc(fxp,fyp,H*.018,0,6.283);g.fill();for(const sx of[-1,1])for(const sy of[-1,1]){g.fillRect(fxp+sx*H*.13-H*.004,fyp+sy*H*.025,H*.008,H*.03*sy>0?H*.03:H*.03)}}
+  for(let i=0;i<2;i++){   // but : demi-cercle bleu, ligne rouge de but et filet
+    const gx=i===0?x0:x1,dir=i===0?1:-1;
+    g.fillStyle='rgba(120,190,255,.45)';g.strokeStyle=blue;g.lineWidth=H*.008;g.beginPath();g.arc(gx,H/2,H*.17,i===0?-Math.PI/2:Math.PI/2,i===0?Math.PI/2:Math.PI*1.5);g.fill();g.stroke();
+    g.fillStyle='rgba(20,30,50,.55)';g.fillRect(i===0?gx:gx-H*.035,H/2-H*.11,H*.035,H*.22);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1;for(let k=0;k<12;k++){g.beginPath();g.moveTo(gx-(i===0?0:H*.035),H/2-H*.11+k*H*.02);g.lineTo(gx+(i===0?H*.035:0),H/2-H*.11+k*H*.02);g.stroke()}
+    g.strokeStyle='#e53935';g.lineWidth=H*.007;g.beginPath();g.moveTo(gx+dir*H*.036,bw);g.lineTo(gx+dir*H*.036,H-bw);g.stroke();
   }
-  g.fillStyle='#fff';for(let i=0;i<90;i++){const x=(i*7919%W),y=(i*104729%Math.floor(H*.8));g.globalAlpha=.25+(i%5)*.12;g.fillRect(x,y,1+(i%3===0),1+(i%3===0))}g.globalAlpha=1;
-  // le terrain (entre les deux barres de défilement) : chaque camp a la couleur de son joueur
-  const mid=W/2;
-  g.fillStyle=mjdRgba(PLAYERS[s.a].col,.2);g.fillRect(s.fx0,0,mid-s.fx0,H);g.fillStyle=mjdRgba(PLAYERS[s.b].col,.2);g.fillRect(mid,0,s.fx1-mid,H);
-  g.fillStyle='rgba(190,225,255,.5)';g.fillRect(s.fx0,0,s.fx1-s.fx0,H*.012);g.fillRect(s.fx0,H*.988,s.fx1-s.fx0,H*.012);   // murs de glace (la bombe rebondit dessus)
-  g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=4;g.setLineDash([H*.035,H*.03]);g.beginPath();g.moveTo(mid,H*.03);g.lineTo(mid,H*.97);g.stroke();g.setLineDash([]);
-  g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=4;g.beginPath();g.arc(mid,H/2,H*.16,0,6.283);g.stroke();
-  for(const x of[s.fx0,s.fx1]){g.strokeStyle='rgba(255,70,50,.8)';g.lineWidth=5;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();g.strokeStyle='rgba(255,140,90,.28)';g.lineWidth=H*.02;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}   // ligne de danger derrière chaque barre
+  // bandes : bois blanc + plinthe jaune, panneaux publicitaires, vitre
+  for(const top of[true,false]){
+    const y0=top?0:H-bw;g.fillStyle='#f5f7fa';g.fillRect(x0,y0,fw,bw);g.fillStyle='#f2c300';g.fillRect(x0,top?bw-H*.008:y0,fw,H*.008);
+    const cols=['#1e4fd0','#d32f2f','#14224a','#0e8a4a'];for(let k=0;k<9;k++){g.fillStyle=cols[k%4];g.fillRect(x0+fw*(k/9)+4,y0+bw*.18,fw/9-8,bw*.52)}
+    g.fillStyle='rgba(255,255,255,.7)';for(let k=0;k<9;k++)g.fillRect(x0+fw*(k/9)+fw/18-H*.012,y0+bw*.3,H*.024,bw*.12);
+    g.fillStyle='rgba(160,220,255,.35)';g.fillRect(x0,top?bw:y0-H*.012,fw,H*.012);   // reflet de la vitre
+  }
+  g.fillStyle='rgba(0,0,0,.12)';g.fillRect(x0,bw,fw,H*.012);g.fillRect(x0,H-bw-H*.012,fw,H*.012);
+  for(const x of[x0,x1]){g.strokeStyle='rgba(255,70,50,.85)';g.lineWidth=5;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}   // fond de patinoire
   // les deux colonnes de commande, HORS du terrain
   for(let i=0;i<2;i++){
     const x0=i===0?0:s.fx1,pl=PLAYERS[i===0?s.a:s.b],cx=x0+s.sw/2,P=mjdPiste(s);
@@ -3077,17 +3093,24 @@ function mjdBg(s){
   }
   return cv;
 }
-function mjdBombe(g,x,y,r,tm,k,calme){   // la bombe : corps noir, culot, mèche qui raccourcit et étincelle
-  const urg=1-k,blink=!calme&&urg>.55&&Math.sin(tm*(8+urg*30))>.35;
+function mjdBombe(g,x,y,r,tm,k,calme,fl){   // la bombe : corps noir, culot, mèche qui brûle pour de vrai (elle raccourcit depuis le bout)
+  fl=fl||2.2;const urg=1-k,blink=!calme&&urg>.55&&Math.sin(tm*(8+urg*30))>.35;
   const gr=g.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);gr.addColorStop(0,blink?'#ff8a80':'#7b8494');gr.addColorStop(.4,blink?'#d32f2f':'#232a3a');gr.addColorStop(1,blink?'#5a0808':'#05070d');
-  g.fillStyle='rgba(255,170,60,'+(.12+.2*urg)+')';g.beginPath();g.arc(x,y,r*(1.5+.35*urg*Math.abs(Math.sin(tm*10))),0,6.283);g.fill();
+  g.fillStyle='rgba(255,170,60,'+(.1+.2*urg)+')';g.beginPath();g.arc(x,y,r*(1.5+.3*urg*Math.abs(Math.sin(tm*10))),0,6.283);g.fill();
   g.fillStyle=gr;g.strokeStyle='#000';g.lineWidth=r*.09;g.beginPath();g.arc(x,y,r,0,6.283);g.fill();g.stroke();
-  g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.ellipse(x-r*.4,y-r*.4,r*.22,r*.13,-.7,0,6.283);g.fill();   // reflet
-  g.fillStyle='#8f98a8';g.strokeStyle='#000';g.lineWidth=r*.08;rrect(g,x-r*.28,y-r*1.18,r*.56,r*.34,r*.06);g.fill();g.stroke();   // culot métallique
-  const L=r*(.35+1.5*k),fx=x+L*.55,fy=y-r*1.18-L*.8;   // mèche : plus elle brûle, plus elle est courte
-  g.strokeStyle='#c9a46a';g.lineWidth=r*.11;g.lineCap='round';g.beginPath();g.moveTo(x,y-r*1.18);g.quadraticCurveTo(x+L*.05,y-r*1.18-L*.55,fx,fy);g.stroke();
-  const sp=r*(.2+.12*Math.sin(tm*40));g.fillStyle='#fff7b0';g.beginPath();for(let i=0;i<12;i++){const a=i*Math.PI/6+tm*9,rr=i%2?sp*.45:sp;g.lineTo(fx+Math.cos(a)*rr*1.6,fy+Math.sin(a)*rr*1.6)}g.closePath();g.fill();
-  g.fillStyle='rgba(255,150,30,.5)';g.beginPath();g.arc(fx,fy,sp*1.6,0,6.283);g.fill();
+  g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.ellipse(x-r*.4,y-r*.4,r*.22,r*.13,-.7,0,6.283);g.fill();
+  g.fillStyle='#8f98a8';g.strokeStyle='#000';g.lineWidth=r*.08;rrect(g,x-r*.28,y-r*1.18,r*.56,r*.34,r*.06);g.fill();g.stroke();
+  const bx=x,by=y-r*1.18,P=u=>[bx+r*.45*Math.sin(u*3.4),by-u*r*fl];   // mèche ondulée de longueur totale r·fl, qui dépend de la durée de la partie
+  const f=Math.max(.03,k),n=Math.max(2,Math.round(26*f));
+  g.lineCap='round';g.lineJoin='round';
+  g.strokeStyle='#5b4326';g.lineWidth=r*.15;g.beginPath();for(let i=0;i<=n;i++){const p=P(f*i/n);i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])}g.stroke();
+  g.strokeStyle='#d6b77c';g.lineWidth=r*.1;g.beginPath();for(let i=0;i<=n;i++){const p=P(f*i/n);i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])}g.stroke();
+  g.strokeStyle='rgba(90,60,25,.55)';g.lineWidth=r*.1;g.setLineDash([r*.07,r*.09]);g.beginPath();for(let i=0;i<=n;i++){const p=P(f*i/n);i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])}g.stroke();g.setLineDash([]);
+  const e=P(f),pr=P(Math.max(0,f-.06));g.strokeStyle='#2a1a08';g.lineWidth=r*.12;g.beginPath();g.moveTo(pr[0],pr[1]);g.lineTo(e[0],e[1]);g.stroke();   // partie déjà brûlée (noircie)
+  for(let i=0;i<3;i++){const ph=(tm*1.3+i/3)%1;g.fillStyle='rgba(190,190,200,'+(.35*(1-ph))+')';g.beginPath();g.arc(e[0]+Math.sin(tm*3+i*2)*r*.15*ph,e[1]-ph*r*.9,r*(.1+.2*ph),0,6.283);g.fill()}   // fumée
+  const sp=r*(.2+.1*Math.sin(tm*40));g.fillStyle='rgba(255,150,30,.55)';g.beginPath();g.arc(e[0],e[1],sp*1.9,0,6.283);g.fill();
+  g.fillStyle='#fff7b0';g.beginPath();for(let i=0;i<12;i++){const a=i*Math.PI/6+tm*9,rr=i%2?sp*.45:sp;g.lineTo(e[0]+Math.cos(a)*rr*1.6,e[1]+Math.sin(a)*rr*1.6)}g.closePath();g.fill();
+  g.strokeStyle='#ffd23a';g.lineWidth=r*.04;for(let i=0;i<6;i++){const a=((tm*7+i*1.047+Math.sin(i*5.3+tm*11)*.8)%6.283),l=r*(.25+.35*((tm*9+i*.37)%1));g.beginPath();g.moveTo(e[0],e[1]);g.lineTo(e[0]+Math.cos(a)*l,e[1]+Math.sin(a)*l);g.stroke()}   // étincelles de la mèche
 }
 function mjdFx(s,fx,dt){   // étincelles (visuel seulement)
   for(const e of s.ev){
@@ -3142,7 +3165,7 @@ function mjdDraw(g,s,W,H,tm,fx,ph){   // ph = phase de l'écran : {etat:'intro'|
     if(s.state==='ball'){s.trail=s.trail||[];s.trail.push([b.x,b.y]);if(s.trail.length>9)s.trail.shift();
       for(let i=0;i<s.trail.length-1;i++){g.fillStyle='rgba(255,170,80,'+(.05+.2*i/s.trail.length)+')';g.beginPath();g.arc(s.trail[i][0],s.trail[i][1],s.r*(.35+.5*i/s.trail.length),0,6.283);g.fill()}}
     else s.trail=[];
-    mjdBombe(g,b.x,b.y,s.r*(s.state==='serve'?1+.1*Math.sin(tm*14):1),tm,s.k,s.calme);
+    mjdBombe(g,b.x,b.y,s.r*(s.state==='serve'?1+.1*Math.sin(tm*14):1),tm,s.k,s.calme,s.fl);
   }
   // explosion
   if(fx.fire){const t=fx.fire.t,R=H*(.12+.5*Math.min(1,t/.35)),a=Math.max(0,1-t/1.1),gr=g.createRadialGradient(fx.fire.x,fx.fire.y,0,fx.fire.x,fx.fire.y,R);gr.addColorStop(0,'rgba(255,255,230,'+a+')');gr.addColorStop(.35,'rgba(255,190,60,'+a*.9+')');gr.addColorStop(.7,'rgba(255,70,20,'+a*.6+')');gr.addColorStop(1,'rgba(120,20,0,0)');g.fillStyle=gr;g.beginPath();g.arc(fx.fire.x,fx.fire.y,R,0,6.283);g.fill()}
@@ -3187,19 +3210,21 @@ function mjDuel(a,b){
   return new Promise(async res=>{
     await mjLoad();
     MJ.active=true;document.body.classList.add('mjOn');
-    const el=ov('<canvas class="mjc"></canvas>','mj'),cv=el.querySelector('canvas'),g=cv.getContext('2d');
+    const el=ov('<canvas class="mjc"></canvas>','mj'),cv=el.querySelector('canvas'),g=cv.getContext('2d',{desynchronized:true});cv.style.touchAction='none';   // desynchronized = affichage direct, moins de retard
     const H=720,W=Math.round(H*Math.max(1.5,BW/BH));
     let rs=MJ.rsMem||1,accDt=0,nDt=0,calme=40;const applyRes=()=>{cv.width=Math.round(W*rs);cv.height=Math.round(H*rs)};applyRes();
     const s=mjdNew(a,b,W,H),fx={p:[],ring:[],shake:0,flash:0,fire:null};
     let etat='intro',tIntro=0,tm=0,last=performance.now(),raf=0,endT=0,lastN=4,tick=0;
     const ready=[false,false],ptr=new Map(),kb=[0,0];
-    const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height*H}};
+    let rc=cv.getBoundingClientRect();const pos=e=>({x:(e.clientX-rc.left)/rc.width,y:(e.clientY-rc.top)/rc.height*H});
+    const pose=(i,y)=>{const [lo,hi]=mjdBornes(s,i);s.ty[i]=y;s.y[i]=Math.max(lo,Math.min(hi,y))};   // la barre se place TOUT DE SUITE, sans attendre l'image suivante
     cv.addEventListener('pointerdown',e=>{
       try{cv.setPointerCapture(e.pointerId)}catch(_){}
-      const p=pos(e),side=p.x<.5?0:1;ptr.set(e.pointerId,side);s.ty[side]=p.y;   // la barre suit le doigt (tout ton côté de l'écran répond, la glissière sert de repère)
+      rc=cv.getBoundingClientRect();e.preventDefault();const p=pos(e),side=p.x<.5?0:1;ptr.set(e.pointerId,side);pose(side,p.y);   // la barre suit le doigt (tout ton côté de l'écran répond, la glissière sert de repère)
       if(etat==='intro'&&!ready[side]){ready[side]=true;AE.p&&AE.p('click',1.2,.7);AE.init&&AE.init()}
     });
-    cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;s.ty[ptr.get(e.pointerId)]=pos(e).y});
+    const mv=e=>{if(!ptr.has(e.pointerId))return;const ce=e.getCoalescedEvents?e.getCoalescedEvents():null,l=ce&&ce.length?ce[ce.length-1]:e;pose(ptr.get(e.pointerId),pos(l).y)};
+    cv.addEventListener('pointermove',mv);if('onpointerrawupdate' in cv)cv.addEventListener('pointerrawupdate',mv);
     const lache=e=>{ptr.delete(e.pointerId)};cv.addEventListener('pointerup',lache);cv.addEventListener('pointercancel',lache);
     const kd=e=>{if(etat==='intro'&&(e.key==='w'||e.key==='s'))ready[0]=true;if(etat==='intro'&&(e.key==='ArrowUp'||e.key==='ArrowDown'))ready[1]=true;
       if(e.key==='w')kb[0]=-1;else if(e.key==='s')kb[0]=1;else if(e.key==='ArrowUp')kb[1]=-1;else if(e.key==='ArrowDown')kb[1]=1};
@@ -3221,7 +3246,7 @@ function mjDuel(a,b){
       if(etat==='intro'){tIntro+=dt;if(ready[0]&&ready[1]&&tIntro>.6){etat='count';tIntro=0;lastN=4}}
       else if(etat==='count'){tIntro+=dt;const nn=3-Math.floor(tIntro/.8);if(nn!==lastN&&nn>=0){lastN=nn;if(AE.p){if(nn>0)AE.p('countdown',1,.6);else AE.p('whoosh_deep',1,.7)}}if(tIntro>=2.4)etat='play'}
       else if(etat==='play'||etat==='end'){
-        for(let i=0;i<2;i++)if(kb[i])s.ty[i]+=kb[i]*s.vm[i]*dt;
+        for(let i=0;i<2;i++)if(kb[i])pose(i,s.ty[i]+kb[i]*s.vm[i]*dt);
         if(etat==='play'){
           mjdUpdate(s,dt);for(const e of s.ev)son(e);mjdFx(s,fx,dt);
           if(s.state==='ball'&&AE.p){tick-=dt;if(tick<=0){tick=.1+.9*s.k*s.k;AE.p('click',1.6+(1-s.k)*1.2,.18)}}   // tic-tac de plus en plus rapide
