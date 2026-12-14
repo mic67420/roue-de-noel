@@ -396,3 +396,6 @@ Fichiers dans `musique/` (mp3 mono 64 kbit/s, −18 LUFS, ≈ 11 Mo ; anciens `d
 
 ## v3.134 : « Lagoon 2 » ajouté aux musiques des mini-jeux (demande de Mic)
 `musique/jeu_lagoon.mp3` (mp3 mono 64 kbit/s, −18 LUFS, ≈ 2,8 Mo, 3 min 20) ajouté à `MLIST.jeu` (8 morceaux au hasard, jamais deux fois de suite le même). Droits non vérifiés (fournie par Mic), mentionnée dans `CREDITS.md`.
+
+## v3.135 : Alix tombe très rarement sur « Pas de chance » (demande de Mic)
+`pickSeg` : quand le joueur actuel (`S.players[S.current].name==='Alix'`) tire la grande roue, chaque case `pas` a un poids .12 (les autres 1) : ≈ 1,5 % par lancer au lieu de 12,5 %. Les autres joueurs : inchangé. Le tirage reste décidé avant la rotation (la physique s'arrête sur la case tirée).

@@ -321,6 +321,12 @@ function weightedPlayer(){
   return PLAYERS.length-1;
 }
 function pickSeg(){
+  /* v3.135 : pour Alix (5 ans), la case « Pas de chance » a ≈ 8 fois moins de chances de sortir (poids .12 au lieu de 1) */
+  if(S.players&&S.players[S.current]&&S.players[S.current].name==='Alix'){
+    const w=S.layout.map(c=>c.k==='pas'?.12:1),tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot;
+    for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}
+    return w.length-1;
+  }
   return rnd(S.layout.length);      // v3.97 : les 15 cases ont toujours la même chance (plus de « fin chaude »)
 }
 const gameOver=()=>false;      // v3.107 : le jeu tourne sans limite ; on termine avec le bouton 🏁
