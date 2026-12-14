@@ -115,38 +115,19 @@ function resume(){
 }
 
 /* ============ INTRO ============ */
-let introState='wait',introTimers=[];
-const introAt=(ms,fn)=>introTimers.push(setTimeout(fn,ms));
 function buildIntro(){
-  $('introNames').innerHTML=PLAYERS.map(p=>`<div class="nm" style="--c:${p.col}"><i>${p.av}</i>${p.name}</div>`).join('');
-  $('introTitle').innerHTML=[...'La Roue de Noël'].map((ch,i)=>`<span style="animation-delay:${(i*.09).toFixed(2)}s">${ch===' '?'&nbsp;':ch}</span>`).join('');
-}
-function runIntro(){
-  introState='run';$('introHint').classList.add('off');bgT=0;AE.twinkle();
-  introAt(3200,()=>{$('introTitle').classList.add('on');AE.fanfare();AE.p&&AE.p('hohoho',1,.9,.3);AE.p&&AE.p('sleigh_bells',1,.6);confetti(90,{x:BW/2,y:BH*.3})});
-  introAt(6400,()=>document.querySelectorAll('#introNames .nm').forEach((e,i)=>introTimers.push(setTimeout(()=>{e.classList.add('on');AE.pop(i)},i*600))));
-  introAt(10000,()=>document.querySelectorAll('#introRules li').forEach((e,i)=>introTimers.push(setTimeout(()=>e.classList.add('on'),i*700))));
-  introAt(13200,introEnd);
-}
-function introEnd(){
-  introTimers.forEach(clearTimeout);introTimers=[];introState='done';
-  $('introTitle').classList.add('on');
-  document.querySelectorAll('#introNames .nm').forEach(e=>{e.classList.add('on');e.style.opacity=1});
-  document.querySelectorAll('#introRules li').forEach(e=>{e.classList.add('on');e.style.opacity=1});
-  const cta=$('introCta');
+  if(window.SANTA_FONT&&window.FontFace){   // police de Noël intégrée (marche hors ligne)
+    try{new FontFace('NoelPolice','url('+window.SANTA_FONT.u+')',{weight:'700'}).load().then(f=>document.fonts.add(f)).catch(()=>{})}catch(e){}
+  }
+  bgT=0;   // les étoiles scintillent dès l'ouverture
   if(saved){
-    cta.innerHTML=`<button class="btn g" id="cResume">▶️ Reprendre la partie</button><button class="btn" id="cNew">🆕 Nouvelle partie</button>`;
-    cta.classList.add('on','two');
+    $('introCenter').innerHTML=`<button class="btn g" id="cResume">▶️ Reprendre</button><button class="btn" id="cNew">🆕 Nouvelle partie</button>`;
     $('cResume').onclick=resume;$('cNew').onclick=()=>showSettings();
-  }else{
-    cta.textContent='Appuie pour commencer';cta.classList.add('on');
   }
 }
 $('intro').addEventListener('pointerdown',e=>{
-  if(e.target.closest('button'))return;
-  if(introState==='wait')runIntro();
-  else if(introState==='run')introEnd();
-  else if(introState==='done'&&!saved)showSettings();
+  if(e.target.closest('button')||saved)return;
+  showSettings();
 });
 
 

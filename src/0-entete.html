@@ -26,22 +26,13 @@ button{font-family:inherit;cursor:pointer}
 .screen.on{display:flex}
 /* ---------- INTRO ---------- */
 #intro{gap:2.2vh;padding:2vh 3vw;text-align:center}
-#introHint{position:absolute;font-size:4vh;font-weight:800;color:#ffe48a;animation:pulseTxt 1.8s ease-in-out infinite}
-#introHint.off{display:none}
-#introTitle{white-space:nowrap;min-height:16vh}
-#introTitle span{display:inline-block;opacity:0;font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:900;font-size:13.5vh;line-height:1.1;background:linear-gradient(180deg,#fffbe0 0%,#ffd34d 45%,#c98300 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 .6vh 0 #5e3400) drop-shadow(0 0 2vh rgba(255,190,40,.55))}
-#introTitle.on span{animation:letterIn .8s cubic-bezier(.2,1.4,.4,1) both}
-#introNames{display:flex;gap:3vh;min-height:15vh}
-#introNames .nm{display:flex;flex-direction:column;align-items:center;font-size:3.6vh;font-weight:900;opacity:0;padding:0 1vh;border-bottom:.7vh solid var(--c)}
-#introNames .nm i{font-style:normal;font-size:9vh;line-height:1.1}
-#introNames .nm.on{animation:pop .7s both}
-#introRules{list-style:none;margin:0;padding:0;width:min(125vh,92vw);text-align:left;display:flex;flex-direction:column;gap:1.2vh;min-height:24vh}
-#introRules li{font-size:3.3vh;font-weight:700;opacity:0;line-height:1.25}
-#introRules li b{display:inline-block;width:6vh;font-size:4vh;text-align:center}
-#introRules li.on{animation:fadeIn .7s both}
-#introCta{min-height:10vh;display:flex;gap:3vh;align-items:center;justify-content:center;font-size:4.4vh;font-weight:900;color:#ffe48a;opacity:0}
-#introCta.on{opacity:1;animation:pulseTxt 1.5s ease-in-out infinite}
-#introCta.on.two{animation:none}
+body:has(#intro.on){background:radial-gradient(ellipse at 50% 0%,#0a1240 0%,#050a26 50%,#01030e 100%)}
+#introRing{width:86vh;height:86vh;overflow:visible;animation:ringIn 2.4s ease-out both,ringSpin 90s linear 2.4s infinite;filter:drop-shadow(0 0 1.4vh rgba(255,200,80,.55))}
+#introRing text{font-family:"NoelPolice","Mountains of Christmas",Georgia,"Times New Roman",serif;font-weight:700;font-size:118px;fill:url(#introGold);stroke:#5a2f00;stroke-width:3px;paint-order:stroke;white-space:pre}
+@keyframes ringSpin{to{transform:rotate(360deg)}}
+@keyframes ringIn{0%{opacity:0;transform:scale(.85) rotate(-40deg)}100%{opacity:1;transform:none}}
+#introCenter{position:absolute;inset:0;display:flex;flex-direction:column;gap:2.2vh;align-items:center;justify-content:center}
+#introHint{font-size:4vh;font-weight:800;color:#ffe48a;text-align:center;animation:pulseTxt 1.8s ease-in-out infinite;text-shadow:0 0 1.4vh rgba(255,200,80,.6)}
 /* ---------- REGLAGES ---------- */
 #settings{padding:2vh 3vw}
 .avi{height:1.05em;width:auto;vertical-align:-.14em}
@@ -229,16 +220,14 @@ input[type=range]{width:52vh;height:5vh;accent-color:#f5c542}
 <canvas id="bg"></canvas>
 
 <div id="intro" class="screen on">
-  <div id="introHint">✨ Touche l’écran ✨</div>
-  <div id="introTitle"></div>
-  <div id="introNames"></div>
-  <ul id="introRules">
-    <li><b>🎡</b>La petite roue désigne qui joue.</li>
-    <li><b>🎁</b>La grande roue donne un mini-jeu… ou une surprise !</li>
-    <li><b>🖐️</b>On peut voler, échanger, offrir… ou se protéger avec un cadenas 🔒</li>
-    <li><b>🎮</b>Sur une case Mini-jeu, il faut réussir le défi pour gagner un cadeau !</li>
-  </ul>
-  <div id="introCta"></div>
+  <svg id="introRing" viewBox="-240 -240 480 480" aria-label="La Roue de Noël">
+    <defs>
+      <linearGradient id="introGold" x1="0" y1="-1" x2="0" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffd34d"/><stop offset="1" stop-color="#c98300"/></linearGradient>
+      <path id="introCirc" d="M0,-150 a150,150 0 1,1 -0.01,0"/>
+    </defs>
+    <text><textPath href="#introCirc" id="introTP" textLength="935" lengthAdjust="spacing">La Roue de Noël&#160;&#160;•&#160;&#160;</textPath></text>
+  </svg>
+  <div id="introCenter"><div id="introHint">✨ Touche<br>l’écran ✨</div></div>
 </div>
 
 <div id="settings" class="screen"></div>

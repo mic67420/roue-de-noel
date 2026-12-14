@@ -27,6 +27,8 @@ const code = parts.map(f => rd('src/' + f)).join('');
 let embed = '';
 embed += '<script id="iconData">window.SANTA_ICONS=' + JSON.stringify(JSON.parse(rd('assets/icones.json'))) + ';</script>\n';
 
+embed += '<script id="fontData">window.SANTA_FONT=' + JSON.stringify(JSON.parse(rd('assets/police.json'))) + ';</script>\n';
+
 // v3.76 : effets d'instruments (sons.json) + vrais bruitages Openverse (sons-reels.json, si présent)
 const sfxAll = JSON.parse(rd('assets/sons.json'));
 if (fs.existsSync(path.join(root, 'assets/sons-reels.json'))) Object.assign(sfxAll, JSON.parse(rd('assets/sons-reels.json')));
@@ -40,7 +42,7 @@ fs.writeFileSync(path.join(root, 'index.html'), html);
 const mains = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 const main = mains[mains.length - 1][1];
 new vm.Script(main);                                   // lève une erreur si la syntaxe est fausse
-for (const id of ['iconData', 'sfxData', 'mjData']) {
+for (const id of ['iconData', 'fontData', 'sfxData', 'mjData']) {
   if (!html.includes('<script id="' + id + '">')) throw new Error('Ressource manquante : ' + id);
 }
 const version = (main.match(/const VERSION='([0-9.]+)'/) || [])[1];

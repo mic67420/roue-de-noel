@@ -8,3 +8,5 @@
 ## Musiques de Noël (v3.92) — Openverse / Jamendo, licence CC BY (auteur à citer)
 
 - Musiques (v3.132, fournies par Mic pour un usage familial ; fichiers recompressés en mp3 mono) : `musique/intro_roue.mp3` (TwinWorld: Land of Vision, Amiga, Haiko Ruttmann, « Level 1: Caves »), `musique/title_screen.mp3` (TwinWorld, « Title Screen »), `musique/jeu_blackthorn.mp3` (TwinWorld, « Level 3: Blackthorn »), `musique/jeu_cancan.mp3` (Lemmings, DMA Design, « Galop Infernal (Can-can) »), `musique/jeu_lemming2.mp3` (Lemmings, « One Way or Another »), `musique/jeu_cygnes.mp3` (Lemmings, « Dance of the Little Swans »), `musique/jeu_rondo.mp3` (Lemmings, « Rondo alla Turca »), `musique/jeu_postcard.mp3` (Lemmings, « Postcard From Lemmingland »), `musique/jeu_montagne.mp3` (Lemmings, « She'll Be Coming Round the Mountain »). ; v3.134 : `musique/jeu_lagoon.mp3` (« Lagoon 2 », DOS version, fournie par Mic).
+## Police du titre (v3.138)
+« Mountains of Christmas » (Tart Workshop), licence SIL Open Font License 1.1, via le paquet npm `@fontsource/mountains-of-christmas` (sous-ensemble latin, graisse 700, intégrée dans le jeu : `assets/police.json`).
