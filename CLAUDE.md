@@ -393,3 +393,6 @@ Fichiers dans `musique/` (mp3 mono 64 kbit/s, −18 LUFS, ≈ 11 Mo ; anciens `d
 
 ## v3.133 : bouton PAUSE dans tous les jeux, la musique continue (demande de Mic)
 `mjPauseBtn(el,pos)` et `mjPauseTexte(g,W,H)` (début de `2-minijeu-traineau.js`) : bouton rond ⏸ en haut à gauche (`mjRunner`, 7 mini-jeux) ou en bas au centre (duel), visible seulement pendant le 3-2-1 et le jeu. En pause : `dt=0` (plus aucune mise à jour, chrono figé), écran « PAUSE » + gros bouton vert ▶ au centre, touches ignorées (écouteurs de capture) ; **la musique n'est jamais touchée** (pas d'appel à `AE.mode`), elle continue en boucle. Touche P au clavier (`mjRunner`). Vérifié en navigateur (Playwright) : image figée 2,5 s, `<audio>` toujours en lecture, reprise animée. Le clocher passe par `mjRunner` : il a aussi la pause.
+
+## v3.134 : « Lagoon 2 » ajouté aux musiques des mini-jeux (demande de Mic)
+`musique/jeu_lagoon.mp3` (mp3 mono 64 kbit/s, −18 LUFS, ≈ 2,8 Mo, 3 min 20) ajouté à `MLIST.jeu` (8 morceaux au hasard, jamais deux fois de suite le même). Droits non vérifiés (fournie par Mic), mentionnée dans `CREDITS.md`.

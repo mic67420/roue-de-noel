@@ -294,7 +294,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.133';
+const VERSION='3.134';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -979,7 +979,7 @@ const AE=(()=>{
   }
   /* v3.92 : vraies musiques de Noël (Openverse, voir CREDITS.md), un fichier par morceau dans musique/.
      Roue et menus : « Douce nuit » toujours, en boucle (v3.93, demande de Mic). Mini-jeux : morceaux rythmés. */
-  const MLIST={roue:['intro_roue','title_screen'],jeu:['jeu_cancan','jeu_lemming2','jeu_blackthorn','jeu_cygnes','jeu_rondo','jeu_postcard','jeu_montagne']}; /* v3.132 : intro du jeu puis Title Screen (roue) ; 7 morceaux pour les mini-jeux, au hasard */
+  const MLIST={roue:['intro_roue','title_screen'],jeu:['jeu_cancan','jeu_lemming2','jeu_blackthorn','jeu_cygnes','jeu_rondo','jeu_postcard','jeu_montagne','jeu_lagoon']}; /* v3.132 : intro du jeu puis Title Screen (roue) ; 7 morceaux pour les mini-jeux, au hasard */
   let introDone=false;
   function startBgMusic(){
     if(bgStarted)return;bgStarted=true;
