@@ -6,7 +6,7 @@
    Règles testables sans écran : mjdNew / mjdUpdate. Dessin : mjdDraw. La partie : mjDuel(a,b) → renvoie l'indice du gagnant. */
 function mjdNew(a,b,W,H){
   const al=[PLAYERS[a].name==='Alix',PLAYERS[b].name==='Alix'],calme=al[0]||al[1];
-  const len=al.map(x=>H*(x?.36:.2)),sw=H*.17,th=H*.03,bw=H*.035;   // bw = épaisseur des bandes de la patinoire
+  const len=al.map(x=>H*(x?.36:.2)),sw=H*.17,th=H*.03,bw=H*.11;   // bw = épaisseur de l'eau au-dessus et au-dessous de la banquise
   const fuse=45+Math.random()*15;
   return{W,H,a,b,al,calme,len,sw,th,bw,yp:[H*.5,H*.5],fl:1.5+(fuse-45)/15*1.7,r:H*.04,fx0:sw,fx1:W-sw,
     px:[sw+H*.04,W-sw-H*.04],y:[H*.5,H*.5],ty:[H*.5,H*.5],vyb:[0,0],vm:al.map(x=>H*(x?3.6:2.8)),sw2:[0,0],
@@ -61,37 +61,23 @@ function mjdUpdate(s,dt){
 /* ---------- dessin ---------- */
 const mjdRgba=(c,a)=>{const n=parseInt(String(c).slice(1),16);return isNaN(n)?c:`rgba(${n>>16},${(n>>8)&255},${n&255},${a})`};
 const mjdPiste=s=>({top:s.H*.03,h:s.H*.94});   // la glissière des barres de défilement
+const lgr=(c,x0,y0,x1,y1,st)=>{const q=c.createLinearGradient(x0,y0,x1,y1);st.forEach(([o,col])=>q.addColorStop(o,col));return q};
 function mjdBg(s){
   const W=s.W,H=s.H,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
-  g.fillStyle='#05081f';g.fillRect(0,0,W,H);
-  const x0=s.fx0,x1=s.fx1,fw=x1-x0,mid=W/2,bw=s.bw;
-  // glace : dégradé clair, reflets, traces de patins (dessinées une seule fois)
-  const ic=g.createLinearGradient(0,0,0,H);ic.addColorStop(0,'#cfe8f7');ic.addColorStop(.5,'#eaf6ff');ic.addColorStop(1,'#c4e0f2');g.fillStyle=ic;g.fillRect(x0,0,fw,H);
-  g.fillStyle=mjdRgba(PLAYERS[s.a].col,.1);g.fillRect(x0,0,mid-x0,H);g.fillStyle=mjdRgba(PLAYERS[s.b].col,.1);g.fillRect(mid,0,x1-mid,H);   // léger voile à la couleur de chaque joueur
-  let seed=7;const rd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  g.lineCap='round';for(let i=0;i<150;i++){const px=x0+rd()*fw,py=bw+rd()*(H-2*bw),l=H*(.08+rd()*.3),an=(rd()-.5)*.5+(rd()<.5?0:3.14);g.strokeStyle='rgba(120,160,195,'+(.06+rd()*.1)+')';g.lineWidth=1+rd()*1.6;g.beginPath();g.moveTo(px,py);g.quadraticCurveTo(px+Math.cos(an)*l*.5,py+Math.sin(an)*l*.5+(rd()-.5)*H*.05,px+Math.cos(an)*l,py+Math.sin(an)*l);g.stroke()}
-  const sh=g.createLinearGradient(x0,0,x1,0);sh.addColorStop(0,'rgba(255,255,255,.35)');sh.addColorStop(.5,'rgba(255,255,255,0)');sh.addColorStop(1,'rgba(255,255,255,.35)');g.fillStyle=sh;g.fillRect(x0,0,fw,H);
-  // marquages de hockey : ligne rouge centrale, lignes bleues, rond central, points de mise en jeu
-  const blue='rgba(30,90,200,.75)',red='rgba(200,30,40,.8)',zL=fw*.2;
-  g.fillStyle=blue;g.fillRect(mid-zL*1.6-H*.012,bw,H*.024,H-2*bw);g.fillRect(mid+zL*1.6-H*.012,bw,H*.024,H-2*bw);
-  g.fillStyle=red;g.fillRect(mid-H*.011,bw,H*.022,H-2*bw);g.fillStyle='rgba(255,255,255,.7)';for(let y=bw+H*.02;y<H-bw;y+=H*.05)g.fillRect(mid-H*.004,y,H*.008,H*.025);
-  g.strokeStyle=blue;g.lineWidth=H*.012;g.beginPath();g.arc(mid,H/2,H*.17,0,6.283);g.stroke();g.fillStyle=blue;g.beginPath();g.arc(mid,H/2,H*.02,0,6.283);g.fill();
-  for(const fxp of[x0+fw*.2,x1-fw*.2])for(const fyp of[H*.27,H*.73]){g.strokeStyle=red;g.lineWidth=H*.009;g.beginPath();g.arc(fxp,fyp,H*.11,0,6.283);g.stroke();g.fillStyle=red;g.beginPath();g.arc(fxp,fyp,H*.018,0,6.283);g.fill();for(const sx of[-1,1])for(const sy of[-1,1]){g.fillRect(fxp+sx*H*.13-H*.004,fyp+sy*H*.025,H*.008,H*.03*sy>0?H*.03:H*.03)}}
-  for(let i=0;i<2;i++){   // but : demi-cercle bleu, ligne rouge de but et filet
-    const gx=i===0?x0:x1,dir=i===0?1:-1;
-    g.fillStyle='rgba(120,190,255,.45)';g.strokeStyle=blue;g.lineWidth=H*.008;g.beginPath();g.arc(gx,H/2,H*.17,i===0?-Math.PI/2:Math.PI/2,i===0?Math.PI/2:Math.PI*1.5);g.fill();g.stroke();
-    g.fillStyle='rgba(20,30,50,.55)';g.fillRect(i===0?gx:gx-H*.035,H/2-H*.11,H*.035,H*.22);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1;for(let k=0;k<12;k++){g.beginPath();g.moveTo(gx-(i===0?0:H*.035),H/2-H*.11+k*H*.02);g.lineTo(gx+(i===0?H*.035:0),H/2-H*.11+k*H*.02);g.stroke()}
-    g.strokeStyle='#e53935';g.lineWidth=H*.007;g.beginPath();g.moveTo(gx+dir*H*.036,bw);g.lineTo(gx+dir*H*.036,H-bw);g.stroke();
-  }
-  // bandes : bois blanc + plinthe jaune, panneaux publicitaires, vitre
-  for(const top of[true,false]){
-    const y0=top?0:H-bw;g.fillStyle='#f5f7fa';g.fillRect(x0,y0,fw,bw);g.fillStyle='#f2c300';g.fillRect(x0,top?bw-H*.008:y0,fw,H*.008);
-    const cols=['#1e4fd0','#d32f2f','#14224a','#0e8a4a'];for(let k=0;k<9;k++){g.fillStyle=cols[k%4];g.fillRect(x0+fw*(k/9)+4,y0+bw*.18,fw/9-8,bw*.52)}
-    g.fillStyle='rgba(255,255,255,.7)';for(let k=0;k<9;k++)g.fillRect(x0+fw*(k/9)+fw/18-H*.012,y0+bw*.3,H*.024,bw*.12);
-    g.fillStyle='rgba(160,220,255,.35)';g.fillRect(x0,top?bw:y0-H*.012,fw,H*.012);   // reflet de la vitre
-  }
-  g.fillStyle='rgba(0,0,0,.12)';g.fillRect(x0,bw,fw,H*.012);g.fillRect(x0,H-bw-H*.012,fw,H*.012);
-  for(const x of[x0,x1]){g.strokeStyle='rgba(255,70,50,.85)';g.lineWidth=5;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}   // fond de patinoire
+  // v3.122 : BANQUISE — une dalle de glace épaisse flotte sur l'eau noire (sans fissures)
+  const x0=s.fx0,x1=s.fx1,fw=x1-x0,mid=W/2,bw=s.bw;let seed=44;const rd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  g.fillStyle=lgr(g,0,0,0,H,[[0,'#04101f'],[.5,'#08203a'],[1,'#04101f']]);g.fillRect(x0,0,fw,H);
+  for(const top of[1,0]){   // l'eau noire (haut et bas) avec petites vagues, reflets d'aurore et blocs de glace qui flottent
+    const yb=top?0:H-bw;g.fillStyle=lgr(g,0,top?0:H,0,top?bw:H-bw,[[0,'#020812'],[1,'#0b2c4c']]);g.fillRect(x0,yb,fw,bw);
+    for(let k=0;k<26;k++){const y=top?rd()*bw*.7:H-bw+rd()*bw*.7,x=x0+rd()*fw;g.strokeStyle='rgba(120,200,255,'+(.1+rd()*.2)+')';g.lineWidth=1.5;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+25,y-5,x+60,y);g.stroke()}
+    for(let k=0;k<5;k++){const px=x0+rd()*fw,py=top?bw*(.15+rd()*.3):H-bw*(.15+rd()*.3),r=H*(.015+rd()*.025);g.fillStyle='#e6f6ff';g.beginPath();g.ellipse(px,py,r*1.6,r,0,0,6.283);g.fill();g.fillStyle='rgba(120,190,240,.7)';g.beginPath();g.ellipse(px,py+r*.5,r*1.6,r*.6,0,0,Math.PI);g.fill()}
+    g.fillStyle='rgba(70,255,170,.12)';g.fillRect(x0,yb,fw,bw)}
+  const edge=H*.035;   // la tranche de la dalle (montre son épaisseur)
+  for(const top of[1,0]){const y=top?bw-edge:H-bw;g.fillStyle=lgr(g,0,y,0,y+edge,top?[[0,'#bff0ff'],[1,'#2a8aa8']]:[[0,'#2a8aa8'],[1,'#0e4a68']]);g.fillRect(x0,y,fw,edge);g.fillStyle='rgba(255,255,255,.7)';g.fillRect(x0,top?bw-edge:H-bw,fw,2)}
+  g.fillStyle=lgr(g,0,bw,0,H-bw,[[0,'#d7f3ff'],[.5,'#f2fbff'],[1,'#c4ecff']]);g.fillRect(x0,bw,fw,H-2*bw);
+  g.fillStyle=lgr(g,x0,0,x1,0,[[0,'rgba(70,255,170,.18)'],[.5,'rgba(120,255,220,0)'],[1,'rgba(160,110,255,.18)']]);g.fillRect(x0,bw,fw,H-2*bw);   // reflet d'aurore
+  g.strokeStyle='rgba(60,130,190,.35)';g.lineWidth=H*.006;g.setLineDash([H*.03,H*.025]);g.beginPath();g.moveTo(mid,bw);g.lineTo(mid,H-bw);g.stroke();g.setLineDash([]);g.beginPath();g.arc(mid,H/2,H*.17,0,6.283);g.stroke();
+  for(const x of[x0,x1]){g.strokeStyle='rgba(255,80,60,.9)';g.lineWidth=5;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}   // fond du terrain (là où la bombe est ratée)
   // les deux colonnes de commande, HORS du terrain
   for(let i=0;i<2;i++){
     const x0=i===0?0:s.fx1,pl=PLAYERS[i===0?s.a:s.b],cx=x0+s.sw/2,P=mjdPiste(s);
