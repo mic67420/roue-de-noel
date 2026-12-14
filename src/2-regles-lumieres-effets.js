@@ -450,7 +450,7 @@ const TR={
   bouclier:{t:'BOUCLIER !',s:'Choisis un de tes cadeaux : plus personne ne pourra te le prendre',c:'#5ab0f0',ic:'bouclier'},
   autre:{t:'CADEAU POUR UN AUTRE !',s:'Choisis un joueur : tu piocheras un cadeau dans la grande boîte pour lui',c:'#f0589e',ic:'autre'},
   double:{t:'DOUBLE CADEAU !',s:'Construis le clocher en 2 essais. Réussis, et tu plonges la main 2 fois dans la grande boîte',c:'#ffc030',ic:'double'},
-  duel:{t:'DUEL DE LA BOMBE !',s:'Choisis un adversaire. Le premier à gagner 2 manches vole un cadeau à l’autre',c:'#90a4ae',ic:'duel'},
+  duel:{t:'DUEL !',s:'Choisis un adversaire. Le premier à gagner 2 manches vole un cadeau à l’autre',c:'#90a4ae',ic:'duel'},
   pas:{t:'PERDU !',s:'Dommage, tu passes ton tour',c:'#8cc0f0',ic:'pas',lose:1},
   gagne:{t:'GAGNÉ !',s:'Bravo, tu as réussi !',c:'#3ae070',ic:'gift',win:1},
   perdu:{t:'PERDU !',s:'Raté…',c:'#8cc0f0',ic:'pas',lose:1}

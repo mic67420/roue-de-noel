@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.126';
+const VERSION='3.127';
 const KEY='roueNoel_partie',KEYCFG='roueNoel_reglages',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -599,11 +599,11 @@ const mys2={
     g.restore();
   }
   function draw(g,key,z,d){
-    if(key==='duel'){duelIcon(g,z*.96);return}
+    if(key==='duel'&&!(SPR.duel&&SPR.duel.complete&&SPR.duel.naturalWidth)){duelIcon(g,z*.96);return}
     const sk=key==='gift'?'minijeu':(key==='pas'?'pas':key);
     const im=SPR[sk==='pas'?'pas':sk];
     if(im&&im.complete&&im.naturalWidth){
-      g.save();g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=z*.05;g.shadowOffsetY=z*.03;
+      g.save();g.imageSmoothingEnabled=false;g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=z*.05;g.shadowOffsetY=z*.03;   // v3.127 : icônes pixel art, pixels nets
       const s=z*.96;g.drawImage(im,-s/2,-s/2,s,s);g.restore();return;
     }
     vec(g,key==='pas'?'pas':key,z,d);
