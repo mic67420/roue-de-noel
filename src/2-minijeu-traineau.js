@@ -35,8 +35,8 @@ function mjNew(easy){
   return{
     easy:e,t:0,D:30,lives:6,max:6,inv:0,
     x:0,tx:0,vel:0,hw:e?.18:.22,maxV:e?3.5:2.1,   // position du traîneau (-1 = bord gauche de la piste, +1 = bord droit) ; maxV = vitesse latérale maximale
-    base:e?.30:.72,spd:0,dist:0,
-    i0:e?1.0:.68,i1:e?.75:.38,nextSpawn:.6,nextScen:0,nextArch:3.5,
+    base:e?.30:.72*MJK(),spd:0,dist:0,
+    i0:e?1.0:.68/MJK(),i1:e?.75:.38/MJK(),nextSpawn:.6,nextScen:0,nextArch:3.5,
     obj:[],sc:[],ev:[],score:0,stars:0,done:null,hits:0
   };
 }
@@ -298,20 +298,37 @@ function mjListe(){return[
   {id:'pont',nom:'🧊 Le pont de glace',fn:mjPont,emo:'🧊'},
   {id:'luge',nom:'🛷 La descente en luge',fn:mjLuge,emo:'🛷'}
 ]}
-const mjDernier={};   // dernier mini-jeu joué par chaque joueur (jamais deux fois de suite le même pour un joueur)
-function mjChoisir(me){const L=mjListe(),ch=L.length>1?L.filter(x=>x.id!==mjDernier[me]):L,jeu=ch[Math.floor(Math.random()*ch.length)];mjDernier[me]=jeu.id;return jeu}
-/* Cadeau « sous condition » : un mini-jeu au hasard (jamais deux fois le même d'affilée), 2 essais */
+/* v3.150 : chaque joueur fait TOUS les mini-jeux dans un ordre aléatoire ; quand la liste est finie, nouveau cycle (nouvel ordre).
+   Cycle 2 : adultes +25 % de difficulté ; cycle 3 et suivants : encore +10 % à chaque cycle (Alix reste en facile). */
+const mjDernier={};   // dernier mini-jeu joué par chaque joueur (le nouveau cycle ne commence jamais par lui)
+const mjLocal={};     // état de secours quand il n'y a pas de partie (menu de test)
+function MJK(){return MJ.k||1}
+function mjMult(c){return c<2?1:1.25*Math.pow(1.1,c-2)}
+function mjEtat(){const E=(typeof S!=='undefined'&&S)?(S.mj=S.mj||{}):mjLocal;E.lst=E.lst||[];E.cyc=E.cyc||[];return E}
+function mjChoisir(me){
+  const E=mjEtat(),L=mjListe();
+  if(!E.lst[me]||!E.lst[me].length){
+    const ids=L.map(x=>x.id).sort(()=>Math.random()-.5);
+    if(ids.length>1&&ids[0]===mjDernier[me]){const j=1+Math.floor(Math.random()*(ids.length-1));[ids[0],ids[j]]=[ids[j],ids[0]]}
+    E.lst[me]=ids;E.cyc[me]=(E.cyc[me]||0)+1;
+  }
+  const id=E.lst[me].shift(),jeu=L.find(x=>x.id===id)||L[0];
+  mjDernier[me]=jeu.id;MJ.cyc=E.cyc[me];MJ.k=mjMult(MJ.cyc);
+  return jeu;
+}
+/* Cadeau « sous condition » : le mini-jeu suivant de la liste du joueur, 2 essais */
 async function mjCase(me){
   /* v3.94 : le mini-jeu affiche lui-même GAGNÉ ! ou PERDU ! (MJ.essai = 0 : 1re chance, 1 : 2e chance) */
   let jeu=mjChoisir(me);
-  for(let essai=0;essai<2;essai++){
-    if(essai===1)jeu=mjChoisir(me);
-    MJ.essai=essai;
-    const ok=await jeu.fn(me);clearUI();
-    if(ok){MJ.essai=undefined;return true}
-  }
-  MJ.essai=undefined;
-  return false;
+  try{
+    for(let essai=0;essai<2;essai++){
+      if(essai===1)jeu=mjChoisir(me);
+      MJ.essai=essai;
+      const ok=await jeu.fn(me);clearUI();
+      if(ok){return true}
+    }
+    return false;
+  }finally{MJ.essai=undefined;MJ.k=1;MJ.cyc=1}
 }
 /* Menu de test (écran des réglages) : lancer un mini-jeu sans tourner la roue */
 async function mjMenu(){

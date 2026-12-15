@@ -18,8 +18,10 @@ function mjqRod(a,th){const c=Math.cos(th),s=Math.sin(th),t=1-c,x=a[0],y=a[1],z=
   return[t*x*x+c,t*x*y-s*z,t*x*z+s*y, t*x*y+s*z,t*y*y+c,t*y*z-s*x, t*x*z-s*y,t*y*z+s*x,t*z*z+c]}
 function mjqMul(A,B){const r=new Array(9);for(let i=0;i<3;i++)for(let j=0;j<3;j++)r[i*3+j]=A[i*3]*B[j]+A[i*3+1]*B[3+j]+A[i*3+2]*B[6+j];return r}
 
+/* v3.150 : adultes 15 étages au cycle 1, 25 au cycle 2 (+10), puis +10 % à chaque cycle suivant */
+function mjqEtages(){const c=MJ.cyc||1;return c<2?15:Math.round(25*Math.pow(1.1,c-2))}
 function mjqNew(easy){
-  const s={easy,ev:[],t:0,D:99999,notimer:true,done:0,N:easy?8:15,A:easy?1.3:1.5,
+  const s={easy,ev:[],t:0,D:99999,notimer:true,done:0,N:easy?8:mjqEtages(),A:easy?1.3:1.5,
     blocks:[{x:0,z:0,w:1,d:1,seed:7,v:1}],hm:new Map(),n:0,perf:0,pc:[],dust:[],rings:[],fin:null,col:null,camY:MJQ_BH,bell:0};
   mjqSpawn(s);return s;
 }

@@ -265,7 +265,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.149';
+const VERSION='3.150';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -1032,7 +1032,7 @@ function mjcNew(easy){
   return{
     easy:e,t:0,D:30,need:e?10:30,got:0,lives:3,max:3,inv:0,
     x:.5,tx:.5,vel:0,hw:e?.075:.038,maxV:e?3.5:1.3,   // x = position du Père Noël (0 à 1 sur la largeur de l'écran)
-    vy0:e?.30:1.05,i0:e?1.0:.34,i1:e?.75:.18,nextSpawn:.5,
+    vy0:e?.30:1.05*MJK(),i0:e?1.0:.34/MJK(),i1:e?.75:.18/MJK(),nextSpawn:.5,
     pBon:e?.74:.40,pCoeur:e?.08:.05,pEcl:e?.05:.22,pMet:e?.7:.85,shock:0,fxs:[],
     obj:[],ev:[],face:'B2_pere_sac_neutre',faceT:0,done:null,hits:0
   };
@@ -1187,9 +1187,9 @@ function mjkGeo(W,H){
 }
 function mjkNew(easy){
   const n=easy?5:7,idx=[0,1,2,3,4,5,6].sort((a,b)=>easy?(Math.abs(MJK_ANC[a][1])-Math.abs(MJK_ANC[b][1])):Math.random()-.5).slice(0,n);
-  const gifts=idx.map((i,k)=>{const a=MJK_ANC[i];return{ax:a[1]+(Math.random()-.5)*.04,ay:a[0]+(Math.random()-.5)*.03,key:a[2],amp:easy?.05:.10+Math.random()*.08,w:easy?1.4+Math.random()*.4:2.0+Math.random()*1.4,ph:Math.random()*6.28,
+  const gifts=idx.map((i,k)=>{const a=MJK_ANC[i];return{ax:a[1]+(Math.random()-.5)*.04,ay:a[0]+(Math.random()-.5)*.03,key:a[2],amp:easy?.05:.10+Math.random()*.08,w:easy?1.4+Math.random()*.4:(2.0+Math.random()*1.4)*MJK(),ph:Math.random()*6.28,
     sz:easy?.19:.115,st:'on',x:0,y:0,vx:0,vy:0,rot:0,vr:0,fl:0}});
-  return{D:easy?99999:60,notimer:easy,t:0,done:null,ev:[],easy,asp:2,gifts,need:easy?5:5,got:0,balls:easy?999:9,ball:null,pull:null,fx:[],tirT:0,mood:0,moodT:0,endT:-1,wind:0,W:1080,H:720};
+  return{D:easy?99999:Math.round(60/MJK()),notimer:easy,t:0,done:null,ev:[],easy,asp:2,gifts,need:easy?5:5,got:0,balls:easy?999:Math.max(5,Math.round(9/MJK())),ball:null,pull:null,fx:[],tirT:0,mood:0,moodT:0,endT:-1,wind:0,W:1080,H:720};
 }
 // position d'un cadeau accroché au temps t (balancement prévisible) ; renvoie le centre du cadeau et l'angle
 function mjkPos(s,g,t,W,H){
@@ -1351,8 +1351,10 @@ function mjqRod(a,th){const c=Math.cos(th),s=Math.sin(th),t=1-c,x=a[0],y=a[1],z=
   return[t*x*x+c,t*x*y-s*z,t*x*z+s*y, t*x*y+s*z,t*y*y+c,t*y*z-s*x, t*x*z-s*y,t*y*z+s*x,t*z*z+c]}
 function mjqMul(A,B){const r=new Array(9);for(let i=0;i<3;i++)for(let j=0;j<3;j++)r[i*3+j]=A[i*3]*B[j]+A[i*3+1]*B[3+j]+A[i*3+2]*B[6+j];return r}
 
+/* v3.150 : adultes 15 étages au cycle 1, 25 au cycle 2 (+10), puis +10 % à chaque cycle suivant */
+function mjqEtages(){const c=MJ.cyc||1;return c<2?15:Math.round(25*Math.pow(1.1,c-2))}
 function mjqNew(easy){
-  const s={easy,ev:[],t:0,D:99999,notimer:true,done:0,N:easy?8:15,A:easy?1.3:1.5,
+  const s={easy,ev:[],t:0,D:99999,notimer:true,done:0,N:easy?8:mjqEtages(),A:easy?1.3:1.5,
     blocks:[{x:0,z:0,w:1,d:1,seed:7,v:1}],hm:new Map(),n:0,perf:0,pc:[],dust:[],rings:[],fin:null,col:null,camY:MJQ_BH,bell:0};
   mjqSpawn(s);return s;
 }
@@ -2299,7 +2301,7 @@ function mjDuel(a,b){
    Règles : mjgNew / mjgUpdate / mjgLane (testables sans écran) ; dessin : mjgDraw. Tout est dessiné en code (sauf le Père Noël, images déjà embarquées). */
 const MJG_ADU={v0:3.6,v1:16,e:2.2,T:60,gap0:.8,gap1:.33,gates:12,need:9,ramps:5},MJG_ALIX={v0:1.8,v1:3.2,e:1.3,T:45,gap0:1.6,gap1:1.2,gates:3,need:0,ramps:4};   // v3.104 : adultes 3,6 → 16 rangées/s, courbe très convexe
 const MJG_D0=2.6,MJG_FIN=2;
-function mjgV(t,easy){const P=easy?MJG_ALIX:MJG_ADU,p=Math.min(1,t/P.T);return P.v0+(P.v1-P.v0)*Math.pow(p,P.e)}
+function mjgV(t,easy){const P=easy?MJG_ALIX:MJG_ADU,p=Math.min(1,t/P.T);return(P.v0+(P.v1-P.v0)*Math.pow(p,P.e))*(easy?1:MJK())}
 function mjgOff(s,r){return(Math.sin(r*.035+s.ph[0])+.5*Math.sin(r*.09+s.ph[1]))*Math.min(1,Math.max(0,(r-8)/25))}   // décalage latéral de la piste (virages), en voies
 // v3.104 : relief vertical de la pente (bosses et creux) : positif = plus haut ; la piste plonge derrière une crête
 function mjgHz(s,r){return(Math.sin(r*.12+s.ph[2])+.7*Math.sin(r*.29+s.ph[3])+.5*Math.sin(r*.05+s.ph[0]))*Math.min(1,Math.max(0,(r-6)/18))}
@@ -2839,7 +2841,7 @@ function mjLuge(me){
    Règles : mjpNew / mjpUpdate / mjpLane (testables sans écran) ; dessin : mjpDraw. Tout est dessiné en code (sauf le Père Noël, l'igloo et le panneau déjà embarqués). */
 const MJP_ADU={v0:1.5,v1:4.5,T:60,gap0:.9,gap1:.5},MJP_ALIX={v0:.8,v1:1.6,T:40,gap0:1.5,gap1:1.2};
 const MJP_D0=2.6,MJP_FIN=1.8,MJP_DEP=.9;
-function mjpV(t,easy){const P=easy?MJP_ALIX:MJP_ADU,p=Math.min(1,t/P.T);return P.v0+(P.v1-P.v0)*Math.pow(p,1.4)}
+function mjpV(t,easy){const P=easy?MJP_ALIX:MJP_ADU,p=Math.min(1,t/P.T);return(P.v0+(P.v1-P.v0)*Math.pow(p,1.4))*(easy?1:MJK())}
 function mjpNew(easy){
   const P=easy?MJP_ALIX:MJP_ADU,tr=[0];
   let pos=0,t=0,posT=0;
@@ -3111,7 +3113,7 @@ function mjsNew(easy){
     obs:[],nxt:0,lives:easy?6:3,max:easy?6:3,inv:0,coup:0,slow:0,buf:0,rec:0,tAnim:0,hits:0,lastLand:0,passed:0,fx:[],lastF:-1,sp:0,sl:false,slT:0,slOut:0,keySl:0,btn:{l:false,r:false},lastAir:-9,tU:12+Math.random()*8};
   mjsSpawn(s);return s;
 }
-function mjsVit(s){const p=Math.min(1,s.t/s.D);return s.easy?360+140*p:1.44*(520+1780*Math.pow(p,2.2))}
+function mjsVit(s){const p=Math.min(1,s.t/s.D);return s.easy?360+140*p:1.44*MJK()*(520+1780*Math.pow(p,2.2))}
 // largeur (px) d'une zone de ciel libre au-dessus d'une hauteur donnée : le Père Noël y reste hy..sommet pendant tw secondes
 function mjsFenetre(s,hy){const q=s.V0*s.V0-2*s.G*hy;return q<=0?0:2*Math.sqrt(q)/s.G}
     // demi-largeur de l'image
@@ -3351,8 +3353,8 @@ function mjNew(easy){
   return{
     easy:e,t:0,D:30,lives:6,max:6,inv:0,
     x:0,tx:0,vel:0,hw:e?.18:.22,maxV:e?3.5:2.1,   // position du traîneau (-1 = bord gauche de la piste, +1 = bord droit) ; maxV = vitesse latérale maximale
-    base:e?.30:.72,spd:0,dist:0,
-    i0:e?1.0:.68,i1:e?.75:.38,nextSpawn:.6,nextScen:0,nextArch:3.5,
+    base:e?.30:.72*MJK(),spd:0,dist:0,
+    i0:e?1.0:.68/MJK(),i1:e?.75:.38/MJK(),nextSpawn:.6,nextScen:0,nextArch:3.5,
     obj:[],sc:[],ev:[],score:0,stars:0,done:null,hits:0
   };
 }
@@ -3614,20 +3616,37 @@ function mjListe(){return[
   {id:'pont',nom:'🧊 Le pont de glace',fn:mjPont,emo:'🧊'},
   {id:'luge',nom:'🛷 La descente en luge',fn:mjLuge,emo:'🛷'}
 ]}
-const mjDernier={};   // dernier mini-jeu joué par chaque joueur (jamais deux fois de suite le même pour un joueur)
-function mjChoisir(me){const L=mjListe(),ch=L.length>1?L.filter(x=>x.id!==mjDernier[me]):L,jeu=ch[Math.floor(Math.random()*ch.length)];mjDernier[me]=jeu.id;return jeu}
-/* Cadeau « sous condition » : un mini-jeu au hasard (jamais deux fois le même d'affilée), 2 essais */
+/* v3.150 : chaque joueur fait TOUS les mini-jeux dans un ordre aléatoire ; quand la liste est finie, nouveau cycle (nouvel ordre).
+   Cycle 2 : adultes +25 % de difficulté ; cycle 3 et suivants : encore +10 % à chaque cycle (Alix reste en facile). */
+const mjDernier={};   // dernier mini-jeu joué par chaque joueur (le nouveau cycle ne commence jamais par lui)
+const mjLocal={};     // état de secours quand il n'y a pas de partie (menu de test)
+function MJK(){return MJ.k||1}
+function mjMult(c){return c<2?1:1.25*Math.pow(1.1,c-2)}
+function mjEtat(){const E=(typeof S!=='undefined'&&S)?(S.mj=S.mj||{}):mjLocal;E.lst=E.lst||[];E.cyc=E.cyc||[];return E}
+function mjChoisir(me){
+  const E=mjEtat(),L=mjListe();
+  if(!E.lst[me]||!E.lst[me].length){
+    const ids=L.map(x=>x.id).sort(()=>Math.random()-.5);
+    if(ids.length>1&&ids[0]===mjDernier[me]){const j=1+Math.floor(Math.random()*(ids.length-1));[ids[0],ids[j]]=[ids[j],ids[0]]}
+    E.lst[me]=ids;E.cyc[me]=(E.cyc[me]||0)+1;
+  }
+  const id=E.lst[me].shift(),jeu=L.find(x=>x.id===id)||L[0];
+  mjDernier[me]=jeu.id;MJ.cyc=E.cyc[me];MJ.k=mjMult(MJ.cyc);
+  return jeu;
+}
+/* Cadeau « sous condition » : le mini-jeu suivant de la liste du joueur, 2 essais */
 async function mjCase(me){
   /* v3.94 : le mini-jeu affiche lui-même GAGNÉ ! ou PERDU ! (MJ.essai = 0 : 1re chance, 1 : 2e chance) */
   let jeu=mjChoisir(me);
-  for(let essai=0;essai<2;essai++){
-    if(essai===1)jeu=mjChoisir(me);
-    MJ.essai=essai;
-    const ok=await jeu.fn(me);clearUI();
-    if(ok){MJ.essai=undefined;return true}
-  }
-  MJ.essai=undefined;
-  return false;
+  try{
+    for(let essai=0;essai<2;essai++){
+      if(essai===1)jeu=mjChoisir(me);
+      MJ.essai=essai;
+      const ok=await jeu.fn(me);clearUI();
+      if(ok){return true}
+    }
+    return false;
+  }finally{MJ.essai=undefined;MJ.k=1;MJ.cyc=1}
 }
 /* Menu de test (écran des réglages) : lancer un mini-jeu sans tourner la roue */
 async function mjMenu(){
@@ -3953,7 +3972,7 @@ const tvHW=(k,h,easy)=>{const w=h*TV_RH*tvAsp(k)/TV_CH;return w*(easy?.3:.36)+(e
 function mjtLane(bio,easy){
   const B=TV_BIO[bio],kinds=[],n=Math.random()<.45?2:1;
   for(let i=0;i<n;i++){const a=tvPick(B.an);if(!kinds.some(k=>k[0]===a[0]))kinds.push(a)}
-  const dir=Math.random()<.5?1:-1,fac=easy?.55:1,objs=[];
+  const dir=Math.random()<.5?1:-1,fac=easy?.55:MJK(),objs=[];
   const vit=kinds.map(k=>(k[2]+Math.random()*(k[3]-k[2]))*fac);
   
   const gap=(easy?6.5:3.6)+Math.random()*(easy?3:2.4),cnt=Math.max(2,Math.round(TV_P/gap));
@@ -3976,7 +3995,7 @@ function mjtNew(easy){
     else{const r=mjtSafe(k,first,easy);if(prevBlk)r.blk=[];rows.push(r);run=0;prevBlk=r.blk.length>0}
   }
   rows.push({t:'fin',bio:3,blk:[],marg:[]});
-  return{D:60,notimer:false,t:0,done:null,ev:[],easy,asp:2,rows,N:rows.length-1,
+  return{D:Math.round(60/MJK()),notimer:false,t:0,done:null,ev:[],easy,asp:2,rows,N:rows.length-1,
     c:3,r:0,hop:null,q:null,stun:0,inv:0,lives:3,max:3,chase:-3.4,cam:0,bio:0,bioT:-9,down:null,best:0};
 }
 function mjtX(R,o,t){const p=(((o.x0+R.dir*o.v*t)%TV_P)+TV_P)%TV_P;return TV_X0+p}
@@ -4971,7 +4990,9 @@ async function resolveSeg(seg){
       await trans('double',me);
       // v3.109 : le double cadeau se gagne en construisant le clocher (2 essais, même jeu)
       {let ok=false;MJ.memeJeu=true;
+       MJ.cyc=(S.mj&&S.mj.cyc&&S.mj.cyc[me])||1;
        for(let essai=0;essai<2&&!ok;essai++){MJ.essai=essai;ok=await mjClocher(me);clearUI()}
+       MJ.cyc=1;
        MJ.essai=undefined;MJ.memeJeu=false;
        if(!ok)return'ok'}
       const k=2,got=[];

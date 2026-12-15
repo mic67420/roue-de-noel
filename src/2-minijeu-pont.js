@@ -9,7 +9,7 @@
    Règles : mjpNew / mjpUpdate / mjpLane (testables sans écran) ; dessin : mjpDraw. Tout est dessiné en code (sauf le Père Noël, l'igloo et le panneau déjà embarqués). */
 const MJP_ADU={v0:1.5,v1:4.5,T:60,gap0:.9,gap1:.5},MJP_ALIX={v0:.8,v1:1.6,T:40,gap0:1.5,gap1:1.2};
 const MJP_D0=2.6,MJP_FIN=1.8,MJP_DEP=.9;
-function mjpV(t,easy){const P=easy?MJP_ALIX:MJP_ADU,p=Math.min(1,t/P.T);return P.v0+(P.v1-P.v0)*Math.pow(p,1.4)}
+function mjpV(t,easy){const P=easy?MJP_ALIX:MJP_ADU,p=Math.min(1,t/P.T);return(P.v0+(P.v1-P.v0)*Math.pow(p,1.4))*(easy?1:MJK())}
 function mjpNew(easy){
   const P=easy?MJP_ALIX:MJP_ADU,tr=[0];
   let pos=0,t=0,posT=0;

@@ -29,7 +29,7 @@ const tvHW=(k,h,easy)=>{const w=h*TV_RH*tvAsp(k)/TV_CH;return w*(easy?.3:.36)+(e
 function mjtLane(bio,easy){
   const B=TV_BIO[bio],kinds=[],n=Math.random()<.45?2:1;
   for(let i=0;i<n;i++){const a=tvPick(B.an);if(!kinds.some(k=>k[0]===a[0]))kinds.push(a)}
-  const dir=Math.random()<.5?1:-1,fac=easy?.55:1,objs=[];
+  const dir=Math.random()<.5?1:-1,fac=easy?.55:MJK(),objs=[];
   const vit=kinds.map(k=>(k[2]+Math.random()*(k[3]-k[2]))*fac);
   
   const gap=(easy?6.5:3.6)+Math.random()*(easy?3:2.4),cnt=Math.max(2,Math.round(TV_P/gap));
@@ -52,7 +52,7 @@ function mjtNew(easy){
     else{const r=mjtSafe(k,first,easy);if(prevBlk)r.blk=[];rows.push(r);run=0;prevBlk=r.blk.length>0}
   }
   rows.push({t:'fin',bio:3,blk:[],marg:[]});
-  return{D:60,notimer:false,t:0,done:null,ev:[],easy,asp:2,rows,N:rows.length-1,
+  return{D:Math.round(60/MJK()),notimer:false,t:0,done:null,ev:[],easy,asp:2,rows,N:rows.length-1,
     c:3,r:0,hop:null,q:null,stun:0,inv:0,lives:3,max:3,chase:-3.4,cam:0,bio:0,bioT:-9,down:null,best:0};
 }
 function mjtX(R,o,t){const p=(((o.x0+R.dir*o.v*t)%TV_P)+TV_P)%TV_P;return TV_X0+p}

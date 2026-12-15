@@ -14,9 +14,9 @@ function mjkGeo(W,H){
 }
 function mjkNew(easy){
   const n=easy?5:7,idx=[0,1,2,3,4,5,6].sort((a,b)=>easy?(Math.abs(MJK_ANC[a][1])-Math.abs(MJK_ANC[b][1])):Math.random()-.5).slice(0,n);
-  const gifts=idx.map((i,k)=>{const a=MJK_ANC[i];return{ax:a[1]+(Math.random()-.5)*.04,ay:a[0]+(Math.random()-.5)*.03,key:a[2],amp:easy?.05:.10+Math.random()*.08,w:easy?1.4+Math.random()*.4:2.0+Math.random()*1.4,ph:Math.random()*6.28,
+  const gifts=idx.map((i,k)=>{const a=MJK_ANC[i];return{ax:a[1]+(Math.random()-.5)*.04,ay:a[0]+(Math.random()-.5)*.03,key:a[2],amp:easy?.05:.10+Math.random()*.08,w:easy?1.4+Math.random()*.4:(2.0+Math.random()*1.4)*MJK(),ph:Math.random()*6.28,
     sz:easy?.19:.115,st:'on',x:0,y:0,vx:0,vy:0,rot:0,vr:0,fl:0}});
-  return{D:easy?99999:60,notimer:easy,t:0,done:null,ev:[],easy,asp:2,gifts,need:easy?5:5,got:0,balls:easy?999:9,ball:null,pull:null,fx:[],tirT:0,mood:0,moodT:0,endT:-1,wind:0,W:1080,H:720};
+  return{D:easy?99999:Math.round(60/MJK()),notimer:easy,t:0,done:null,ev:[],easy,asp:2,gifts,need:easy?5:5,got:0,balls:easy?999:Math.max(5,Math.round(9/MJK())),ball:null,pull:null,fx:[],tirT:0,mood:0,moodT:0,endT:-1,wind:0,W:1080,H:720};
 }
 // position d'un cadeau accroché au temps t (balancement prévisible) ; renvoie le centre du cadeau et l'angle
 function mjkPos(s,g,t,W,H){

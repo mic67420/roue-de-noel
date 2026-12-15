@@ -11,7 +11,7 @@
    Règles : mjgNew / mjgUpdate / mjgLane (testables sans écran) ; dessin : mjgDraw. Tout est dessiné en code (sauf le Père Noël, images déjà embarquées). */
 const MJG_ADU={v0:3.6,v1:16,e:2.2,T:60,gap0:.8,gap1:.33,gates:12,need:9,ramps:5},MJG_ALIX={v0:1.8,v1:3.2,e:1.3,T:45,gap0:1.6,gap1:1.2,gates:3,need:0,ramps:4};   // v3.104 : adultes 3,6 → 16 rangées/s, courbe très convexe
 const MJG_D0=2.6,MJG_FIN=2;
-function mjgV(t,easy){const P=easy?MJG_ALIX:MJG_ADU,p=Math.min(1,t/P.T);return P.v0+(P.v1-P.v0)*Math.pow(p,P.e)}
+function mjgV(t,easy){const P=easy?MJG_ALIX:MJG_ADU,p=Math.min(1,t/P.T);return(P.v0+(P.v1-P.v0)*Math.pow(p,P.e))*(easy?1:MJK())}
 function mjgOff(s,r){return(Math.sin(r*.035+s.ph[0])+.5*Math.sin(r*.09+s.ph[1]))*Math.min(1,Math.max(0,(r-8)/25))}   // décalage latéral de la piste (virages), en voies
 // v3.104 : relief vertical de la pente (bosses et creux) : positif = plus haut ; la piste plonge derrière une crête
 function mjgHz(s,r){return(Math.sin(r*.12+s.ph[2])+.7*Math.sin(r*.29+s.ph[3])+.5*Math.sin(r*.05+s.ph[0]))*Math.min(1,Math.max(0,(r-6)/18))}

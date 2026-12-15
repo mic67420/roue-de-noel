@@ -41,7 +41,7 @@ function mjsNew(easy){
     obs:[],nxt:0,lives:easy?6:3,max:easy?6:3,inv:0,coup:0,slow:0,buf:0,rec:0,tAnim:0,hits:0,lastLand:0,passed:0,fx:[],lastF:-1,sp:0,sl:false,slT:0,slOut:0,keySl:0,btn:{l:false,r:false},lastAir:-9,tU:12+Math.random()*8};
   mjsSpawn(s);return s;
 }
-function mjsVit(s){const p=Math.min(1,s.t/s.D);return s.easy?360+140*p:1.44*(520+1780*Math.pow(p,2.2))}
+function mjsVit(s){const p=Math.min(1,s.t/s.D);return s.easy?360+140*p:1.44*MJK()*(520+1780*Math.pow(p,2.2))}
 // largeur (px) d'une zone de ciel libre au-dessus d'une hauteur donnée : le Père Noël y reste hy..sommet pendant tw secondes
 function mjsFenetre(s,hy){const q=s.V0*s.V0-2*s.G*hy;return q<=0?0:2*Math.sqrt(q)/s.G}
     // demi-largeur de l'image

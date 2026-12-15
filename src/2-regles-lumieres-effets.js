@@ -425,7 +425,9 @@ async function resolveSeg(seg){
       await trans('double',me);
       // v3.109 : le double cadeau se gagne en construisant le clocher (2 essais, même jeu)
       {let ok=false;MJ.memeJeu=true;
+       MJ.cyc=(S.mj&&S.mj.cyc&&S.mj.cyc[me])||1;
        for(let essai=0;essai<2&&!ok;essai++){MJ.essai=essai;ok=await mjClocher(me);clearUI()}
+       MJ.cyc=1;
        MJ.essai=undefined;MJ.memeJeu=false;
        if(!ok)return'ok'}
       const k=2,got=[];
