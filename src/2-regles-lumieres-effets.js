@@ -283,7 +283,7 @@ function gestureEnd(e){
   if(g.w===small){
     const vit=gestSpeed(g,now);
     if(vit>=H*2&&g.len>=H*.15){   // v3.162 : le dé part dans la direction du geste ; plus le geste est vif, plus il rebondit
-      const a=g.px[0],b=g.px[g.px.length-1],n=Math.round(3+Math.min(1,vit/(H*8))*5);
+      const a=g.px[0],b=g.px[g.px.length-1],n=Math.round(6+Math.min(1,vit/(H*8))*8);
       trlEnd(false);doSmall({dx:b[1]-a[1],dy:b[2]-a[2],n});return}
     weak();return;
   }
@@ -295,9 +295,9 @@ function gestureEnd(e){
 document.addEventListener('pointerup',gestureEnd);document.addEventListener('pointercancel',gestureEnd);
 async function doSmall(o){
   o=o||{};busy=true;S.phase='smallSpin';S.current=-1;hud();
-  const idx=weightedPlayer(),n=o.n||5;
+  const idx=weightedPlayer(),n=o.n||8;
   AE.launch();
-  await small.spin(idx,{dur:3.2+n*.3,dx:o.dx,dy:o.dy,n});   // v3.162 : il rebondit sur les bords de l'écran puis s'arrête au centre, face au joueur tiré
+  await small.spin(idx,{dur:2.4+n*.14,dx:o.dx,dy:o.dy,n});   // v3.162 : il rebondit sur les bords de l'écran puis s'arrête au centre, face au joueur tiré
   S.current=idx;hud();
   AE.fanSmall();AE.p&&AE.p('sleigh_bells',1,.7);confetti(60);
   const p=PLAYERS[idx],lb=$('deLabel');

@@ -47,7 +47,7 @@ const DE_G=(()=>{
    et revient pile au centre. Le dé roule (rotation selon le chemin parcouru), plus une petite rotation de correction pour finir sur la bonne face. */
 class De{
   constructor(cv,o){this.cv=cv;this.g=cv.getContext('2d');this.o=o||{};this.segs=[];this.n=0;this.S=0;this.W=0;this.H=0;this.s=0;this.M=DEM.mm(DEM.rot([0,1,0],.6),DEM.rot([1,0,0],.5));this.th=null;this.t=0;this.x=0;this.y=0}
-  dims(W,H){this.W=W;this.H=H;this.S=W;this.s=H*.18;this.x=W/2;this.y=H/2}
+  dims(W,H){this.W=W;this.H=H;this.S=W;this.s=H*.11;this.x=W/2;this.y=H/2}
   resize(){
     const r=this.cv.getBoundingClientRect();if(r.width<10||r.height<10)return;
     const k=Math.min(window.devicePixelRatio||1,2),W=Math.round(r.width*k),H=Math.round(r.height*k);
@@ -59,20 +59,21 @@ class De{
   faceDe(j){return DE_G.faces.find(f=>f.joueur===j)}
   /* position à l'instant u (0..1) : renvoie x, y (pixels de la toile) et les compteurs de rebonds déjà faits */
   _pos(th,u){
-    const f=1-Math.pow(1-u,2.4),U=th.Wp/2+th.k*th.Wp*f,V=th.Hp/2+th.m*th.Hp*f;
+    const f=1-Math.pow(1-u,1.6),U=th.Wp/2+th.k*th.Wp*f,V=th.Hp/2+th.m*th.Hp*f;
     const tri=(X,L)=>{const m=((X%(2*L))+2*L)%(2*L);return m<=L?m:2*L-m};
-    return{x:th.r+tri(U,th.Wp),y:th.r+tri(V,th.Hp),f,nb:Math.abs(Math.floor(U/th.Wp))+Math.abs(Math.floor(V/th.Hp))};
+    const nx=Math.abs(Math.floor(U/th.Wp)),ny=Math.abs(Math.floor(V/th.Hp));
+    return{x:th.r+tri(U,th.Wp),y:th.r+tri(V,th.Hp),f,nx,ny,nb:nx+ny};
   }
   /* lancer : le résultat (indice du joueur T) est déjà décidé. opt : dur (s), dx/dy (direction du geste), n (nombre de rebonds, 3 à 8) */
   spin(T,opt={}){
     return new Promise(res=>{
       const W=this.W||880,H=this.H||400,s=this.s||H*.16,r=s*1.3,Wp=Math.max(10,W-2*r),Hp=Math.max(10,H-2*r);
       let dx=opt.dx,dy=opt.dy;if(!(Math.hypot(dx||0,dy||0)>0)){const a=Math.random()*6.283;dx=Math.cos(a);dy=Math.sin(a)}
-      const n=Math.max(3,Math.min(8,Math.round(opt.n||5))),sx=Math.sign(dx)||1,sy=Math.sign(dy)||1;
+      const n=Math.max(3,Math.min(14,Math.round(opt.n||8))),sx=Math.sign(dx)||1,sy=Math.sign(dy)||1;
       let best=null;                                         // (k,m) : |k|+|m| = n rebonds, direction la plus proche du geste
       for(let k=0;k<=n;k++){const m=n-k,ux=k*Wp*sx,uy=m*Hp*sy,c=(ux*dx+uy*dy)/(Math.hypot(ux,uy)*Math.hypot(dx,dy));if(!best||c>best.c)best={k:k*sx,m:m*sy,c}}
       const D=opt.dur||4.5,fa=DE_G.faces.filter(f=>f.joueur===T),f=fa[Math.floor(Math.random()*fa.length)];
-      const th={t:0,D,Q:f.Q,k:best.k,m:best.m,Wp,Hp,r,res,T,rebond:0,mr:[this.M.slice()]};
+      const th={t:0,D,Q:f.Q,k:best.k,m:best.m,Wp,Hp,r,res,T,rebond:0,rx:0,ry:0,mr:[this.M.slice()]};
       // rotation « le dé roule » : on la calcule d'avance le long du chemin (480 pas), puis on ajoute une rotation de correction pour finir exactement sur la face tirée
       const N=480;let M=this.M.slice(),prev=this._pos(th,0);
       for(let i=1;i<=N;i++){
@@ -86,12 +87,14 @@ class De{
   }
   update(dt){
     dt=Math.min(.05,dt);this.t+=dt;
+    if(this.sq){this.sq.t+=dt;if(this.sq.t>.12)this.sq=null}
     const th=this.th;
     if(th){
       th.t+=dt;const u=Math.min(1,th.t/th.D),q=this._pos(th,u);
       this.x=q.x;this.y=q.y;
       this.M=DEM.mm(DEM.rot(th.ax,th.ang*q.f),th.mr[Math.min(th.N,Math.round(u*th.N))]);
       while(th.rebond<q.nb){th.rebond++;if(this.o.hit)this.o.hit(th.rebond-1)}   // un son à chaque rebond sur un bord
+      if(q.nx>th.rx){th.rx=q.nx;this.sq={t:0,ax:'x'}}else if(q.ny>th.ry){th.ry=q.ny;this.sq={t:0,ax:'y'}}   // écrasement de la balle contre la paroi
       if(u>=1){this.M=th.Q.slice();this.th=null;this.x=this.W/2;this.y=this.H/2;th.res(th.T)}
       return;
     }
@@ -108,6 +111,9 @@ class De{
     const g=this.g,W=this.W,H=this.H;if(!W||!this.segs.length)return;
     g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);
     const s=this.s,cx=this.x,cy=this.y,Dc=5.2,fz=z=>Dc/(Dc-z),S=s*3.03;
+    g.save();
+    if(this.sq){const k=1-.22*Math.sin(Math.PI*this.sq.t/.12),sx=this.sq.ax==='x'?k:1/Math.sqrt(k),sy=this.sq.ax==='y'?k:1/Math.sqrt(k);   // balle qui s'écrase puis rebondit
+      g.translate(cx,cy);g.scale(sx,sy);g.translate(-cx,-cy)}
     // ombre portée (légèrement en bas à droite)
     const gr=g.createRadialGradient(cx+s*.2,cy+s*.3,s*.2,cx+s*.2,cy+s*.3,s*1.25);gr.addColorStop(0,'rgba(0,0,0,.38)');gr.addColorStop(1,'rgba(0,0,0,0)');
     g.fillStyle=gr;g.beginPath();g.arc(cx+s*.2,cy+s*.3,s*1.25,0,7);g.fill();
@@ -143,7 +149,7 @@ class De{
         g.restore();
       }
     }
-    g.setTransform(1,0,0,1,0,0);
+    g.restore();g.setTransform(1,0,0,1,0,0);
   }
 }
 function de_rgb(hex){const m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex||'');return m?[parseInt(m[1],16),parseInt(m[2],16),parseInt(m[3],16)]:[136,136,136]}

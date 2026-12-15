@@ -20,7 +20,7 @@ F.forEach((f, i) => { const n = T.DEM.mv(f.Q, f.n), u = T.DEM.mv(f.Q, f.up); if 
     let hits = 0; const d = new T.De(el, { hit: () => hits++ });
     d.dims(880, 400); d.setSegs(T.PLAYERS);
     d.M = T.DEM.mm(T.DEM.rot([0, 1, 0], Math.random() * 6), T.DEM.rot([1, 0, 0], Math.random() * 6));
-    const cible = Math.floor(Math.random() * 5), n = 3 + Math.floor(Math.random() * 6), ang = Math.random() * 6.283, dur = 3.2 + n * .3;
+    const cible = Math.floor(Math.random() * 5), n = 6 + Math.floor(Math.random() * 9), ang = Math.random() * 6.283, dur = 2.4 + n * .14;
     let fini = -1; d.spin(cible, { dur, n, dx: Math.cos(ang), dy: Math.sin(ang) }).then(r => fini = r);
     let t = 0, dehors = 0; while (d.th && t < 20) { d.update(1 / 60); d.draw(); const r = d.s * 1.3; if (d.x < r - 1 || d.x > 880 - r + 1 || d.y < r - 1 || d.y > 400 - r + 1) dehors++; t += 1 / 60; }
     await Promise.resolve();
