@@ -447,3 +447,6 @@ Un **simple toucher ne lance plus rien** (ni la grande roue ni le dé) : message
 
 ## v3.151 : tous les mini-jeux durent 1 minute, les cycles ne raccourcissent plus rien (demande de Mic)
 Plus de durée divisée par `MJK()` (catapulte et traversée restent à 60 s à tous les cycles ; la difficulté monte par la vitesse, le nombre de boules, etc.). **Traîneau** : `D` 30 → **60 s** (adultes et Alix, mêmes cadences, la rampe suit `s.t/s.D`). **Cadeaux qui tombent** : `D` 30 → **60 s**, objectif ×2 (adultes 30 → 60, Alix 10 → 20). Les autres jeux étaient déjà à 60 s (grand saut, grande traversée, pont de glace, luge, catapulte). Le clocher n'a pas de chrono. Test adultes « cadeaux » : un bon joueur gagne ≈ 27/60 (à régler sur le téléphone de Mic si trop dur : objectif `need`).
+
+## v3.152 : 1er lancer de chaque joueur = toujours une case qui donne un cadeau (demande de Mic)
+`pickSeg` : tant que `S.vu[joueur]` est faux (1er lancer de la grande roue), seules les cases `gift` (mini-jeu), `double` (×2, clocher) et `autre` (cadeau pour un autre) peuvent sortir ; dès le 2e lancer, toutes les cases (poids d'Alix pour « Pas de chance » inchangé). Remplace la règle v3.142 « on écarte seulement les cases impossibles ». Test : `tools/test-logique.js`.

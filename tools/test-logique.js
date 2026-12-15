@@ -38,11 +38,11 @@ console.log('Roue : 24 cases (3 de chacune des 8 sortes), jamais deux cases iden
 // v3.142 : au premier lancer de chaque joueur, jamais une case impossible (aucun cadeau en jeu : ni vol, ni échange, ni bouclier, ni duel)
 {
   T.setS(T.newState()); const St = T.getS(); let mauvais = 0, vus = new Set();
-  for (let me = 0; me < 5; me++) { St.current = me; for (let i = 0; i < 3000; i++) { const k = St.layout[T.pickSeg()].k; vus.add(k); if (['vol', 'echange', 'bouclier', 'duel'].includes(k)) mauvais++; } }
-  if (mauvais || !['gift', 'double', 'autre', 'pas'].every(k => vus.has(k))) { erreurs++; console.log('ERREUR premier lancer : cases impossibles tirées =', mauvais, [...vus].join(',')); }
-  // dès qu'un autre joueur a un cadeau, le vol redevient possible pour un joueur qui n'a pas encore lancé
-  St.players[1].gifts.push(St.next++); St.current = 0; let vol = 0; for (let i = 0; i < 3000; i++) if (St.layout[T.pickSeg()].k === 'vol') vol++;
-  if (!vol) { erreurs++; console.log('ERREUR : le vol devrait redevenir possible'); }
+  for (let me = 0; me < 5; me++) { St.current = me; for (let i = 0; i < 3000; i++) { const k = St.layout[T.pickSeg()].k; vus.add(k); if (!['gift', 'double', 'autre'].includes(k)) mauvais++; } }
+  if (mauvais || !['gift', 'double', 'autre'].every(k => vus.has(k))) { erreurs++; console.log('ERREUR premier lancer : cases impossibles tirées =', mauvais, [...vus].join(',')); }
+  // le 2e lancer redevient normal : toutes les cases peuvent sortir
+  St.vu = [true, true, true, true, true]; const vus2 = new Set(); for (let i = 0; i < 6000; i++) vus2.add(St.layout[T.pickSeg()].k);
+  if (vus2.size < 8) { erreurs++; console.log('ERREUR : après le 1er lancer, toutes les cases doivent sortir', [...vus2].join(',')); }
   console.log('Premier lancer de chaque joueur : jamais de case impossible :', erreurs ? 'ECHEC' : 'OK');
 }
 (async () => {

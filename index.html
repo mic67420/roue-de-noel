@@ -265,7 +265,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.151';
+const VERSION='3.152';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -4712,14 +4712,8 @@ function pickSeg(){
      v3.142 : au PREMIER lancer de chaque joueur, on n'exclut que les cases impossibles à ce moment-là (pas de cadeau à voler, à échanger, à protéger, à gagner au duel) : plus de relance inutile. */
   const me=S.current,pl=S.players,alix=!!(pl&&pl[me]&&pl[me].name==='Alix');
   const premier=pl&&me>=0&&!(S.vu&&S.vu[me]);
-  const possible=k=>{
-    if(!premier)return true;
-    const mine=unprot(me).length,autres=others(me).length;
-    if(k==='vol')return autres>0;
-    if(k==='echange')return mine>0&&autres>0;
-    if(k==='bouclier')return mine>0;
-    if(k==='duel')return PLAYERS.some((_,i)=>i!==me&&(unprot(i).length||mine));
-    return true};
+  /* v3.152 : au PREMIER lancer de chaque joueur, seules les cases qui donnent un cadeau (mini-jeu, cadeau ×2, cadeau pour un autre) peuvent sortir. */
+  const possible=k=>!premier||k==='gift'||k==='double'||k==='autre';
   const w=S.layout.map(c=>(alix&&c.k==='pas'?.12:1)*(possible(c.k)?1:0)),tot=w.reduce((a,b)=>a+b,0);
   if(tot<=0)return rnd(S.layout.length);
   let r=Math.random()*tot;
