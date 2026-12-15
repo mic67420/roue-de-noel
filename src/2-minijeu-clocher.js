@@ -164,37 +164,54 @@ function mjqDrop(s){
 }
 /* ---------- l'écroulement ---------- */
 function mjqCollapse(s,m,c){
-  const ax=m.ax,sg=m.pos>c?1:-1,y=s.blocks.length*MJQ_BH,top=s.blocks[s.blocks.length-1];
+  const ax=m.ax,y=s.blocks.length*MJQ_BH,top=s.blocks[s.blocks.length-1];
   // la pierre ratée tombe dans le vide
   if(ax==='x')mjqFall(s,m.pos,y+MJQ_HOV,top.z,m.dir*m.v*.5,0,s.n);
   else mjqFall(s,top.x,y+MJQ_HOV,m.pos,0,m.dir*m.v*.5,s.n);
   s.mv=null;
-  const d=ax==='x'?[sg,0,0]:[0,0,sg],b0=s.blocks[0];
-  const pivot=[b0.x+d[0]*b0.w/2,0,b0.z+d[2]*b0.d/2];
-  const a=[d[2],0,-d[0]];   // axe = haut × direction de chute
-  const tw=[];s.blocks.forEach((b,i)=>{for(const p of mjqBrickPieces(b.v|0,b.x,i*MJQ_BH,b.z))tw.push({c0:p.c,c:p.c.slice(),R:[1,0,0,0,1,0,0,0,1],dim:p.dim,col:p.col,seed:0,plate:p.plate})});
-  s.col={t:0,phase:0,th:0,a,pivot,d,top:y,tw};
+  const b0=s.blocks[0],d=ax==='x'?[m.pos>c?1:-1,0,0]:[0,0,m.pos>c?1:-1];
+  const tw=[];s.blocks.forEach((b,i)=>{for(const p of mjqBrickPieces(b.v|0,b.x,i*MJQ_BH,b.z))tw.push({c0:p.c,c:p.c.slice(),R:[1,0,0,0,1,0,0,0,1],dim:p.dim,col:p.col,seed:0,plate:p.plate,fl:i})});
+  // effondrement « cheminée » : la base cède d'abord, le haut s'affaisse sur lui-même étage par étage
+  s.col={t:0,phase:0,a:[d[2],0,-d[0]],d,top:y,tw,ctr:[b0.x,0,b0.z],nb:s.blocks.length>3?2:1,nrel:0,dy:0,vy:0,th:0,hd:1.1};
   s.ev.push({k:'crac'});
+}
+function mjqRelease(s,K,p,burst,vy,sink){
+  const j=()=>(Math.random()-.5),dx=p.c[0]-K.ctr[0],dz=p.c[2]-K.ctr[2],dl=Math.hypot(dx,dz)||1,sp=burst*(.5+Math.random());
+  s.pc.push({c:p.c.slice(),v:[dx/dl*sp+j()*.5+K.d[0]*K.th*3,vy+Math.random()*.4,dz/dl*sp+j()*.5+K.d[2]*K.th*3],R:p.R,
+    w:[j()*7,j()*5,j()*7],dim:p.dim,col:p.col,seed:p.seed,rest:false,hit:0})
 }
 function mjqColStep(s,dt){
   const K=s.col;K.t+=dt;
   if(K.phase===0){
-    const al=1.9,t0=.35;
-    K.th=K.t<t0?0:.5*al*(K.t-t0)*(K.t-t0);
-    const sh=Math.min(1,K.t/.3)*(K.t<t0?1:.4)*.010*Math.sin(K.t*70);   // la tour tremble avant de céder
-    const R=mjqRod(K.a,K.th+sh);
-    for(const p of K.tw){const r=[p.c0[0]-K.pivot[0],p.c0[1]-K.pivot[1],p.c0[2]-K.pivot[2]];
-      p.c=[K.pivot[0]+R[0]*r[0]+R[1]*r[1]+R[2]*r[2],K.pivot[1]+R[3]*r[0]+R[4]*r[1]+R[5]*r[2],K.pivot[2]+R[6]*r[0]+R[7]*r[1]+R[8]*r[2]];p.R=R}
-    if(K.th>=.42){   // rupture : chaque pierre part avec la vitesse de son point dans la rotation
-      K.phase=1;K.trel=K.t;const td=al*(K.t-t0),w=[K.a[0]*td,0,K.a[2]*td];
-      for(const p of K.tw){if(p.plate)continue;   // les sols intérieurs disparaissent : seules les briques tombent
-        const r=[p.c[0]-K.pivot[0],p.c[1]-K.pivot[1],p.c[2]-K.pivot[2]],j=()=>(Math.random()-.5);
-        s.pc.push({c:p.c.slice(),v:[(w[1]*r[2]-w[2]*r[1])*.32+j()*.4,(w[2]*r[0]-w[0]*r[2])*.5,(w[0]*r[1]-w[1]*r[0])*.32+j()*.4],R:p.R,
-          w:[w[0]+j()*1.2,j()*1.2,w[2]+j()*1.2],dim:p.dim,col:p.col,seed:p.seed,rest:false,hit:0})}
-      K.tw=[];s.ev.push({k:'effondre'});
+    const t0=.5,BH=MJQ_BH,N=s.blocks.length;
+    // 1. la tour tremble, puis les premiers étages de la base se désagrègent un à un
+    const tr=Math.min(1,K.t/.3)*.012*(K.t<t0?1:.5);
+    if(K.t>=t0){
+      while(K.nrel<K.nb&&K.t>=t0+K.nrel*.16){
+        for(const p of K.tw)if(p.fl===K.nrel&&!p.plate)mjqRelease(s,K,p,1.4,.3,0);
+        K.tw=K.tw.filter(p=>p.fl!==K.nrel);K.nrel++;s.ev.push({k:'choc',r:.7});
+        for(let i=0;i<10;i++)s.dust.push({x:K.ctr[0]+(Math.random()-.5)*1.6,y:.1,z:K.ctr[2]+(Math.random()-.5)*1.6,t:0,vx:(Math.random()-.5)*1.4,vz:(Math.random()-.5)*1.4});
+      }
     }
+    // 2. le haut, privé d'appui, tombe sous son poids en penchant un peu
+    if(K.nrel>=K.nb&&K.t>=t0+K.nb*.16+.1){K.vy-=11*dt;K.dy+=K.vy*dt;K.th=Math.min(.14,-K.dy*.03)}
+    const R=mjqRod(K.a,K.th);
+    for(const p of K.tw){const r=[p.c0[0]-K.ctr[0],p.c0[1],p.c0[2]-K.ctr[2]];
+      p.c=[K.ctr[0]+R[0]*r[0]+R[1]*r[1]+R[2]*r[2]+Math.sin(K.t*70)*tr,R[3]*r[0]+R[4]*r[1]+R[5]*r[2]+K.dy,K.ctr[2]+R[6]*r[0]+R[7]*r[1]+R[8]*r[2]+Math.cos(K.t*63)*tr];p.R=R}
+    // 3. chaque étage qui touche le tas éclate en briques, de bas en haut : la tour s'enfonce sur elle-même
+    if(K.dy<0){
+      let lo=1e9;for(const p of K.tw)if(p.fl<lo)lo=p.fl;
+      while(K.tw.length&&lo*BH+K.dy<=.3){
+        const h=lo/Math.max(1,N);
+        for(const p of K.tw)if(p.fl===lo&&!p.plate)mjqRelease(s,K,p,1+h*1.6,K.vy*.4,0);
+        K.tw=K.tw.filter(p=>p.fl!==lo);lo++;
+        s.ev.push({k:'choc',r:.75+Math.random()*.4});
+        for(let i=0;i<8;i++)s.dust.push({x:K.ctr[0]+(Math.random()-.5)*2,y:.15,z:K.ctr[2]+(Math.random()-.5)*2,t:0,vx:(Math.random()-.5)*1.8,vz:(Math.random()-.5)*1.8});
+      }
+    }
+    if(!K.tw.length){K.phase=1;K.trel=K.t;s.ev.push({k:'effondre'})}
   }
-  if(K.phase===1&&!s.done&&((K.t-K.trel>1.8&&s.pc.every(p=>p.rest))||K.t-K.trel>4))s.done='lose';
+  if(K.phase===1&&!s.done&&((K.t-K.trel>1.8&&s.pc.every(p=>p.rest))||K.t-K.trel>7))s.done='lose';
 }
 const MJQ_CELL=.12;
 function mjqGH(s,x,z){   // hauteur du sol (briques déjà posées + dessus de la tour) au point (x,z)
@@ -222,6 +239,10 @@ function mjqPhys(s,dt){
       if(vy<0){
         if(vy<-1.6&&p.hit<=0&&s.ev.length<12){p.hit=.12;s.ev.push({k:'choc',r:.75+Math.random()*.5});for(let i=0;i<2;i++)s.dust.push({x:p.c[0]+(Math.random()-.5)*.4,y:gh+.04,z:p.c[2]+(Math.random()-.5)*.4,t:0,vx:(Math.random()-.5)*.6,vz:(Math.random()-.5)*.6})}
         p.v[1]=Math.abs(vy)>.8?-vy*.22:0;
+      }
+      if(s.col&&s.col.ctr&&!p.ice&&gh>.5&&(p.kick||0)<4){   // le tas est déjà haut : elle dégringole sur le côté au lieu de s'empiler en colonne
+        p.kick=(p.kick||0)+1;const K=s.col,dx=cx-K.ctr[0]+(Math.random()-.5)*.8,dz=cz-K.ctr[2]+(Math.random()-.5)*.8,dl=Math.hypot(dx,dz)||1;
+        p.v=[dx/dl*(.8+Math.random()*.9),1+Math.random()*.6,dz/dl*(.8+Math.random()*.9)];p.c[1]+=.05;continue;
       }
       if(!(p.ice&&gh>.05)){   // elle touche le sol (ou un tas) : elle se pose à plat et NE BOUGE PLUS
         const c1=[R[1],R[4],R[7]],sgn=c1[1]>0?1:-1,a=[c1[0]*sgn,c1[1]*sgn,c1[2]*sgn],ang=Math.acos(Math.min(1,a[1])),al=Math.hypot(a[0],a[2]);
@@ -257,8 +278,8 @@ function mjqUpdate(s,dt){
   if(s.col)mjqColStep(s,dt);
   if(s.col&&s.col.phase===1){   // les gravats se calment peu à peu puis se figent pour de bon (ils restent à leur place)
     const tt=s.col.t-s.col.trel;
-    if(tt>1.6)for(const p of s.pc)if(!p.rest){const d=Math.max(0,1-3*dt);p.v[0]*=d;p.v[2]*=d;p.w[0]*=d;p.w[1]*=d;p.w[2]*=d}
-    if(tt>3.2)for(const p of s.pc)if(!p.rest){p.rest=true;p.v=[0,0,0];p.w=[0,0,0]}
+    if(tt>2.4)for(const p of s.pc)if(!p.rest){const d=Math.max(0,1-3*dt);p.v[0]*=d;p.v[2]*=d;p.w[0]*=d;p.w[1]*=d;p.w[2]*=d}
+    if(tt>6)for(const p of s.pc)if(!p.rest){p.rest=true;p.v=[0,0,0];p.w=[0,0,0]}
   }
   mjqPhys(s,dt/2);mjqPhys(s,dt/2);
   for(const d of s.dust){d.t+=dt;d.x+=d.vx*dt;d.z+=d.vz*dt;d.y+=dt*.35}
@@ -269,7 +290,7 @@ function mjqUpdate(s,dt){
   if(s.col){
     if(s.col.phase===0)tgt=Math.max(.9,s.col.top*.6);
     else{   // après la chute la caméra descend/monte pour que le TAS de briques soit au milieu de l'écran
-      const hx=s.col.d[0]*3.1,hz=s.col.d[2]*3.1,Z=hx*Math.sin(MJQ_AZ)+hz*Math.cos(MJQ_AZ);
+      const hx=s.col.d[0]*s.col.hd,hz=s.col.d[2]*s.col.hd,Z=hx*Math.sin(MJQ_AZ)+hz*Math.cos(MJQ_AZ);
       tgt=.3-((.05/MJQ_SC)+Z*Math.sin(MJQ_PI))/Math.cos(MJQ_PI);
     }
   }
