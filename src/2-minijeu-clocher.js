@@ -6,7 +6,7 @@
    Adultes : 15 étages. Alix : 8 étages, lent, la tour ne s'écroule jamais (la pierre se pose droite si on est à peu près au-dessus, sinon elle tombe et on recommence). */
 const MJQ_BH=.34;                               // hauteur d'une pierre (largeur du socle = 1)
 const MJQ_AZ=-Math.PI/4,MJQ_PI=.6155,MJQ_D=8;   // v3.146 : vue ISOMÉTRIQUE (projection orthogonale, tour vue à 45° et 35,26° d'inclinaison)
-const MJQ_SC=.18;                               // pixels par unité = H·MJQ_SC (aucune perspective : tout garde sa taille)
+const MJQ_SC=.23;                               // pixels par unité = H·MJQ_SC (aucune perspective : tout garde sa taille)
 const MJQ_BR=[[176,82,60],[162,72,54],[190,96,68],[150,66,50],[182,90,64],[170,78,58]];   // briques rouges
 const MJQ_MORT='rgba(238,224,198,.78)';         // mortier clair entre les briques
 const MJQ_HOV=.16;                              // la pierre qui glisse flotte un peu au-dessus de la tour (on voit alors son ombre)
@@ -27,6 +27,38 @@ function mjqSpawn(s){
   const top=s.blocks[s.blocks.length-1],ax=s.n%2?'z':'x',side=Math.random()<.5?-1:1;
   s.mv={ax,pos:side*s.A,dir:-side,w:top.w,d:top.d,v:mjqV(s)};
 }
+/* porte de bois ou vitrail dessinés sur une façade (q = 4 points écran : bas-gauche, bas-droite, haut-droite, haut-gauche) */
+function mjqOuverture(g,q,type,seed,lum,F){
+  const Q=(u,v)=>[q[0][0]*(1-u)*(1-v)+q[1][0]*u*(1-v)+q[2][0]*u*v+q[3][0]*(1-u)*v,q[0][1]*(1-u)*(1-v)+q[1][1]*u*(1-v)+q[2][1]*u*v+q[3][1]*(1-u)*v];
+  const path=(u0,u1,v0,vs,va)=>{g.beginPath();let a=Q(u0,v0);g.moveTo(a[0],a[1]);a=Q(u0,vs);g.lineTo(a[0],a[1]);
+    for(let i=1;i<=14;i++){const th=Math.PI*i/14,uu=(u0+u1)/2-(u1-u0)/2*Math.cos(th),vv=vs+(va-vs)*Math.sin(th);a=Q(uu,vv);g.lineTo(a[0],a[1])}
+    a=Q(u1,v0);g.lineTo(a[0],a[1]);g.closePath()};
+  const px=Math.max(1,F*.012),sh=c=>mjqCol(c,.7+.3*lum);
+  const porte=type==='porte',hw=porte?.115:.15,u0=.5-hw,u1=.5+hw,v0=porte?.015:.13,vs=porte?.56:.58,va=porte?.84:.86;
+  path(u0-.03,u1+.03,v0-.012,vs,va+.08);g.fillStyle=sh([214,202,176]);g.fill();g.strokeStyle='rgba(60,40,20,.55)';g.lineWidth=px;g.stroke();   // encadrement de pierre
+  path(u0,u1,v0,vs,va);
+  if(porte){
+    g.fillStyle=sh([104,62,30]);g.fill();g.save();g.clip();
+    g.strokeStyle='rgba(30,16,6,.75)';g.lineWidth=px*.9;g.beginPath();
+    for(let i=1;i<4;i++){const a=Q(u0+(u1-u0)*i/4,v0),b=Q(u0+(u1-u0)*i/4,va);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}g.stroke();   // planches
+    g.strokeStyle='rgba(28,28,34,.9)';g.lineWidth=px*1.6;g.beginPath();
+    for(const v of[.20,.44]){const a=Q(u0,v),b=Q(u1,v);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}g.stroke();   // ferrures
+    g.restore();
+    const h=Q(u1-.04,.30);g.fillStyle='#ffd34a';g.beginPath();g.arc(h[0],h[1],Math.max(1.2,F*.014),0,7);g.fill();
+    path(u0,u1,v0,vs,va);g.strokeStyle='rgba(30,16,6,.9)';g.lineWidth=px;g.stroke();
+  }else{
+    g.fillStyle='#241a2c';g.fill();g.save();g.clip();
+    const pal=[[214,40,52],[40,96,214],[250,196,50],[40,170,96],[150,60,190],[240,120,40]],cols=3,rows=4,vb=v0+.02,vt=va-.02;
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+      const ua=u0+(u1-u0)*c/cols,ub=u0+(u1-u0)*(c+1)/cols,va2=vb+(vt-vb)*r/rows,vb2=vb+(vt-vb)*(r+1)/rows,a=Q(ua,va2),b=Q(ub,va2),d=Q(ub,vb2),e=Q(ua,vb2),cc=pal[(mjqHash(seed*3+c,r*5+seed)*pal.length)|0];
+      g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineTo(d[0],d[1]);g.lineTo(e[0],e[1]);g.closePath();g.fillStyle=`rgb(${cc[0]},${cc[1]},${cc[2]})`;g.fill()}
+    const m=Q(.5,(vb+vt)/2),gr=g.createRadialGradient(m[0],m[1],0,m[0],m[1],F*.2);gr.addColorStop(0,'rgba(255,248,210,.55)');gr.addColorStop(1,'rgba(255,248,210,0)');g.fillStyle=gr;g.fillRect(m[0]-F*.25,m[1]-F*.25,F*.5,F*.5);   // la lumière de l'intérieur
+    g.strokeStyle='rgba(30,22,38,.9)';g.lineWidth=px*.9;g.beginPath();
+    for(let c=1;c<cols;c++){const a=Q(u0+(u1-u0)*c/cols,vb),b=Q(u0+(u1-u0)*c/cols,vt);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}
+    for(let r=1;r<rows;r++){const a=Q(u0,vb+(vt-vb)*r/rows),b=Q(u1,vb+(vt-vb)*r/rows);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}g.stroke();
+    g.restore();path(u0,u1,v0,vs,va);g.strokeStyle='rgba(30,22,38,.95)';g.lineWidth=px*1.2;g.stroke();
+  }
+}
 /* ---------- briques : chaque étage est un VRAI mur de briques (2 assises en appareil croisé, 12 briques chacune) ---------- */
 function mjqBricks(v){
   const S=1,T=.125,A=S-T,n=3,l=A/n,hc=MJQ_BH/2,out=[];
@@ -44,9 +76,9 @@ function mjqBricks(v){
 }
 /* un étage entier, dessiné une fois dans une petite image (en projection orthogonale, une image se déplace sans se déformer) */
 const MJQ_SP={F:0,m:{}};
-function mjqSprite(F,v,kk){
+function mjqSprite(F,v,kk,feat){
   if(MJQ_SP.F!==F){MJQ_SP.F=F;MJQ_SP.m={}}
-  const key=v+'_'+kk;if(MJQ_SP.m[key])return MJQ_SP.m[key];
+  const key=v+'_'+kk+'_'+(feat||'');if(MJQ_SP.m[key])return MJQ_SP.m[key];
   const ca=Math.cos(MJQ_AZ),sa=Math.sin(MJQ_AZ),cp=Math.cos(MJQ_PI),spn=Math.sin(MJQ_PI);
   const Q=(x,y,z)=>{const X=x*ca-z*sa,Z=x*sa+z*ca;return[X*F,-(y*cp-Z*spn)*F,MJQ_D-(y*spn+Z*cp)]};
   let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
@@ -59,6 +91,15 @@ function mjqSprite(F,v,kk){
   const far=br.filter(b=>!b.plate&&(b.arm===0||b.arm===1)).sort((p,q)=>q.d-p.d),near=br.filter(b=>!b.plate&&b.arm>1).sort((p,q)=>q.d-p.d),plate=br.find(b=>b.plate);
   const draw=b=>mjqBox(g,Pc,b.x0,b.x1,b.y0,b.y1,b.z0,b.z1,b.rgb,{brique:MJQ_MORT,k:kk,sg});
   far.forEach(draw);draw(plate);near.forEach(draw);
+  if(feat){   // porte (rez-de-chaussée) et vitraux, sur les deux façades visibles
+    const x0=-.5,x1=.5,y0=0,y1=MJQ_BH,z0=-.5,z1=.5,p=(x,y,z)=>Pc(x,y,z);
+    const FF={nz:[p(x1,y0,z0),p(x0,y0,z0),p(x0,y1,z0),p(x1,y1,z0)],nx:[p(x0,y0,z0),p(x0,y0,z1),p(x0,y1,z1),p(x0,y1,z0)],
+      pz:[p(x0,y0,z1),p(x1,y0,z1),p(x1,y1,z1),p(x0,y1,z1)],px:[p(x1,y0,z1),p(x1,y0,z0),p(x1,y1,z0),p(x1,y1,z1)]};
+    const NR={nz:[0,0,-1],nx:[-1,0,0],pz:[0,0,1],px:[1,0,0]};let idx=0;
+    for(const k of['nz','nx','pz','px']){const q=FF[k];if(Math.sign(mjqArea4(q))!==sg)continue;
+      const nr=NR[k],lum=.52+.48*Math.max(0,nr[0]*MJQ_L[0]+nr[1]*MJQ_L[1]+nr[2]*MJQ_L[2]);
+      mjqOuverture(g,q,(feat==='p'&&idx===0)?'porte':'vitrail',v*3+idx,Math.min(1.1,lum*kk),F);idx++}
+  }
   return MJQ_SP.m[key]={cv,ox,oy};
 }
 /* briques d'un étage (pour l'éboulement) : centre, dimensions, couleur */
@@ -117,7 +158,7 @@ function mjqCollapse(s,m,c){
   const d=ax==='x'?[sg,0,0]:[0,0,sg],b0=s.blocks[0];
   const pivot=[b0.x+d[0]*b0.w/2,0,b0.z+d[2]*b0.d/2];
   const a=[d[2],0,-d[0]];   // axe = haut × direction de chute
-  const tw=[];s.blocks.forEach((b,i)=>{for(const p of mjqBrickPieces(b.v|0,b.x,i*MJQ_BH,b.z))tw.push({c0:p.c,c:p.c.slice(),R:[1,0,0,0,1,0,0,0,1],dim:p.dim,col:p.col,seed:0})});
+  const tw=[];s.blocks.forEach((b,i)=>{for(const p of mjqBrickPieces(b.v|0,b.x,i*MJQ_BH,b.z))tw.push({c0:p.c,c:p.c.slice(),R:[1,0,0,0,1,0,0,0,1],dim:p.dim,col:p.col,seed:0,plate:p.plate})});
   s.col={t:0,phase:0,th:0,a,pivot,d,top:y,tw};
   s.ev.push({k:'crac'});
 }
@@ -132,13 +173,14 @@ function mjqColStep(s,dt){
       p.c=[K.pivot[0]+R[0]*r[0]+R[1]*r[1]+R[2]*r[2],K.pivot[1]+R[3]*r[0]+R[4]*r[1]+R[5]*r[2],K.pivot[2]+R[6]*r[0]+R[7]*r[1]+R[8]*r[2]];p.R=R}
     if(K.th>=.42){   // rupture : chaque pierre part avec la vitesse de son point dans la rotation
       K.phase=1;K.trel=K.t;const td=al*(K.t-t0),w=[K.a[0]*td,0,K.a[2]*td];
-      for(const p of K.tw){const r=[p.c[0]-K.pivot[0],p.c[1]-K.pivot[1],p.c[2]-K.pivot[2]],j=()=>(Math.random()-.5);
-        s.pc.push({c:p.c.slice(),v:[w[1]*r[2]-w[2]*r[1]+j()*.8,w[2]*r[0]-w[0]*r[2],w[0]*r[1]-w[1]*r[0]+j()*.8],R:p.R,
-          w:[w[0]+j()*1.6,j()*1.6,w[2]+j()*1.6],dim:p.dim,col:p.col,seed:p.seed,rest:false,hit:0})}
+      for(const p of K.tw){if(p.plate)continue;   // les sols intérieurs disparaissent : seules les briques tombent
+        const r=[p.c[0]-K.pivot[0],p.c[1]-K.pivot[1],p.c[2]-K.pivot[2]],j=()=>(Math.random()-.5);
+        s.pc.push({c:p.c.slice(),v:[(w[1]*r[2]-w[2]*r[1])*.32+j()*.4,(w[2]*r[0]-w[0]*r[2])*.5,(w[0]*r[1]-w[1]*r[0])*.32+j()*.4],R:p.R,
+          w:[w[0]+j()*1.2,j()*1.2,w[2]+j()*1.2],dim:p.dim,col:p.col,seed:p.seed,rest:false,hit:0})}
       K.tw=[];s.ev.push({k:'effondre'});
     }
   }
-  if(K.t>4.4&&!s.done)s.done='lose';
+  if(K.phase===1&&!s.done&&((K.t-K.trel>1.8&&s.pc.every(p=>p.rest))||K.t-K.trel>4))s.done='lose';
 }
 const MJQ_CELL=.12;
 function mjqGH(s,x,z){   // hauteur du sol (briques déjà posées + dessus de la tour) au point (x,z)
@@ -167,13 +209,13 @@ function mjqPhys(s,dt){
         if(vy<-1.6&&p.hit<=0&&s.ev.length<12){p.hit=.12;s.ev.push({k:'choc',r:.75+Math.random()*.5});for(let i=0;i<2;i++)s.dust.push({x:p.c[0]+(Math.random()-.5)*.4,y:gh+.04,z:p.c[2]+(Math.random()-.5)*.4,t:0,vx:(Math.random()-.5)*.6,vz:(Math.random()-.5)*.6})}
         p.v[1]=Math.abs(vy)>.8?-vy*.22:0;
       }
-      const fr=Math.max(0,1-(p.ice&&gh>.05?1.0:7)*dt),dm=Math.max(0,1-5*dt);
+      const fr=Math.max(0,1-(p.ice&&gh>.05?1.0:10)*dt),dm=Math.max(0,1-8*dt);
       p.v[0]*=fr;p.v[2]*=fr;p.w[0]*=dm;p.w[1]*=dm;p.w[2]*=dm;
       // la brique finit à plat : son petit côté (hauteur) est ramené vers le haut
       const cols=[[R[0],R[3],R[6]],[R[1],R[4],R[7]],[R[2],R[5],R[8]]];
       const sgn=cols[1][1]>0?-1:1,ax=[cols[1][0]*sgn,cols[1][1]*sgn,cols[1][2]*sgn],ang=Math.acos(Math.min(1,-ax[1])),ar=[ax[2],0,-ax[0]],al=Math.hypot(ar[0],ar[2]);
       if(ang>.01&&al>1e-4){p.w[0]+=ar[0]/al*ang*14*dt;p.w[2]+=ar[2]/al*ang*14*dt}
-      if(Math.hypot(p.v[0],p.v[1],p.v[2])<.08&&Math.hypot(p.w[0],p.w[1],p.w[2])<.12&&ang<.04){
+      if(Math.hypot(p.v[0],p.v[1],p.v[2])<.12&&Math.hypot(p.w[0],p.w[1],p.w[2])<.2&&ang<.06){
         p.rest=true;p.v=[0,0,0];p.w=[0,0,0];
         if(p.kill&&!s.col&&mjqGH(s,cx,cz)>.05&&gh>.05){s.pc.splice(k,1);continue}   // une brique ratée ne reste jamais sur le dessus de la tour
         const top=p.c[1]+ey;   // elle devient du « sol » : les suivantes se posent dessus
@@ -189,13 +231,24 @@ function mjqUpdate(s,dt){
   const m=s.mv;
   if(m){m.pos+=m.dir*m.v*dt;if(m.pos>s.A){m.pos=2*s.A-m.pos;m.dir=-1}else if(m.pos<-s.A){m.pos=-2*s.A-m.pos;m.dir=1}}
   if(s.col)mjqColStep(s,dt);
+  if(s.col&&s.col.phase===1){   // les gravats se calment peu à peu puis se figent pour de bon (ils restent à leur place)
+    const tt=s.col.t-s.col.trel;
+    if(tt>1.6)for(const p of s.pc)if(!p.rest){const d=Math.max(0,1-3*dt);p.v[0]*=d;p.v[2]*=d;p.w[0]*=d;p.w[1]*=d;p.w[2]*=d}
+    if(tt>3.2)for(const p of s.pc)if(!p.rest){p.rest=true;p.v=[0,0,0];p.w=[0,0,0]}
+  }
   mjqPhys(s,dt/2);mjqPhys(s,dt/2);
   for(const d of s.dust){d.t+=dt;d.x+=d.vx*dt;d.z+=d.vz*dt;d.y+=dt*.35}
   s.dust=s.dust.filter(d=>d.t<.9);
   for(const r of s.rings)r.t+=dt;s.rings=s.rings.filter(r=>r.t<.7);
   let tgt=s.blocks.length*MJQ_BH;
   if(s.fin)tgt+=Math.min(1.45,s.fin.t*.9);
-  if(s.col)tgt=s.col.phase===0?Math.max(.9,s.col.top*.6):.9;
+  if(s.col){
+    if(s.col.phase===0)tgt=Math.max(.9,s.col.top*.6);
+    else{   // après la chute la caméra descend/monte pour que le TAS de briques soit au milieu de l'écran
+      const hx=s.col.d[0]*3.1,hz=s.col.d[2]*3.1,Z=hx*Math.sin(MJQ_AZ)+hz*Math.cos(MJQ_AZ);
+      tgt=.3-((.05/MJQ_SC)+Z*Math.sin(MJQ_PI))/Math.cos(MJQ_PI);
+    }
+  }
   s.camY+=(tgt-s.camY)*Math.min(1,dt*(s.col?2.2:3.2));
   if(s.fin){
     s.fin.t+=dt;
@@ -494,7 +547,7 @@ function mjqDraw(g,s,W,H,tm){
     {const q=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([sx,sz])=>P(bl[0].x+sx*.62,0,bl[0].z+sz*.62));   // ombre de contact sur la neige
      g.beginPath();q.forEach((c,i)=>i?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1]));g.closePath();g.fillStyle='rgba(15,20,50,.30)';g.fill()}
     for(let i=0;i<bl.length;i++){
-      const b=bl[i],y0=i*MJQ_BH,sp=mjqSprite(F,b.v|0,1),q=Ph(b.x,y0,b.z);
+      const b=bl[i],y0=i*MJQ_BH,sp=mjqSprite(F,b.v|0,1,i===0?'p':'v'),q=Ph(b.x,y0,b.z);
       if(q[1]-sp.oy>H||q[1]-sp.oy+sp.cv.height<0)continue;   // hors de l'écran
       g.drawImage(sp.cv,q[0]-sp.ox,q[1]-sp.oy);
     }
@@ -531,7 +584,7 @@ function mjqDraw(g,s,W,H,tm){
     g.fillStyle=`rgba(${rc[0]},${rc[1]},${rc[2]},${off<tol?.42+.2*pulse:.34})`;g.fill();g.strokeStyle=`rgba(${rc[0]},${rc[1]},${rc[2]},.95)`;g.lineWidth=(off<tol?5:3)*u;g.stroke();
     g.strokeStyle=`rgba(${rc[0]},${rc[1]},${rc[2]},.55)`;g.lineWidth=2*u;g.beginPath();   // fils verticaux de la pierre à son ombre
     for(const[sx,sz]of[[-1,1],[1,1],[1,-1],[-1,-1]]){const a=P(cx+sx*m.w/2,y0+.006,cz+sz*m.d/2),b=P(cx+sx*m.w/2,y0+MJQ_HOV,cz+sz*m.d/2);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}g.stroke();
-    {const sp=mjqSprite(H*MJQ_SC,(s.n*5+2)%6,1.12),q=P(cx,y0+MJQ_HOV,cz);g.drawImage(sp.cv,q[0]-sp.ox,q[1]-sp.oy)}
+    {const sp=mjqSprite(H*MJQ_SC,(s.n*5+2)%6,1.12,'v'),q=P(cx,y0+MJQ_HOV,cz);g.drawImage(sp.cv,q[0]-sp.ox,q[1]-sp.oy)}
     const gw=300*u,gx=W/2,gy=H-34*u,sc=gw/2/1.6,ofs=Math.max(-1.6,Math.min(1.6,m.pos-top[ax]));
     g.fillStyle='rgba(10,14,40,.62)';g.beginPath();if(g.roundRect)g.roundRect(gx-gw/2-8*u,gy-14*u,gw+16*u,28*u,14*u);else g.rect(gx-gw/2,gy-14*u,gw,28*u);g.fill();
     g.fillStyle='rgba(90,255,140,.75)';g.fillRect(gx-tol*sc,gy-8*u,tol*2*sc,16*u);
