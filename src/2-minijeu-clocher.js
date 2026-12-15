@@ -242,7 +242,9 @@ function mjqPhys(s,dt){
         if(vy<-1.6&&p.hit<=0&&s.ev.length<12){p.hit=.12;s.ev.push({k:'choc',r:.75+Math.random()*.5});for(let i=0;i<2;i++)s.dust.push({x:p.c[0]+(Math.random()-.5)*.4,y:gh+.04,z:p.c[2]+(Math.random()-.5)*.4,t:0,vx:(Math.random()-.5)*.6,vz:(Math.random()-.5)*.6})}
         p.v[1]=Math.abs(vy)>.8?-vy*.22:0;
       }
-      if(s.col&&s.col.ctr&&!p.ice&&gh>.5&&(p.kick||0)<4){   // le tas est déjà haut : elle dégringole sur le côté au lieu de s'empiler en colonne
+      if(s.reloc&&s.col&&s.col.ctr&&!p.ice&&gh>(s.pileMax||.5)&&(p.kick||0)>=(s.kickMax===undefined?4:s.kickMax)){   // v3.160 : tas déjà trop haut (Notre-Dame) : la brique atterrit ailleurs sur les ruines
+        const a=Math.random()*6.283,r=1+Math.random()*s.reloc,K=s.col;p.c[0]=K.ctr[0]+Math.cos(a)*r*.9;p.c[2]=K.ctr[2]+Math.sin(a)*r*1.5;p.c[1]=Math.max(p.c[1],gh)+.3;p.v=[0,0,0];p.kick=0;continue}
+      if(s.col&&s.col.ctr&&!p.ice&&gh>(s.pileMax||.5)&&(p.kick||0)<(s.kickMax===undefined?4:s.kickMax)){   // le tas est déjà haut : elle dégringole sur le côté au lieu de s'empiler en colonne
         p.kick=(p.kick||0)+1;const K=s.col,dx=cx-K.ctr[0]+(Math.random()-.5)*.8,dz=cz-K.ctr[2]+(Math.random()-.5)*.8,dl=Math.hypot(dx,dz)||1;
         p.v=[dx/dl*(.8+Math.random()*.9),1+Math.random()*.6,dz/dl*(.8+Math.random()*.9)];p.c[1]+=.05;continue;
       }

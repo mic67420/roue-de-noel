@@ -288,3 +288,38 @@ if (!ok) { console.error('ÉCHEC mini-jeu'); process.exit(1); }
   console.log(`Église d'Alix : 30 parties finies (${casse} blocs cassés puis refaits), immobile ne perd jamais`, ok ? 'OK' : 'ÉCHEC');
   if (!ok) process.exitCode = 1;
 }
+
+// --- v3.160 : Notre-Dame (adultes) : 3 cœurs, 1 min 30, écroulement total ---
+{
+  const T3 = charger(null, 'mjnNew,mjnUpdate,mjnDrop,mjnBlocs');
+  let ok = true;
+  const jouer = (mode) => {   // mode : 'precis' (pose dans la zone), 'idle', 'hasard' (pose n'importe quand)
+    const s = T3.mjnNew(false); let n = 0, w = 0;
+    while (!s.done && n++ < 30 * 130) {
+      if (s.mv && !s.col && !s.fin) {
+        if (mode === 'precis' && Math.abs(s.mv.off) < s.mv.tol * .6) T3.mjnDrop(s);
+        if (mode === 'hasard' && Math.random() < .1) T3.mjnDrop(s);
+      }
+      T3.mjnUpdate(s, 1 / 30); s.ev.length = 0;
+    }
+    return s;
+  };
+  let win = 0, idleLose = 0, rdLose = 0, tFin = 0;
+  for (let g = 0; g < 25; g++) {
+    const a = jouer('precis'); if (a.done === 'win') win++; tFin = Math.max(tFin, a.t);
+    const b = jouer('idle'); if (b.done === 'lose' && b.col && b.col.why === 'temps' && b.t >= 90) idleLose++;
+    const c = jouer('hasard'); if (c.done === 'lose' && c.lives <= 0) rdLose++;
+  }
+  if (win < 25 || idleLose < 25 || rdLose < 20) ok = false;
+  const n0 = T3.mjnBlocs(0).length, n3 = T3.mjnBlocs(3).length;
+  if (n0 < 38 || n0 > 42 || n3 < n0 + 8) ok = false;
+  // 3 ratés : tout est en ruine (plus aucun bloc posé), 2 ratés : l'édifice tient
+  const s = T3.mjnNew(false); for (let i = 0; i < 12; i++) { s.mv.off = 0; T3.mjnDrop(s) }
+  s.mv.off = 1.6; T3.mjnDrop(s); s.mv.off = 1.6; T3.mjnDrop(s);
+  if (s.col || s.lives !== 1 || s.placed.length !== 12) ok = false;
+  s.mv.off = 1.6; T3.mjnDrop(s);
+  for (let i = 0; i < 30 * 10; i++) T3.mjnUpdate(s, 1 / 30);
+  if (!s.col || s.placed.length !== 0 || s.done !== 'lose') ok = false;
+  console.log(`Notre-Dame : précis gagne ${win}/25 (fini en ≤ ${tFin.toFixed(0)} s), immobile écroulé au temps ${idleLose}/25, hasard perd par 3 erreurs ${rdLose}/25, ${n0} blocs (cycle 2 : ${n3}), 3 ratés = ruine`, ok ? 'OK' : 'ÉCHEC');
+  if (!ok) process.exitCode = 1;
+}
