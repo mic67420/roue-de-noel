@@ -192,7 +192,7 @@ function hud(){
   }).join('');
   const c=S.current;
   $('turnCard').innerHTML=c>=0?`<span class="av">${av(c)}</span><span class="nm">${nm(c)}</span>`:`<span class="av">🎄</span><span class="nm">Qui va jouer ?</span>`;
-  $('hint').textContent=(!busy&&S.phase==='smallReady')?'👆 Glisse le doigt d’un geste vif pour lancer le dé':(!busy&&S.phase==='bigReady')?`${nm(c)}, lance la roue d’un geste du doigt !`:'';
+  $('hint').textContent=(!busy&&S.phase==='smallReady')?'👆 Attrape le dé, fais un geste vif et relâche : il part tout seul':(!busy&&S.phase==='bigReady')?`${nm(c)}, lance la roue d’un geste du doigt !`:'';
   $('game').classList.toggle('deMode',S.phase==='smallReady'||S.phase==='smallSpin');   // v3.162 : le dé a son écran, la roue est cachée
   $('bUndo').disabled=busy||!H.length;
   ['bRecap','bNew','bEnd'].forEach(id=>$(id).disabled=busy);
@@ -257,6 +257,8 @@ function gestSpeed(g,now){                                // vitesse du doigt en
 $('game').addEventListener('pointerdown',e=>{
   if(e.target.closest('.ib')||GST||busy||!S)return;
   const w=S.phase==='smallReady'?small:S.phase==='bigReady'?big:null;if(!w)return;
+  if(w===small&&!small.hit(e.clientX,e.clientY)){toast('Attrape le dé avec le doigt !');return}   // v3.166 : on saisit le dé, on fait le geste, le dé part quand on relève le doigt
+  if(w===small)small.grab(e.clientX,e.clientY);
   const r=w.cv.getBoundingClientRect();
   GST={id:e.pointerId,w,cx:r.left+r.width/2,cy:r.top+r.height/2,Rpx:Math.max(40,w.R*r.width/Math.max(1,w.S)),x0:e.clientX,y0:e.clientY,moved:false,a:null,pts:[],px:[[performance.now(),e.clientX,e.clientY]],len:0,lx:e.clientX,ly:e.clientY};
   GST.a=Math.atan2(e.clientY-GST.cy,e.clientX-GST.cx);GST.tot=0;
@@ -267,6 +269,7 @@ document.addEventListener('pointermove',e=>{
   const now=performance.now(),H=window.innerHeight;
   g.len+=Math.hypot(e.clientX-g.lx,e.clientY-g.ly);g.lx=e.clientX;g.ly=e.clientY;
   g.px.push([now,e.clientX,e.clientY]);while(g.px.length>2&&now-g.px[0][0]>120)g.px.shift();
+  if(g.w===small)small.move(e.clientX,e.clientY);
   TRL.pts.push([e.clientX,e.clientY]);
   const sp=gestSpeed(g,now);                                 // couleur : vert = court et lent, rouge = long et rapide
   TRL.k=Math.max(0,Math.min(1,.55*Math.min(1,sp/(H*6))+.45*Math.min(1,g.len/H)));
@@ -278,7 +281,7 @@ document.addEventListener('pointermove',e=>{
   g.pts.push([now,g.tot]);while(g.pts.length>2&&now-g.pts[0][0]>120)g.pts.shift();
 },{passive:true});
 function gestureEnd(e){
-  const g=GST;if(!g||(e&&e.pointerId!==g.id))return;GST=null;
+  const g=GST;if(!g||(e&&e.pointerId!==g.id))return;GST=null;if(g.w===small)small.release();
   if(busy||!S){trlEnd(true);return}
   const now=performance.now(),H=window.innerHeight,weak=()=>{trlEnd(true);g.w.rest();toast('Lance plus fort, d’un geste vif !')};
   if(!g.moved){trlEnd(true);toast('Glisse le doigt d’un geste vif pour lancer !');return}   // un simple toucher ne lance plus rien
@@ -286,7 +289,7 @@ function gestureEnd(e){
     const vit=gestSpeed(g,now);
     if(vit>=H*2&&g.len>=H*.15){   // v3.162 : le dé part dans la direction du geste ; plus le geste est vif, plus il rebondit
       const a=g.px[0],b=g.px[g.px.length-1],n=Math.round(6+Math.min(1,vit/(H*8))*8);
-      trlEnd(false);doSmall({dx:b[1]-a[1],dy:b[2]-a[2],n});return}
+      trlEnd(false);doSmall({dx:b[1]-a[1],dy:b[2]-a[2],n,x0:small.x,y0:small.y});return}
     weak();return;
   }
   const p=g.pts;let om=0;
@@ -299,7 +302,7 @@ async function doSmall(o){
   o=o||{};busy=true;S.phase='smallSpin';S.current=-1;hud();
   const idx=weightedPlayer(),n=o.n||8;
   AE.launch();
-  await small.spin(idx,{dur:2.4+n*.14,dx:o.dx,dy:o.dy,n});   // v3.162 : il rebondit sur les bords de l'écran puis s'arrête au centre, face au joueur tiré
+  await small.spin(idx,{dur:2.4+n*.14,dx:o.dx,dy:o.dy,n,x0:o.x0,y0:o.y0});   // v3.162 : il rebondit sur les bords de l'écran puis s'arrête au centre, face au joueur tiré
   S.current=idx;hud();
   AE.fanSmall();AE.p&&AE.p('sleigh_bells',1,.7);confetti(60);
   const p=PLAYERS[idx],lb=$('deLabel');

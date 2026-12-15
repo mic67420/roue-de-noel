@@ -59,7 +59,7 @@ class De{
   faceDe(j){return DE_G.faces.find(f=>f.joueur===j)}
   /* position à l'instant u (0..1) : renvoie x, y (pixels de la toile) et les compteurs de rebonds déjà faits */
   _pos(th,u){
-    const f=1-Math.pow(1-u,1.6),U=th.Wp/2+th.k*th.Wp*f,V=th.Hp/2+th.m*th.Hp*f;
+    const f=1-Math.pow(1-u,1.6),U=th.x0+(th.Wp/2+th.k*th.Wp-th.x0)*f,V=th.y0+(th.Hp/2+th.m*th.Hp-th.y0)*f;   // v3.166 : départ à l'endroit où le doigt a lâché le dé, arrivée au centre
     const tri=(X,L)=>{const m=((X%(2*L))+2*L)%(2*L);return m<=L?m:2*L-m};
     const nx=Math.abs(Math.floor(U/th.Wp)),ny=Math.abs(Math.floor(V/th.Hp));
     return{x:th.r+tri(U,th.Wp),y:th.r+tri(V,th.Hp),f,nx,ny,nb:nx+ny};
@@ -70,10 +70,11 @@ class De{
       const W=this.W||880,H=this.H||400,s=this.s||H*.16,r=s*1.3,Wp=Math.max(10,W-2*r),Hp=Math.max(10,H-2*r);
       let dx=opt.dx,dy=opt.dy;if(!(Math.hypot(dx||0,dy||0)>0)){const a=Math.random()*6.283;dx=Math.cos(a);dy=Math.sin(a)}
       const n=Math.max(3,Math.min(14,Math.round(opt.n||8))),sx=Math.sign(dx)||1,sy=Math.sign(dy)||1;
+      const x0=Math.max(0,Math.min(Wp,(opt.x0==null?W/2:opt.x0)-r)),y0=Math.max(0,Math.min(Hp,(opt.y0==null?H/2:opt.y0)-r));
       let best=null;                                         // (k,m) : |k|+|m| = n rebonds, direction la plus proche du geste
-      for(let k=0;k<=n;k++){const m=n-k,ux=k*Wp*sx,uy=m*Hp*sy,c=(ux*dx+uy*dy)/(Math.hypot(ux,uy)*Math.hypot(dx,dy));if(!best||c>best.c)best={k:k*sx,m:m*sy,c}}
+      for(let k=0;k<=n;k++){const m=n-k;for(const a of(k?[1,-1]:[1]))for(const b of(m?[1,-1]:[1])){const ux=Wp/2+k*a*Wp-x0,uy=Hp/2+m*b*Hp-y0,c=(ux*dx+uy*dy)/(Math.hypot(ux,uy)*Math.hypot(dx,dy)||1);if(!best||c>best.c)best={k:k*a,m:m*b,c}}}
       const D=opt.dur||4.5,fa=DE_G.faces.filter(f=>f.joueur===T),f=fa[Math.floor(Math.random()*fa.length)];
-      const th={t:0,D,Q:f.Q,k:best.k,m:best.m,Wp,Hp,r,res,T,rebond:0,rx:0,ry:0,mr:[this.M.slice()]};
+      const th={t:0,D,Q:f.Q,k:best.k,m:best.m,x0,y0,Wp,Hp,r,res,T,rebond:0,rx:0,ry:0,mr:[this.M.slice()]};
       // rotation « le dé roule » : on la calcule d'avance le long du chemin (480 pas), puis on ajoute une rotation de correction pour finir exactement sur la face tirée
       const N=480;let M=this.M.slice(),prev=this._pos(th,0);
       for(let i=1;i<=N;i++){
@@ -98,14 +99,25 @@ class De{
       if(u>=1){this.M=th.Q.slice();this.th=null;this.x=this.W/2;this.y=this.H/2;th.res(th.T)}
       return;
     }
-    this.x=this.W/2;this.y=this.H/2;
+    if(this.held){   // v3.166 : le dé est tenu au bout du doigt : il suit, roule et reste dans le terrain
+      const h=this.held,r=this.s*1.3,tx=Math.max(r,Math.min(this.W-r,h.x)),ty=Math.max(r,Math.min(this.H-r,h.y)),px=this.x,py=this.y;
+      const k=Math.min(1,dt*30);this.x+=(tx-this.x)*k;this.y+=(ty-this.y)*k;
+      const vx=this.x-px,vy=-(this.y-py),d=Math.hypot(vx,vy);
+      if(d>1e-6)this.M=DEM.mm(DEM.rot([-vy/d,vx/d,0],d/(this.s*.95)),this.M);
+      return}
+    const cx0=this.W/2,cy0=this.H/2,kb=Math.min(1,dt*9);
+    this.x+=(cx0-this.x)*kb;this.y+=(cy0-this.y)*kb;   // retour doux au centre (dé relâché sans lancer)
     const cur=(typeof S!=='undefined'&&S&&S.phase!=='smallReady'&&S.current>=0)?S.current:-1;
     if(cur>=0){   // joueur désigné : le dé reste face à nous, au centre
       const f=this.faceDe(cur);if(f)this.M=f.Q.slice();return}
     // attente : le dé tourne doucement sur lui-même au centre de l'écran
     this.M=DEM.mm(DEM.rot([0,1,0],dt*.7),DEM.mm(DEM.rot([1,0,0],dt*.22),this.M));
-    this.y=this.H/2+this.s*.06*Math.sin(this.t*2.1);
+    this.y+=this.s*.06*Math.sin(this.t*2.1)*dt*6;
   }
+  grab(x,y){this.held={x,y}}
+  move(x,y){if(this.held){this.held.x=x;this.held.y=y}}
+  release(){this.held=null}
+  hit(x,y){return Math.hypot(x-this.x,y-this.y)<=this.s*1.7}
   draw(){
     if(!this.S)this.resize();
     const g=this.g,W=this.W,H=this.H;if(!W||!this.segs.length)return;
