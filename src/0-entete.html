@@ -158,15 +158,12 @@ input[type=range]{width:52vh;height:5vh;accent-color:#f5c542}
 @media (orientation:portrait){#rotate{display:flex}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes letterIn{0%{opacity:0;transform:translateY(5vh) scale(.5)}100%{opacity:1;transform:none}}
-.sacBox{position:relative;height:56vh;width:48vh;margin:1vh auto 0;cursor:pointer;transform-origin:50% 95%}
-.sacSvg{position:absolute;inset:0;width:100%;height:100%;z-index:2;filter:drop-shadow(0 1.5vh 2vh rgba(0,0,0,.5))}
-.sacGift{position:absolute;left:50%;top:12%;font-size:0;z-index:1;transform:translateX(-50%);line-height:1}
+.sacBox{position:relative;height:56vh;width:56vh;margin:1vh auto 0;cursor:pointer;transform-origin:50% 95%}
+.sacCv{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 1.5vh 2vh rgba(0,0,0,.4))}
 .sacBox.secoue{animation:sacShake .22s linear infinite}
-.sacBox.ouvre .sacGift{font-size:24vh;animation:sacOut 1s cubic-bezier(.2,1.4,.4,1) both;z-index:3}
-.sacBox.ouvre .sacSvg{animation:sacDown 1s both}
+.sacBox.ouvre{animation:sacPop 1s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes sacShake{0%,100%{transform:rotate(0) scale(1)}25%{transform:rotate(-9deg) scale(1.04,.96)}50%{transform:rotate(0) scale(.96,1.05)}75%{transform:rotate(9deg) scale(1.04,.96)}}
-@keyframes sacOut{0%{transform:translate(-50%,40%) scale(.2);opacity:0}100%{transform:translate(-50%,-14%) scale(1);opacity:1}}
-@keyframes sacDown{0%{transform:scale(1)}100%{transform:translateY(8%) scale(.8)}}
+@keyframes sacPop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1.12)}}
 @keyframes pop{0%{transform:scale(0) rotate(-12deg);opacity:0}60%{transform:scale(1.22) rotate(4deg);opacity:1}100%{transform:scale(1);opacity:1}}
 @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-3vh)}}
 @keyframes spin{to{transform:rotate(360deg)}}

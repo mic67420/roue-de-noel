@@ -450,3 +450,6 @@ Plus de durée divisée par `MJK()` (catapulte et traversée restent à 60 s à 
 
 ## v3.152 : 1er lancer de chaque joueur = toujours une case qui donne un cadeau (demande de Mic)
 `pickSeg` : tant que `S.vu[joueur]` est faux (1er lancer de la grande roue), seules les cases `gift` (mini-jeu), `double` (×2, clocher) et `autre` (cadeau pour un autre) peuvent sortir ; dès le 2e lancer, toutes les cases (poids d'Alix pour « Pas de chance » inchangé). Remplace la règle v3.142 « on écarte seulement les cases impossibles ». Test : `tools/test-logique.js`.
+
+## v3.153 : écran de tirage = cadeau 3D qui tourne (demande de Mic : « la boîte trouée est ridicule »)
+`SAC_SVG` (boîte à trou) supprimée. `cadeau3D(canvas)` (fichier 2-regles, avant `revealNum`) : cube rouge à rubans dorés et nœud, projection maison, canvas 560×560, arrêt tout seul quand le canvas quitte la page (`isConnected`) ; `.sacBox` carré (56vh), `.sacCv`. `revealNum` : le cadeau tourne doucement, un toucher le fait tourner très vite en tremblant 1,5 s (`g3.vit`), puis il grossit avec rebond (`sacPop`) + flash + confettis. `MJ_TEST.cadeau3D` exporté. Vérifié par captures Playwright (`/tmp/smoke/cad.js`). La transition `trans` (cadeau qui s'ouvre avec le titre de la case) n'a PAS été modifiée.

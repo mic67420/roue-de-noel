@@ -338,15 +338,69 @@ async function relaunch(ico,msg){
   await sleep(2000);clearUI();return'relaunch';
 }
 /* v3.107 : le cadeau sort d'un grand sac secoué (plus de numéro) */
-const SAC_SVG=`<svg viewBox="0 0 200 230" class="sacSvg"><defs><linearGradient id="bx1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e53935"/><stop offset=".55" stop-color="#c62828"/><stop offset="1" stop-color="#8e1620"/></linearGradient><linearGradient id="bx2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a6e"/><stop offset="1" stop-color="#e53935"/></linearGradient><radialGradient id="bx3" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#050509"/><stop offset="1" stop-color="#241018"/></radialGradient></defs><ellipse cx="100" cy="222" rx="88" ry="9" fill="rgba(0,0,0,.35)"/><rect x="22" y="92" width="156" height="126" rx="8" fill="url(#bx1)" stroke="#5a0d14" stroke-width="5"/><rect x="88" y="92" width="24" height="126" fill="#ffd54a" stroke="#a87a10" stroke-width="3"/><path d="M14 92 L40 52 L160 52 L186 92 Z" fill="url(#bx2)" stroke="#5a0d14" stroke-width="5" stroke-linejoin="round"/><ellipse cx="100" cy="72" rx="52" ry="15" fill="#ffd54a" stroke="#a87a10" stroke-width="4"/><ellipse cx="100" cy="72" rx="44" ry="11" fill="url(#bx3)"/><path d="M100 150 C70 120 56 146 82 156 Z M100 150 C130 120 144 146 118 156 Z" fill="#ffd54a" stroke="#a87a10" stroke-width="4" stroke-linejoin="round"/><circle cx="100" cy="153" r="10" fill="#ffc21a" stroke="#a87a10" stroke-width="4"/></svg>`;
+/* v3.152 : cadeau 3D qui tourne (canvas, ≈ 1 ms/image) à la place de la « boîte trouée » : cube rouge, rubans dorés, nœud. */
+function cadeau3D(cv){
+  const g=cv.getContext('2d'),W=cv.width,H=cv.height;
+  const st={ang:.6,vit:.9,t:0,run:true,sc:1};
+  const L=(()=>{const v=[-.4,.8,.5],n=Math.hypot(...v);return v.map(x=>x/n)})();
+  const TILT=.5,ct=Math.cos(TILT),stt=Math.sin(TILT);
+  function rot(p,a){const c=Math.cos(a),s=Math.sin(a);let x=p[0]*c+p[2]*s,z=-p[0]*s+p[2]*c,y=p[1];
+    return [x,y*ct-z*stt,y*stt+z*ct]}   // yaw puis inclinaison vers la caméra
+  function P(p,a,u){const r=rot(p,a),f=4.2/(4.2+r[2]*.35);return [W/2+r[0]*u*f,H*.54-r[1]*u*f,r[2]]}
+  function shade(n,a){const r=rot(n,a);return .5+.5*Math.max(0,r[0]*L[0]+r[1]*L[1]+r[2]*L[2])}
+  const col=(c,k)=>`rgb(${c[0]*k|0},${c[1]*k|0},${c[2]*k|0})`;
+  const RED=[222,40,48],GOLD=[255,205,60];
+  const FACES=[[[0,1,0],[1,0,0],[0,0,1]],[[0,-1,0],[1,0,0],[0,0,-1]],[[1,0,0],[0,0,-1],[0,1,0]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[-1,0,0],[0,1,0]]];
+  function pt(n,u,v,s,t,hz){return [n[0]+u[0]*s+v[0]*t,n[1]+u[1]*s+v[1]*t,n[2]+u[2]*s+v[2]*t]}
+  function quad(a,u,pts,fill){g.beginPath();pts.forEach((q,i)=>{const r=P(q,a,u);i?g.lineTo(r[0],r[1]):g.moveTo(r[0],r[1])});g.closePath();g.fillStyle=fill;g.fill()}
+  function draw(){
+    const a=st.ang,u=W*.26*st.sc,B=Math.sin(st.t*2.2)*.05;
+    g.clearRect(0,0,W,H);
+    // ombre au sol
+    g.save();g.translate(W/2,H*.9);g.scale(1,.22);g.beginPath();g.arc(0,0,u*1.25*(1-B*.6),0,7);g.fillStyle='rgba(0,0,0,.35)';g.fill();g.restore();
+    g.save();g.translate(0,-B*u*.9);
+    for(const [n,uu,vv] of FACES){
+      const rn=rot(n,a);if(rn[2]<=0.001)continue;
+      const k=shade(n,a);
+      quad(a,u,[pt(n,uu,vv,-1,-1),pt(n,uu,vv,1,-1),pt(n,uu,vv,1,1),pt(n,uu,vv,-1,1)],col(RED,k));
+      const w=.2,gk=Math.min(1,k+.1);
+      quad(a,u,[pt(n,uu,vv,-w,-1),pt(n,uu,vv,w,-1),pt(n,uu,vv,w,1),pt(n,uu,vv,-w,1)],col(GOLD,gk));
+      quad(a,u,[pt(n,uu,vv,-1,-w),pt(n,uu,vv,1,-w),pt(n,uu,vv,1,w),pt(n,uu,vv,-1,w)],col(GOLD,gk));
+      g.strokeStyle='rgba(60,8,14,.55)';g.lineWidth=Math.max(2,u*.03);g.lineJoin='round';
+      g.beginPath();[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([s,t],i)=>{const r=P(pt(n,uu,vv,s,t),a,u);i?g.lineTo(r[0],r[1]):g.moveTo(r[0],r[1])});g.closePath();g.stroke();
+    }
+    // nœud : 2 boucles dorées + noyau, posés sur le dessus
+    const loops=[1,-1].map(d=>{const pts=[];for(let i=0;i<20;i++){const t=i/20*6.2832;pts.push([d*(.5+.46*Math.cos(t)),1.04+.36+.34*Math.sin(t),0])}return {d,pts}});
+    loops.forEach(l=>{
+      l.c=P([l.d*.5,1.4,0],a,u);
+      g.beginPath();l.pts.forEach((q,i)=>{const r=P(q,a,u);i?g.lineTo(r[0],r[1]):g.moveTo(r[0],r[1])});g.closePath();
+      g.fillStyle=col(GOLD,.85);g.fill();g.strokeStyle='rgba(120,80,0,.9)';g.lineWidth=u*.035;g.stroke();
+      g.beginPath();l.pts.forEach((q,i)=>{const r=P([q[0]*.62+l.d*.19,1.4+(q[1]-1.4)*.55,0],a,u);i?g.lineTo(r[0],r[1]):g.moveTo(r[0],r[1])});g.closePath();
+      g.fillStyle=col(RED,.5);g.fill();
+    });
+    const kn=P([0,1.38,0],a,u);g.beginPath();g.arc(kn[0],kn[1],u*.2,0,7);
+    const gr=g.createRadialGradient(kn[0]-u*.06,kn[1]-u*.07,u*.02,kn[0],kn[1],u*.2);gr.addColorStop(0,'#fff0a0');gr.addColorStop(1,'#d89a10');g.fillStyle=gr;g.fill();
+    g.strokeStyle='rgba(120,80,0,.9)';g.lineWidth=u*.035;g.stroke();
+    g.restore();
+  }
+  let last=0;
+  function loop(ts){
+    if(!st.run||!cv.isConnected)return;
+    const dt=Math.min(.05,Math.max(0,(ts-last)/1000));last=ts;
+    st.t+=dt;st.ang+=st.vit*dt;draw();requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(ts=>{last=ts;loop(ts)});
+  st.stop=()=>{st.run=false};
+  return st;
+}
 async function revealNum(n,sub){
-  const el=ov(`<div class="burst"></div><div class="sub">${sub}</div><div class="sacBox" id="sacBox">${SAC_SVG}<div class="sacGift">🎁</div></div><div class="tapHint" id="sacHint">👆 Touche la boîte pour piocher un cadeau !</div>`,'gift');
-  const box=el.querySelector('#sacBox');
+  const el=ov(`<div class="burst"></div><div class="sub">${sub}</div><div class="sacBox" id="sacBox"><canvas class="sacCv" width="560" height="560"></canvas></div><div class="tapHint" id="sacHint">👆 Touche le cadeau pour le découvrir !</div>`,'gift');
+  const box=el.querySelector('#sacBox'),g3=cadeau3D(box.querySelector('canvas'));
   await waitTap(box,500);
   el.querySelector('#sacHint').remove();
-  box.classList.add('secoue');AE.rumble&&AE.rumble(1.5);AE.p&&AE.p('whoosh_deep',1,.5);
+  g3.vit=7;box.classList.add('secoue');AE.rumble&&AE.rumble(1.5);AE.p&&AE.p('whoosh_deep',1,.5);
   await sleep(1500);
-  box.classList.remove('secoue');box.classList.add('ouvre');flash(el);AE.bells&&AE.bells();if(AE.p){AE.p('gift_open',1,.9);AE.p('cheer_kids',1,.6,.2)}confetti(90);
+  g3.vit=1.6;box.classList.remove('secoue');box.classList.add('ouvre');flash(el);AE.bells&&AE.bells();if(AE.p){AE.p('gift_open',1,.9);AE.p('cheer_kids',1,.6,.2)}confetti(90);
   el.insertAdjacentHTML('beforeend',tapHint());
   await sleep(500);await waitTap(el,1000);
 }
