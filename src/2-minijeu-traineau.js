@@ -332,9 +332,9 @@ async function mjMenu(){
   const alix=PLAYERS.findIndex(p=>p.name==='Alix');
   let msg='Choisis un mini-jeu à essayer';
   while(true){
-    const L=mjListe().concat([{id:'clocher',nom:'🔔 Le clocher (double cadeau)',fn:mjClocher,emo:'🔔'},{id:'eglise',nom:'⛪ La petite église (double cadeau, Alix)',fn:mjEglise,emo:'⛪'},{id:'notredame',nom:'🏰 Notre-Dame (double cadeau, adultes)',fn:mjNotreDame,emo:'🏰'},{id:'duel',nom:'💣 Duel de la bombe (2 joueurs)',fn:p=>mjDuel(p,p===alix?0:1),emo:'💣'}]);   // v3.109 : hors tirage au hasard, réservé à la case Double cadeau
+    const L=mjListe().concat([{id:'clocher',nom:'🔔 Le clocher (double cadeau)',fn:mjClocher,emo:'🔔',seul:'a'},{id:'eglise',nom:'⛪ La petite église (double cadeau, Alix)',fn:mjEglise,emo:'⛪',seul:'x'},{id:'notredame',nom:'🏰 Notre-Dame (double cadeau, adultes)',fn:mjNotreDame,emo:'🏰',seul:'a'},{id:'duel',nom:'💣 Duel de la bombe (2 joueurs)',fn:p=>mjDuel(p,p===alix?0:1),emo:'💣'}]);   // v3.109 : hors tirage au hasard, réservé à la case Double cadeau
     const el=ov(`<h2>🎮 Tester les mini-jeux</h2><div class="sub s">${msg}</div>
-      ${L.map(j=>`<div class="btnRow"><button class="btn g" data-t="${j.id}:0">${j.nom} · adultes</button><button class="btn g" data-t="${j.id}:${alix}">${j.nom} · Alix (facile)</button></div>`).join('')}
+      ${L.map(j=>`<div class="btnRow">${j.seul!=='x'?`<button class="btn g" data-t="${j.id}:0">${j.nom} · adultes</button>`:''}${j.seul!=='a'?`<button class="btn g" data-t="${j.id}:${alix}">${j.nom} · Alix (facile)</button>`:''}</div>`).join('')}
       <div class="btnRow"><button class="btn r" data-t="x">↩️ Retour aux réglages</button></div>`);
     const t=await new Promise(r=>el.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)r(b.dataset.t)}));
     clearUI();
