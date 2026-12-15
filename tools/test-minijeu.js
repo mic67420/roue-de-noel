@@ -1,6 +1,6 @@
 // Teste les règles du mini-jeu du traîneau sans écran : un joueur qui esquive doit gagner, un joueur immobile doit perdre.
 const { charger } = require('./_faux-navigateur.js');
-const T = charger(null, 'mjdNew,mjdUpdate,mjNew,mjUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjqNew,mjqUpdate,mjqDrop');
+const T = charger(null, 'mjdNew,mjdUpdate,mjNew,mjUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjqNew,mjqUpdate,mjqDrop,mjeNew,mjeUpdate,mjeDrop');
 let ok = true;
 const dt = 1 / 60, MJ_ZS = .86;
 function jouer(easy, bot) {
@@ -267,4 +267,24 @@ if (!ok) { console.error('ÉCHEC mini-jeu'); process.exit(1); }
   const bon = gagneBot >= N * .95 && perdIdle >= N * .95 && finis === N && alixGagne >= N * .5 && fuseOk === N && tempsOk === N && alixConst === N && adulteAcc >= N * .9;
   console.log(`Duel de la bombe : robot contre immobile ${gagneBot}/${N} et ${perdIdle}/${N}, deux robots précis terminent ${finis}/${N} (mèche 45-60 s ${fuseOk}/${N}), bombe qui accélère ${adulteAcc}/${N}, constante avec Alix ${alixConst}/${N}, Alix contre adulte brouillon ${alixGagne}/${N}`, bon ? 'OK' : 'ÉCHEC');
   if (!bon) process.exitCode = 1;
+}
+
+// --- v3.156 : la petite église d'Alix (blocs, recommencer sans limite) ---
+{
+  const T2 = charger(null, 'mjeNew,mjeUpdate,mjeDrop');
+  let ok = true, casse = 0;
+  for (let g = 0; g < 30; g++) {
+    const s = T2.mjeNew(true); let n = 0;
+    while (!s.fin && n++ < 5000) {
+      if (s.mv) { if (Math.random() < .3) { s.mv.off = 1.2; casse++ } else s.mv.off = 0; T2.mjeDrop(s) }
+      T2.mjeUpdate(s, 1 / 30); s.ev.length = 0;
+    }
+    if (!s.fin || s.n !== s.N) ok = false;
+    for (let i = 0; i < 400; i++) T2.mjeUpdate(s, 1 / 30);
+    if (s.done !== 'win') ok = false;
+  }
+  const s = T2.mjeNew(true); for (let i = 0; i < 200; i++) T2.mjeUpdate(s, 1 / 30);
+  if (s.done) ok = false;
+  console.log(`Église d'Alix : 30 parties finies (${casse} blocs cassés puis refaits), immobile ne perd jamais`, ok ? 'OK' : 'ÉCHEC');
+  if (!ok) process.exitCode = 1;
 }

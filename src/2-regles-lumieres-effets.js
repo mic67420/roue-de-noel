@@ -445,7 +445,7 @@ const TR={
   echange:{t:'ÉCHANGE !',s:'Choisis un de tes cadeaux, puis un cadeau d’un autre joueur : vous échangez',c:'#4a90ff',ic:'echange'},
   bouclier:{t:'BOUCLIER !',s:'Choisis un de tes cadeaux : plus personne ne pourra te le prendre',c:'#5ab0f0',ic:'bouclier'},
   autre:{t:'CADEAU POUR UN AUTRE !',s:'Choisis un joueur : tu piocheras un cadeau dans la grande boîte pour lui',c:'#f0589e',ic:'autre'},
-  double:{t:'DOUBLE CADEAU !',s:'Construis le clocher (une seule chance). Réussis, et tu plonges la main 2 fois dans la grande boîte',c:'#ffc030',ic:'double'},
+  double:{t:'DOUBLE CADEAU !',s:'Construis le clocher (une seule chance ; Alix construit une petite église, sans limite d’essais pour les blocs). Réussis, et tu plonges la main 2 fois dans la grande boîte',c:'#ffc030',ic:'double'},
   duel:{t:'DUEL !',s:'Choisis un adversaire. Le premier à gagner 2 manches vole un cadeau à l’autre',c:'#90a4ae',ic:'duel'},
   pas:{t:'PERDU !',s:'Dommage, tu passes ton tour',c:'#8cc0f0',ic:'pas',lose:1},
   gagne:{t:'GAGNÉ !',s:'Bravo, tu as réussi !',c:'#3ae070',ic:'gift',win:1},
@@ -508,7 +508,7 @@ async function resolveSeg(seg){
       // v3.109 : le double cadeau se gagne en construisant le clocher (UNE seule chance depuis v3.154)
       {let ok=false;MJ.memeJeu=true;
        MJ.cyc=(S.mj&&S.mj.cyc&&S.mj.cyc[me])||1;
-       MJ.essai=1;ok=await mjClocher(me);clearUI();
+       MJ.essai=1;ok=await(PLAYERS[me].name==='Alix'?mjEglise(me):mjClocher(me));clearUI();
        MJ.cyc=1;
        MJ.essai=undefined;MJ.memeJeu=false;
        if(!ok)return'ok'}
