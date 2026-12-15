@@ -28,7 +28,6 @@ const MJE_P=[
   {nom:'La cheminée',         k:'chem',b:[.4,.65,1.42,2.1,-1.05,-.8],c:0,ord:12},
   {nom:'Le milieu du clocher',k:'box',b:[-.6,.6,.8,1.5,1.0,1.9],  c:4,ord:15,f:'fente'},
   {nom:'Le haut du clocher',  k:'box',b:[-.6,.6,1.5,2.2,1.0,1.9], c:3,ord:16,f:'beffroi'},
-  {nom:'La cloche',           k:'cloche',b:[-.2,.2,1.58,2.06,1.55,1.75],c:0,ord:17},
   {nom:'La flèche',           k:'fleche',b:[-.7,.7,2.2,3.3,.9,2.0],c:0,ord:18},
   {nom:'La croix',            k:'croix',b:[-.14,.14,3.3,3.8,1.35,1.55],c:0,ord:19}
 ];
@@ -43,7 +42,7 @@ function mjeCentre(pc,ax){const i=ax==='x'?0:4;return(pc.b[i]+pc.b[i+1])/2}
 function mjeTol(pc,ax){const i=ax==='x'?0:4;return Math.max(.22,Math.min(.45,.3*(pc.b[i+1]-pc.b[i])))}
 function mjeSpawn(s){
   const pc=MJE_P[s.n],ax=s.n%2?'z':'x',side=Math.random()<.5?-1:1;
-  s.mv={ax,off:side*s.A,dir:-side,v:.95,tol:mjeTol(pc,ax)};
+  s.mv={ax,off:side*s.A,dir:-side,v:1.19,tol:mjeTol(pc,ax)};
 }
 /* le bloc se brise en petites briques qui tombent (moteur de gravats du clocher) */
 function mjeCasse(s,pc,dx,dz,sg){
@@ -149,12 +148,6 @@ function mjeDessinBloc(g,P,pc,dx,dy,dz,pu,sg,s,tm){
   }else if(pc.k==='chem'){
     mjqBox(g,P,X0,X1,Y0,Y1,Z0,Z1,[150,72,56],{brique:MJQ_MORT});
     mjqBox(g,P,X0-.03,X1+.03,Y1,Y1+.06,Z0-.03,Z1+.03,[240,244,252],{plat:true});
-  }else if(pc.k==='cloche'){
-    const top=P(xc,Y1,zc),bot=P(xc,Y0,zc),hh=bot[1]-top[1],w=hh*.42;
-    g.save();g.translate(top[0],top[1]);g.rotate(s.bell||0);
-    const gr=g.createLinearGradient(-w,0,w,0);gr.addColorStop(0,'#a8741a');gr.addColorStop(.45,'#ffe27a');gr.addColorStop(1,'#9a6410');
-    g.fillStyle=gr;g.beginPath();g.moveTo(-w*.3,0);g.bezierCurveTo(-w*.35,hh*.45,-w*.9,hh*.65,-w,hh*.9);g.lineTo(w,hh*.9);g.bezierCurveTo(w*.9,hh*.65,w*.35,hh*.45,w*.3,0);g.closePath();g.fill();
-    g.strokeStyle='#5a3a08';g.lineWidth=Math.max(1,pu*.03);g.stroke();g.fillStyle='#5a3a08';g.beginPath();g.arc(0,hh*.92,w*.2,0,7);g.fill();g.restore();
   }else if(pc.k==='fleche'){
     mjqPyr(g,P,[[X0,Y0,Z1],[X1,Y0,Z1],[X1,Y0,Z0],[X0,Y0,Z0]],[xc,Y1,zc],MJE_ARD,{assises:8,px:pu});
   }else if(pc.k==='croix'){
@@ -207,8 +200,6 @@ function mjeDraw(g,s,W,H,tm){
     g.fillStyle=`rgb(${rc[0]},${rc[1]},${rc[2]})`;g.strokeStyle='#fff';g.lineWidth=2.5*u;g.beginPath();g.arc(gx+ofs*sc,gy,10*u,0,7);g.fill();g.stroke();
     if(ok){g.font=`bold ${22*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='bottom';g.lineWidth=4*u;g.strokeStyle='#0a1240';g.strokeText('TOUCHE !',gx,gy-20*u);g.fillStyle='#8bff9c';g.fillText('TOUCHE !',gx,gy-20*u)}
   }
-  // cloche qui sonne à la fin : lueur
-  if(s.fin&&s.fin.t>.3&&s.fin.t<1.8){const c=P(0,1.85,1.65);g.strokeStyle=`rgba(255,240,170,${1-(s.fin.t-.3)/1.5})`;g.lineWidth=4*u;for(let i=1;i<=3;i++){g.beginPath();g.arc(c[0],c[1],pu*(.15+(s.fin.t-.3)*.5*i),0,7);g.stroke()}}
   // briques qui tombent
   for(const p of s.pc){const h=p.c[1];if(h>5)continue;const q=P(p.c[0],0,p.c[2]),r=Math.max(p.dim[0],p.dim[2])*pu*.6;g.fillStyle=`rgba(20,25,50,${.30*(1-Math.min(1,h/5))})`;g.beginPath();g.ellipse(q[0],q[1],r,r*.35,0,0,7);g.fill()}
   const lib=s.pc.map(p=>({p,z:P(p.c[0],p.c[1],p.c[2])[2]})).sort((a,b)=>b.z-a.z);
@@ -231,7 +222,7 @@ function mjeHud(g,s,W,H,me,tm){
 function mjEglise(me){
   return mjRunner(me,{
     son:{pose:[['ob_knock',.55,.9],['thud_snow',.9,.5,.02]],parfait:[['chime',1.1,.7],['ob_knock',.5,.7]],rate:[['ob_break',.8,.8],['thud_snow',.7,.7,.1]],
-      toit:[['whoosh_swipe',.8,.7],['ob_slam',.7,.5,.4]],cloche:[['bells_hit',.8,1],['bells_hit',1.2,.6,.3],['fireworks',1,.6,.6],['hohoho',1,.7,.9]],choc:[['ob_knock',.45,.55],['thud_snow',.8,.5]]},
+      toit:[['whoosh_swipe',.8,.7],['ob_slam',.7,.5,.4]],cloche:[['cloche_volee',1,1]],choc:[['ob_knock',.45,.55],['thud_snow',.8,.5]]},
     nouveau:mjeNew,maj:mjeUpdate,dessin:mjeDraw,hud:mjeHud,
     tap:s=>mjeDrop(s),clavier:s=>mjeDrop(s),
     intro:['La petite église !','Touche l’écran quand le bloc est au-dessus de sa place (le repère devient vert)','Si le bloc tombe, ce n’est pas grave : tu peux recommencer autant de fois que tu veux !']
