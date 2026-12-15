@@ -197,7 +197,7 @@ function hud(){
   }).join('');
   const c=S.current;
   $('turnCard').innerHTML=c>=0?`<span class="av">${av(c)}</span><span class="nm">${nm(c)}</span>`:`<span class="av">🎄</span><span class="nm">Qui va jouer ?</span>`;
-  $('hint').textContent=(!busy&&S.phase==='smallReady')?'👆 Touche pour lancer le dé':(!busy&&S.phase==='bigReady')?`${nm(c)}, tape ou lance la roue du doigt !`:'';
+  $('hint').textContent=(!busy&&S.phase==='smallReady')?'👆 Glisse le doigt d’un geste vif pour lancer le dé':(!busy&&S.phase==='bigReady')?`${nm(c)}, lance la roue d’un geste du doigt !`:'';
   $('bUndo').disabled=busy||!H.length;
   ['bRecap','bNew','bEnd'].forEach(id=>$(id).disabled=busy);
   $('bSon').textContent=AE.vol.mute?'🔇':'🔊';
@@ -213,40 +213,88 @@ function showScreen(id){
 
 /* ============ DEROULEMENT D'UN TOUR ============ */
 document.addEventListener('pointerdown',()=>{});
-/* v3.131 : lancer la roue AU DOIGT. Tape = lancer automatique comme avant ; glisser le doigt autour de la roue (vers la gauche ou vers la droite)
-   = la roue suit le doigt, puis part avec la vitesse réelle du geste et ralentit toute seule (inertie réelle, mêmes picots et même aiguille). */
+/* v3.145 : on lance AU DOIGT SEULEMENT (un simple toucher ne fait plus rien), avec une FLÈCHE qui montre le geste : elle suit le doigt,
+   passe du vert (geste court et lent) au rouge (geste long et rapide), puis s'estompe après le relâchement.
+   Grande roue : la roue suit le doigt puis part avec la vitesse réelle du geste (inertie réelle). Dé : un geste assez vif le lance. */
 let GST=null;
+const TRL={cv:null,g:null,pts:[],k:0,fade:0,raf:0,d:1};
+function trlInit(){
+  if(TRL.cv)return;const c=document.createElement('canvas');c.id='trail';
+  c.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:96';
+  document.body.appendChild(c);TRL.cv=c;TRL.g=c.getContext('2d');
+}
+function trlDraw(now){
+  const c=TRL.cv,g=TRL.g;if(!c)return 0;
+  const d=Math.min(window.devicePixelRatio||1,2),W=window.innerWidth,H=window.innerHeight;
+  if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}
+  g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);
+  const al=TRL.fade?Math.max(0,1-(now-TRL.fade)/700):1,P=TRL.pts;
+  if(al<=0||P.length<2)return al;
+  const sc=H/393,col=a=>`hsla(${Math.round(120*(1-TRL.k))},95%,52%,${a})`;
+  g.save();g.lineCap='round';g.lineJoin='round';g.shadowColor=col(al);g.shadowBlur=14*sc;
+  const n=P.length;
+  for(let i=1;i<n;i++){                                   // trait qui grossit vers la pointe
+    g.strokeStyle=col(al*(.35+.65*i/n));g.lineWidth=(3+9*i/n)*sc;
+    g.beginPath();g.moveTo(P[i-1][0],P[i-1][1]);g.lineTo(P[i][0],P[i][1]);g.stroke();
+  }
+  const e=P[n-1];let q=P[0];for(let i=n-2;i>=0;i--){q=P[i];if(Math.hypot(e[0]-q[0],e[1]-q[1])>=26*sc)break}
+  const an=Math.atan2(e[1]-q[1],e[0]-q[0]),hl=34*sc,hw=20*sc;   // pointe de la flèche
+  g.fillStyle=col(al);g.strokeStyle='rgba(255,255,255,'+(.8*al).toFixed(2)+')';g.lineWidth=2*sc;
+  g.beginPath();g.moveTo(e[0]+Math.cos(an)*hl*.55,e[1]+Math.sin(an)*hl*.55);
+  g.lineTo(e[0]-Math.cos(an)*hl*.45+Math.cos(an+1.5708)*hw,e[1]-Math.sin(an)*hl*.45+Math.sin(an+1.5708)*hw);
+  g.lineTo(e[0]-Math.cos(an)*hl*.45-Math.cos(an+1.5708)*hw,e[1]-Math.sin(an)*hl*.45-Math.sin(an+1.5708)*hw);
+  g.closePath();g.fill();g.stroke();g.restore();
+  return al;
+}
+function trlLoop(now){
+  TRL.raf=0;const al=trlDraw(now);
+  if(TRL.fade&&al<=0){TRL.pts=[];TRL.fade=0;if(TRL.cv)TRL.g.clearRect(0,0,TRL.cv.width,TRL.cv.height);return}
+  TRL.raf=requestAnimationFrame(trlLoop);
+}
+function trlStart(x,y){trlInit();TRL.pts=[[x,y]];TRL.k=0;TRL.fade=0;if(!TRL.raf)TRL.raf=requestAnimationFrame(trlLoop)}
+function trlEnd(weak){if(weak)TRL.k=Math.min(TRL.k,.18);TRL.fade=performance.now();if(!TRL.raf)TRL.raf=requestAnimationFrame(trlLoop)}
+function gestSpeed(g,now){                                // vitesse du doigt en pixels par seconde (sur les 120 dernières ms)
+  const p=g.px;if(p.length<2||now-p[p.length-1][0]>90)return 0;
+  const a=p[0],b=p[p.length-1],dt=(b[0]-a[0])/1000;return dt>.016?Math.hypot(b[1]-a[1],b[2]-a[2])/dt:0;
+}
 $('game').addEventListener('pointerdown',e=>{
   if(e.target.closest('.ib')||GST||busy||!S)return;
   const w=S.phase==='smallReady'?small:S.phase==='bigReady'?big:null;if(!w)return;
   const r=w.cv.getBoundingClientRect();
-  GST={id:e.pointerId,w,cx:r.left+r.width/2,cy:r.top+r.height/2,Rpx:Math.max(40,w.R*r.width/Math.max(1,w.S)),x0:e.clientX,y0:e.clientY,moved:false,a:null,pts:[]};
+  GST={id:e.pointerId,w,cx:r.left+r.width/2,cy:r.top+r.height/2,Rpx:Math.max(40,w.R*r.width/Math.max(1,w.S)),x0:e.clientX,y0:e.clientY,moved:false,a:null,pts:[],px:[[performance.now(),e.clientX,e.clientY]],len:0,lx:e.clientX,ly:e.clientY};
   GST.a=Math.atan2(e.clientY-GST.cy,e.clientX-GST.cx);GST.tot=0;
+  trlStart(e.clientX,e.clientY);
 });
 document.addEventListener('pointermove',e=>{
   const g=GST;if(!g||e.pointerId!==g.id)return;
-  if(g.w===small)return;   // le dé se lance d'un simple toucher
+  const now=performance.now(),H=window.innerHeight;
+  g.len+=Math.hypot(e.clientX-g.lx,e.clientY-g.ly);g.lx=e.clientX;g.ly=e.clientY;
+  g.px.push([now,e.clientX,e.clientY]);while(g.px.length>2&&now-g.px[0][0]>120)g.px.shift();
+  TRL.pts.push([e.clientX,e.clientY]);
+  const sp=gestSpeed(g,now);                                 // couleur : vert = court et lent, rouge = long et rapide
+  TRL.k=Math.max(0,Math.min(1,.55*Math.min(1,sp/(H*6))+.45*Math.min(1,g.len/H)));
   if(!g.moved){if(Math.hypot(e.clientX-g.x0,e.clientY-g.y0)<14)return;g.moved=true;g.a=Math.atan2(e.clientY-g.cy,e.clientX-g.cx)}
+  if(g.w===small)return;                                       // le dé n'est lancé qu'au relâchement
   const dx=e.clientX-g.cx,dy=e.clientY-g.cy;if(Math.hypot(dx,dy)<g.Rpx*.12)return;      // trop près du centre : l'angle n'a plus de sens
   const a=Math.atan2(dy,dx);let d=a-g.a;if(d>Math.PI)d-=2*Math.PI;else if(d<-Math.PI)d+=2*Math.PI;
   g.a=a;g.tot+=d;g.w.drag(-d/RAD);                                                         // doigt anti-horaire = angle d'écran qui diminue = la roue tourne dans le même sens que le doigt
-  const now=performance.now();g.pts.push([now,g.tot]);while(g.pts.length>2&&now-g.pts[0][0]>120)g.pts.shift();
+  g.pts.push([now,g.tot]);while(g.pts.length>2&&now-g.pts[0][0]>120)g.pts.shift();
 },{passive:true});
 function gestureEnd(e){
   const g=GST;if(!g||(e&&e.pointerId!==g.id))return;GST=null;
-  if(busy||!S)return;
-  if(!g.moved||g.w===small){tapStage();return}
-  const now=performance.now(),p=g.pts;let om=0;
+  if(busy||!S){trlEnd(true);return}
+  const now=performance.now(),H=window.innerHeight,weak=()=>{trlEnd(true);g.w.rest();toast('Lance plus fort, d’un geste vif !')};
+  if(!g.moved){trlEnd(true);toast('Glisse le doigt d’un geste vif pour lancer !');return}   // un simple toucher ne lance plus rien
+  if(g.w===small){
+    if(gestSpeed(g,now)>=H*2&&g.len>=H*.15){trlEnd(false);doSmall();return}
+    weak();return;
+  }
+  const p=g.pts;let om=0;
   if(p.length>=2&&now-p[p.length-1][0]<90){const dt=(p[p.length-1][0]-p[0][0])/1000;if(dt>.016)om=-(p[p.length-1][1]-p[0][1])/dt}   // rad/s de la roue, + = anti-horaire
-  if(Math.abs(om)<5){g.w.rest();toast('Lance plus fort, d’un geste vif !');return}
-  doBig({w:om});
+  if(Math.abs(om)<5){weak();return}
+  trlEnd(false);doBig({w:om});
 }
 document.addEventListener('pointerup',gestureEnd);document.addEventListener('pointercancel',gestureEnd);
-async function tapStage(){
-  if(busy||!S)return;
-  if(S.phase==='smallReady')return doSmall();
-  if(S.phase==='bigReady')return doBig();
-}
 async function doSmall(){
   busy=true;S.phase='smallSpin';S.current=-1;hud();
   const idx=weightedPlayer();
