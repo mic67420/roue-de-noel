@@ -232,7 +232,7 @@ function loop(now){
   if(MJ.active){fxStep(dt);requestAnimationFrame(loop);return}      // pendant un mini-jeu, le décor de la roue est mis en pause (plus de fluidité)
   lvStep(dt);
   drawBg(dt);
-  if(S&&$('game').classList.contains('on')){big.update(dt);big.draw(time);small.update(dt);small.draw(time)}
+  if(S&&$('game').classList.contains('on')){big.update(dt);big.draw(time);small.update(dt);if(S.phase==='smallReady'||S.phase==='smallSpin')small.draw(time)}
   fxStep(dt);
   requestAnimationFrame(loop);
 }
@@ -246,7 +246,7 @@ window.addEventListener('orientationchange',()=>setTimeout(onResize,250));
 function init(){
   setVars();sizeCanvases();
   big=new Roue($('cvBig'),{rf:.385,ir:.8,imax:.145,q:2,hd:true,bulbs:true,hub:'⭐',view:segView,tick:s=>AE.tick(s)});
-  small=new De($('cvSmall'),{hit:i=>{AE.p&&AE.p('pop',[.5,.65,.8,1][Math.min(3,i)],.55)}});   // v3.141 : dé 3D à 10 faces (remplace la petite roue)
+  small=new De($('deStage'),{hit:i=>{AE.p&&AE.p('pop',[.5,.65,.8,1][Math.min(3,i)],.55)}});   // v3.141 : dé 3D à 10 faces (remplace la petite roue)
   small.setSegs(PLAYERS);
   saved=loadSave();
   if(saved)applyAv(saved.S.av);

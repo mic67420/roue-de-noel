@@ -41,60 +41,76 @@ const DE_G=(()=>{
     return{v,n,cen,up,right,Q:[right[0],right[1],right[2],up[0],up[1],up[2],n[0],n[1],n[2]],joueur:col[i],haut:cen[1]>0,vois:voisin[i]}});
   return{faces,H:1,a:0};
 })();
+/* v3.162 : le dé est lancé dans TOUT l'écran (toile `#deStage`), part dans la direction du geste et rebondit sur les 4 bords comme une boule de billard,
+   puis ralentit et s'arrête exactement AU CENTRE, face au joueur tiré. Trajectoire = ligne droite « dépliée » (méthode du billard) : les images du centre de l'écran
+   par réflexion sont aux points (W/2 + k·W, H/2 + m·H) ; une droite du centre vers l'image (k,m) donne donc, une fois repliée, un parcours qui fait |k|+|m| rebonds
+   et revient pile au centre. Le dé roule (rotation selon le chemin parcouru), plus une petite rotation de correction pour finir sur la bonne face. */
 class De{
-  constructor(cv,o){this.cv=cv;this.g=cv.getContext('2d');this.o=o||{};this.segs=[];this.n=0;this.S=0;this.R=0;this.M=DEM.mm(DEM.rot([0,1,0],.6),DEM.rot([1,0,0],.5));this.th=null;this.t=0;this.rep=0}
+  constructor(cv,o){this.cv=cv;this.g=cv.getContext('2d');this.o=o||{};this.segs=[];this.n=0;this.S=0;this.W=0;this.H=0;this.s=0;this.M=DEM.mm(DEM.rot([0,1,0],.6),DEM.rot([1,0,0],.5));this.th=null;this.t=0;this.x=0;this.y=0}
+  dims(W,H){this.W=W;this.H=H;this.S=W;this.s=H*.18;this.x=W/2;this.y=H/2}
   resize(){
-    const r=this.cv.getBoundingClientRect();if(r.width<10)return;
-    const S=Math.round(r.width*Math.min(window.devicePixelRatio||1,2.5));
-    if(S===this.S)return;this.S=S;this.R=S*.3;this.cv.width=S;this.cv.height=S;
+    const r=this.cv.getBoundingClientRect();if(r.width<10||r.height<10)return;
+    const k=Math.min(window.devicePixelRatio||1,2),W=Math.round(r.width*k),H=Math.round(r.height*k);
+    if(W===this.S&&H===this.H)return;this.dims(W,H);this.cv.width=W;this.cv.height=H;
   }
   setSegs(a){this.segs=a;this.n=a.length}
   build(){}
   rest(){}
   faceDe(j){return DE_G.faces.find(f=>f.joueur===j)}
-  /* lancer : le résultat (indice du joueur T) est déjà décidé ; `opt.dur` = durée totale */
+  /* position à l'instant u (0..1) : renvoie x, y (pixels de la toile) et les compteurs de rebonds déjà faits */
+  _pos(th,u){
+    const f=1-Math.pow(1-u,2.4),U=th.Wp/2+th.k*th.Wp*f,V=th.Hp/2+th.m*th.Hp*f;
+    const tri=(X,L)=>{const m=((X%(2*L))+2*L)%(2*L);return m<=L?m:2*L-m};
+    return{x:th.r+tri(U,th.Wp),y:th.r+tri(V,th.Hp),f,nb:Math.abs(Math.floor(U/th.Wp))+Math.abs(Math.floor(V/th.Hp))};
+  }
+  /* lancer : le résultat (indice du joueur T) est déjà décidé. opt : dur (s), dx/dy (direction du geste), n (nombre de rebonds, 3 à 8) */
   spin(T,opt={}){
     return new Promise(res=>{
-      const D=opt.dur||3.8,fa=DE_G.faces.filter(f=>f.joueur===T),f=fa[Math.floor(Math.random()*fa.length)];   // une des 4 faces du joueur
-      const M0=this.M,rel=DEM.mm(f.Q,DEM.tr(M0)),{ax,ang}=DEM.axe(rel);
-      // 2e axe (perpendiculaire) pour faire « culbuter » le dé ; il s'annule au début et à la fin : l'arrivée est exacte
-      let p=DEM.nrm(DEM.crs(ax,[Math.random()-.5,Math.random()-.5,Math.random()-.5]));if(!isFinite(p[0]))p=[1,0,0];
-      const sens=Math.random()<.5?1:-1;
-      const hs=[.5,.26,.12,.05],c=.78*D/hs.reduce((s,h)=>s+Math.sqrt(h),0);
-      const vols=hs.map(h=>({h,T:c*Math.sqrt(h)})),fin=vols.reduce((s,v)=>s+v.T,0);
-      this.th={t:0,D,Q:f.Q,M0,ax,tot:sens>0?ang+Math.PI*2*3:ang-Math.PI*2*3+(ang>0?0:0),p,B:1.3,vols,fin,res,T,x0:this.x||0,rebond:0,dir:Math.random()<.5?-1:1};
-      if(sens<0)this.th.tot=ang-Math.PI*2*3;   // tourne dans l'autre sens
+      const W=this.W||880,H=this.H||400,s=this.s||H*.16,r=s*1.3,Wp=Math.max(10,W-2*r),Hp=Math.max(10,H-2*r);
+      let dx=opt.dx,dy=opt.dy;if(!(Math.hypot(dx||0,dy||0)>0)){const a=Math.random()*6.283;dx=Math.cos(a);dy=Math.sin(a)}
+      const n=Math.max(3,Math.min(8,Math.round(opt.n||5))),sx=Math.sign(dx)||1,sy=Math.sign(dy)||1;
+      let best=null;                                         // (k,m) : |k|+|m| = n rebonds, direction la plus proche du geste
+      for(let k=0;k<=n;k++){const m=n-k,ux=k*Wp*sx,uy=m*Hp*sy,c=(ux*dx+uy*dy)/(Math.hypot(ux,uy)*Math.hypot(dx,dy));if(!best||c>best.c)best={k:k*sx,m:m*sy,c}}
+      const D=opt.dur||4.5,fa=DE_G.faces.filter(f=>f.joueur===T),f=fa[Math.floor(Math.random()*fa.length)];
+      const th={t:0,D,Q:f.Q,k:best.k,m:best.m,Wp,Hp,r,res,T,rebond:0,mr:[this.M.slice()]};
+      // rotation « le dé roule » : on la calcule d'avance le long du chemin (480 pas), puis on ajoute une rotation de correction pour finir exactement sur la face tirée
+      const N=480;let M=this.M.slice(),prev=this._pos(th,0);
+      for(let i=1;i<=N;i++){
+        const q=this._pos(th,i/N),vx=q.x-prev.x,vy=-(q.y-prev.y),d=Math.hypot(vx,vy);
+        if(d>1e-6)M=DEM.mm(DEM.rot([-vy/d,vx/d,0],d/(s*.95)),M);
+        th.mr.push(M);prev=q;
+      }
+      th.N=N;const {ax,ang}=DEM.axe(DEM.mm(f.Q,DEM.tr(th.mr[N])));th.ax=ax;th.ang=ang;
+      this.th=th;
     });
   }
   update(dt){
     dt=Math.min(.05,dt);this.t+=dt;
     const th=this.th;
     if(th){
-      th.t+=dt;const u=Math.min(1,th.t/th.D),e=1-Math.pow(1-u,2.2);
-      const R1=DEM.rot(th.ax,th.tot*e),R2=DEM.rot(th.p,th.B*Math.sin(Math.PI*4*u)*(1-u));
-      this.M=DEM.mm(R2,DEM.mm(R1,th.M0));
-      // hauteur : suite de rebonds de plus en plus petits
-      let t=th.t,h=0,i=0;for(;i<th.vols.length;i++){const v=th.vols[i];if(t<v.T){const q=t/v.T;h=v.h*4*q*(1-q);break}t-=v.T}
-      this.h=i<th.vols.length?h:0;
-      if(i>th.rebond){th.rebond=i;if(this.o.hit)this.o.hit(i)}   // un son à chaque rebond
-      this.x=th.x0*(1-u)+th.dir*.26*Math.sin(Math.PI*2*u)*(1-u);
-      if(u>=1){this.M=th.Q.slice();this.th=null;this.h=0;this.x=0;th.res(th.T)}
+      th.t+=dt;const u=Math.min(1,th.t/th.D),q=this._pos(th,u);
+      this.x=q.x;this.y=q.y;
+      this.M=DEM.mm(DEM.rot(th.ax,th.ang*q.f),th.mr[Math.min(th.N,Math.round(u*th.N))]);
+      while(th.rebond<q.nb){th.rebond++;if(this.o.hit)this.o.hit(th.rebond-1)}   // un son à chaque rebond sur un bord
+      if(u>=1){this.M=th.Q.slice();this.th=null;this.x=this.W/2;this.y=this.H/2;th.res(th.T)}
       return;
     }
+    this.x=this.W/2;this.y=this.H/2;
     const cur=(typeof S!=='undefined'&&S&&S.phase!=='smallReady'&&S.current>=0)?S.current:-1;
-    if(cur>=0){   // joueur désigné : le dé reste face à nous
-      const f=this.faceDe(cur);if(f)this.M=f.Q.slice();this.h=0;this.x=0;return}
-    // attente : le dé tourne doucement sur lui-même (rotation continue, sans saut)
+    if(cur>=0){   // joueur désigné : le dé reste face à nous, au centre
+      const f=this.faceDe(cur);if(f)this.M=f.Q.slice();return}
+    // attente : le dé tourne doucement sur lui-même au centre de l'écran
     this.M=DEM.mm(DEM.rot([0,1,0],dt*.7),DEM.mm(DEM.rot([1,0,0],dt*.22),this.M));
-    this.h=.035+.012*Math.sin(this.t*2.1);this.x=0;
+    this.y=this.H/2+this.s*.06*Math.sin(this.t*2.1);
   }
   draw(){
-    const g=this.g,S=this.S;if(!S||!this.segs.length)return;
-    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,S,S);
-    const s=S*.33,cx=S*.5+(this.x||0)*S,h=this.h||0,cy=S*.58-h*S*.5,Dc=5.2,fz=z=>Dc/(Dc-z);
-    // ombre sur la table
-    const sh=Math.max(0,1-h*1.3);
-    g.save();g.fillStyle='rgba(0,0,0,'+(.34*sh).toFixed(3)+')';g.beginPath();g.ellipse(cx,S*.9,s*1.05*(.55+.45*sh),s*.2*(.55+.45*sh),0,0,7);g.fill();g.restore();
+    if(!this.S)this.resize();
+    const g=this.g,W=this.W,H=this.H;if(!W||!this.segs.length)return;
+    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);
+    const s=this.s,cx=this.x,cy=this.y,Dc=5.2,fz=z=>Dc/(Dc-z),S=s*3.03;
+    // ombre portée (légèrement en bas à droite)
+    const gr=g.createRadialGradient(cx+s*.2,cy+s*.3,s*.2,cx+s*.2,cy+s*.3,s*1.25);gr.addColorStop(0,'rgba(0,0,0,.38)');gr.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle=gr;g.beginPath();g.arc(cx+s*.2,cy+s*.3,s*1.25,0,7);g.fill();
     const M=this.M,L=DEM.nrm([-.45,.7,.7]),fs=[];
     for(const f of DE_G.faces){
       const n=DEM.mv(M,f.n),c=DEM.mv(M,f.cen);

@@ -192,6 +192,7 @@ function hud(){
   const c=S.current;
   $('turnCard').innerHTML=c>=0?`<span class="av">${av(c)}</span><span class="nm">${nm(c)}</span>`:`<span class="av">🎄</span><span class="nm">Qui va jouer ?</span>`;
   $('hint').textContent=(!busy&&S.phase==='smallReady')?'👆 Glisse le doigt d’un geste vif pour lancer le dé':(!busy&&S.phase==='bigReady')?`${nm(c)}, lance la roue d’un geste du doigt !`:'';
+  $('game').classList.toggle('deMode',S.phase==='smallReady'||S.phase==='smallSpin');   // v3.162 : le dé a son écran, la roue est cachée
   $('bUndo').disabled=busy||!H.length;
   ['bRecap','bNew','bEnd'].forEach(id=>$(id).disabled=busy);
   $('bSon').textContent=AE.vol.mute?'🔇':'🔊';
@@ -280,7 +281,10 @@ function gestureEnd(e){
   const now=performance.now(),H=window.innerHeight,weak=()=>{trlEnd(true);g.w.rest();toast('Lance plus fort, d’un geste vif !')};
   if(!g.moved){trlEnd(true);toast('Glisse le doigt d’un geste vif pour lancer !');return}   // un simple toucher ne lance plus rien
   if(g.w===small){
-    if(gestSpeed(g,now)>=H*2&&g.len>=H*.15){trlEnd(false);doSmall();return}
+    const vit=gestSpeed(g,now);
+    if(vit>=H*2&&g.len>=H*.15){   // v3.162 : le dé part dans la direction du geste ; plus le geste est vif, plus il rebondit
+      const a=g.px[0],b=g.px[g.px.length-1],n=Math.round(3+Math.min(1,vit/(H*8))*5);
+      trlEnd(false);doSmall({dx:b[1]-a[1],dy:b[2]-a[2],n});return}
     weak();return;
   }
   const p=g.pts;let om=0;
@@ -289,14 +293,17 @@ function gestureEnd(e){
   trlEnd(false);doBig({w:om});
 }
 document.addEventListener('pointerup',gestureEnd);document.addEventListener('pointercancel',gestureEnd);
-async function doSmall(){
-  busy=true;S.phase='smallSpin';S.current=-1;hud();
-  const idx=weightedPlayer();
+async function doSmall(o){
+  o=o||{};busy=true;S.phase='smallSpin';S.current=-1;hud();
+  const idx=weightedPlayer(),n=o.n||5;
   AE.launch();
-  await small.spin(idx,{dur:3.9});   // v3.141 : le dé rebondit puis s'arrête face au joueur tiré
+  await small.spin(idx,{dur:3.2+n*.3,dx:o.dx,dy:o.dy,n});   // v3.162 : il rebondit sur les bords de l'écran puis s'arrête au centre, face au joueur tiré
   S.current=idx;hud();
-  await sleep(900);   // le dé reste posé un instant, face au joueur tiré
-  await banner(idx);
+  AE.fanSmall();AE.p&&AE.p('sleigh_bells',1,.7);confetti(60);
+  const p=PLAYERS[idx],lb=$('deLabel');
+  lb.innerHTML=`<div class="dlN" style="--c:${p.col}">${p.av}<span>${p.name} !</span></div><div class="dlS">À toi de jouer ! · 👆 Touche l’écran</div>`;lb.style.display='block';
+  await new Promise(r=>{const t0=performance.now(),h=()=>{if(performance.now()-t0<700)return;document.removeEventListener('pointerdown',h,true);r()};document.addEventListener('pointerdown',h,true)});   // on passe à la roue AU TOUCHER
+  lb.style.display='none';
   S.phase='bigReady';save();busy=false;hud();
 }
 async function banner(i){

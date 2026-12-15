@@ -16,23 +16,25 @@ F.forEach((f, i) => { const n = T.DEM.mv(f.Q, f.n), u = T.DEM.mv(f.Q, f.up); if 
 (async () => {
   let essais = 0; const vus = [0, 0, 0, 0, 0];
   for (let e = 0; e < 300; e++) {
-    const el = { getBoundingClientRect: () => ({ width: 400 }), getContext: () => global.ctx, width: 400, height: 400 };
+    const el = { getBoundingClientRect: () => ({ width: 880, height: 400 }), getContext: () => global.ctx, width: 880, height: 400 };
     let hits = 0; const d = new T.De(el, { hit: () => hits++ });
-    d.S = 400; d.R = 120; d.setSegs(T.PLAYERS);
+    d.dims(880, 400); d.setSegs(T.PLAYERS);
     d.M = T.DEM.mm(T.DEM.rot([0, 1, 0], Math.random() * 6), T.DEM.rot([1, 0, 0], Math.random() * 6));
-    const cible = Math.floor(Math.random() * 5);
-    let fini = -1; d.spin(cible, { dur: 3.9 }).then(r => fini = r);
-    let t = 0, hmax = 0; while (d.th && t < 20) { d.update(1 / 60); d.draw(); hmax = Math.max(hmax, d.h || 0); t += 1 / 60; }
+    const cible = Math.floor(Math.random() * 5), n = 3 + Math.floor(Math.random() * 6), ang = Math.random() * 6.283, dur = 3.2 + n * .3;
+    let fini = -1; d.spin(cible, { dur, n, dx: Math.cos(ang), dy: Math.sin(ang) }).then(r => fini = r);
+    let t = 0, dehors = 0; while (d.th && t < 20) { d.update(1 / 60); d.draw(); const r = d.s * 1.3; if (d.x < r - 1 || d.x > 880 - r + 1 || d.y < r - 1 || d.y > 400 - r + 1) dehors++; t += 1 / 60; }
     await Promise.resolve();
     essais++; vus[cible]++;
     if (fini !== cible) ko('résultat renvoyé ' + fini + ' au lieu de ' + cible);
     // la face tournée vers nous est bien une face du joueur tiré
     let best = -1, bz = -9; F.forEach((f, i) => { const z = T.DEM.mv(d.M, f.n)[2]; if (z > bz) { bz = z; best = i; } });
     if (F[best].joueur !== cible || bz < .999) ko('le dé ne montre pas le joueur tiré (' + F[best].joueur + ' au lieu de ' + cible + ')');
-    if (Math.abs(t - 3.9) > .1) ko('durée du lancer ' + t.toFixed(2));
-    if (hits < 3) ko('pas assez de rebonds : ' + hits);
+    if (Math.abs(t - dur) > .1) ko('durée du lancer ' + t.toFixed(2) + ' au lieu de ' + dur.toFixed(2));
+    if (hits !== n) ko('rebonds : ' + hits + ' au lieu de ' + n);
+    if (dehors) ko('le dé est sorti de l\'écran (' + dehors + ' images)');
+    if (Math.abs(d.x - 440) > .01 || Math.abs(d.y - 200) > .01) ko('le dé ne finit pas au centre : ' + d.x.toFixed(1) + ',' + d.y.toFixed(1));
     if (d.M.some(isNaN)) ko('matrice invalide');
   }
-  console.log(erreurs ? 'ECHEC' : 'OK dé 3D : ' + essais + ' lancers, toujours face au joueur tiré, 4 faces par joueur, jamais deux voisines identiques');
+  console.log(erreurs ? 'ECHEC' : 'OK dé 3D : ' + essais + ' lancers, toujours face au joueur tiré, rebonds sur les bords, arrêt au centre, 4 faces par joueur, jamais deux voisines identiques');
   process.exit(erreurs ? 1 : 0);
 })();

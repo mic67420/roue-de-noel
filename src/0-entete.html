@@ -72,6 +72,14 @@ body:has(#intro.on){background:radial-gradient(ellipse at 50% 0%,#0a1240 0%,#050
 #wheelBox{width:min(96vh,58vw);height:min(96vh,58vw);position:relative}
 #wheelBox canvas{width:100%;height:100%}
 #wheelBox.pulse{animation:wpulse .6s}
+#deStage{position:fixed;inset:0;width:100%;height:100%;z-index:6;display:none;pointer-events:none}
+#game.deMode~#deStage{display:block}
+#game.deMode #colC{visibility:hidden}
+#game.deMode #smallBox{display:none}
+#deLabel{position:fixed;left:0;right:0;bottom:7vh;z-index:7;text-align:center;pointer-events:none;display:none;font-weight:900;line-height:1.1;text-shadow:0 .4vh 1.4vh rgba(0,0,0,.7)}
+#deLabel .dlN{font-size:8vh;color:#fff;display:flex;align-items:center;justify-content:center;gap:1.5vh}
+#deLabel .dlN .avi{height:10vh;width:10vh}
+#deLabel .dlS{font-size:3.6vh;color:var(--or2);animation:pulseTxt 1.4s ease-in-out infinite}
 #smallBox{width:min(36vh,100%);aspect-ratio:1}
 #smallBox canvas{width:100%;height:100%}
 #turnCard{text-align:center;font-weight:900;line-height:1.05}
@@ -248,6 +256,8 @@ input[type=range]{width:52vh;height:5vh;accent-color:#f5c542}
     </div>
   </div>
 </div>
+<canvas id="deStage"></canvas>
+<div id="deLabel"></div>
 
 <div id="ui"></div>
 <div id="modal"></div>
