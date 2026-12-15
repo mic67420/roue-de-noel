@@ -29,7 +29,7 @@ button{font-family:inherit;cursor:pointer}
 body:has(#intro.on){background:radial-gradient(ellipse at 50% 0%,#0a1240 0%,#050a26 50%,#01030e 100%)}
 #introRing{width:calc(var(--v)*86);height:calc(var(--v)*86);overflow:visible;opacity:0;transition:opacity 2.2s ease-out;will-change:transform}
 #intro.go #introRing{opacity:1;animation:ringSpin 90s linear infinite}
-#introRing text{font-family:"NoelPolice","Mountains of Christmas",Georgia,"Times New Roman",serif;font-weight:700;font-size:118px;fill:url(#introGold);stroke:#5a2f00;stroke-width:3px;paint-order:stroke;white-space:pre}
+#introRing text{font-family:"NoelPolice","Mountains of Christmas",Georgia,"Times New Roman",serif;font-weight:700;font-size:136px;fill:url(#introGold);stroke:#5a2f00;stroke-width:3px;paint-order:stroke;white-space:pre}
 @keyframes ringSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 #introCenter{position:absolute;inset:0;display:flex;flex-direction:column;gap:calc(var(--v)*2.2);align-items:center;justify-content:center}
 #introHint{font-size:calc(var(--v)*4);font-weight:800;color:#ffe48a;text-align:center;animation:pulseTxt 1.8s ease-in-out infinite;text-shadow:0 0 calc(var(--v)*1.4) rgba(255,200,80,.6)}
@@ -225,7 +225,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
       <linearGradient id="introGold" x1="0" y1="-1" x2="0" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffd34d"/><stop offset="1" stop-color="#c98300"/></linearGradient>
       <path id="introCirc" d="M0,-150 a150,150 0 1,1 -0.01,0"/>
     </defs>
-    <text><textPath href="#introCirc" id="introTP" textLength="935" lengthAdjust="spacing">La Roue de Noël&#160;&#160;•&#160;&#160;</textPath></text>
+    <text><textPath href="#introCirc" id="introTP" textLength="935" lengthAdjust="spacing">La Roue de Noël&#160;•&#160;</textPath></text>
   </svg>
   <div id="introCenter"><div id="introHint">✨ Touche<br>l’écran ✨</div></div>
 </div>
@@ -265,7 +265,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.139';
+const VERSION='3.140';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
