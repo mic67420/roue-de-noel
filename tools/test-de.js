@@ -1,15 +1,16 @@
 #!/usr/bin/env node
-/** Teste le dé 3D à 10 faces : faces planes, 2 faces par joueur, le dé s'arrête toujours face au joueur tiré, tirage secret respecté. */
+/** Teste le dé 3D à 20 faces (d20) : faces planes, 2 faces par joueur, le dé s'arrête toujours face au joueur tiré, tirage secret respecté. */
 const { charger } = require('./_faux-navigateur');
 const T = charger(null, 'De,DE_G,DEM,PLAYERS');
 let erreurs = 0;
 const ko = m => { erreurs++; console.log('ERREUR :', m); };
 const F = T.DE_G.faces;
-if (F.length !== 10) ko('le dé doit avoir 10 faces');
+if (F.length !== 20) ko('le dé doit avoir 20 faces');
 // faces planes : les 4 sommets dans un même plan
 F.forEach((f, i) => { const d = T.DEM.dot(f.n, f.v[0]); f.v.forEach(p => { if (Math.abs(T.DEM.dot(f.n, p) - d) > 1e-6) ko('face ' + i + ' non plane'); }); if (T.DEM.dot(f.n, f.cen) <= 0) ko('normale rentrante'); });
 const parJ = [0, 0, 0, 0, 0]; F.forEach(f => parJ[f.joueur]++);
-if (parJ.some(n => n !== 2)) ko('chaque joueur doit avoir 2 faces : ' + parJ);
+if (parJ.some(n => n !== 4)) ko('chaque joueur doit avoir 4 faces : ' + parJ);
+F.forEach((f, i) => { if (f.vois.length !== 3) ko('face ' + i + ' : 3 voisines attendues'); f.vois.forEach(j => { if (F[j].joueur === f.joueur) ko('deux faces voisines du même joueur : ' + i + ' et ' + j); }); });
 // l'orientation d'arrivée amène la face vers nous, pointe en haut
 F.forEach((f, i) => { const n = T.DEM.mv(f.Q, f.n), u = T.DEM.mv(f.Q, f.up); if (n[2] < .999 || u[1] < .999) ko('orientation d\'arrivée fausse, face ' + i); });
 (async () => {
@@ -32,6 +33,6 @@ F.forEach((f, i) => { const n = T.DEM.mv(f.Q, f.n), u = T.DEM.mv(f.Q, f.up); if 
     if (hits < 3) ko('pas assez de rebonds : ' + hits);
     if (d.M.some(isNaN)) ko('matrice invalide');
   }
-  console.log(erreurs ? 'ECHEC' : 'OK dé 3D : ' + essais + ' lancers, toujours face au joueur tiré, 2 faces par joueur, faces planes');
+  console.log(erreurs ? 'ECHEC' : 'OK dé 3D : ' + essais + ' lancers, toujours face au joueur tiré, 4 faces par joueur, jamais deux voisines identiques');
   process.exit(erreurs ? 1 : 0);
 })();

@@ -143,13 +143,23 @@ function weightedPlayer(){
   return PLAYERS.length-1;
 }
 function pickSeg(){
-  /* v3.135 : pour Alix (5 ans), la case « Pas de chance » a ≈ 8 fois moins de chances de sortir (poids .12 au lieu de 1) */
-  if(S.players&&S.players[S.current]&&S.players[S.current].name==='Alix'){
-    const w=S.layout.map(c=>c.k==='pas'?.12:1),tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot;
-    for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}
-    return w.length-1;
-  }
-  return rnd(S.layout.length);      // v3.97 : les 15 cases ont toujours la même chance (plus de « fin chaude »)
+  /* v3.135 : pour Alix (5 ans), la case « Pas de chance » a ≈ 8 fois moins de chances de sortir (poids .12 au lieu de 1).
+     v3.142 : au PREMIER lancer de chaque joueur, on n'exclut que les cases impossibles à ce moment-là (pas de cadeau à voler, à échanger, à protéger, à gagner au duel) : plus de relance inutile. */
+  const me=S.current,pl=S.players,alix=!!(pl&&pl[me]&&pl[me].name==='Alix');
+  const premier=pl&&me>=0&&!(S.vu&&S.vu[me]);
+  const possible=k=>{
+    if(!premier)return true;
+    const mine=unprot(me).length,autres=others(me).length;
+    if(k==='vol')return autres>0;
+    if(k==='echange')return mine>0&&autres>0;
+    if(k==='bouclier')return mine>0;
+    if(k==='duel')return PLAYERS.some((_,i)=>i!==me&&(unprot(i).length||mine));
+    return true};
+  const w=S.layout.map(c=>(alix&&c.k==='pas'?.12:1)*(possible(c.k)?1:0)),tot=w.reduce((a,b)=>a+b,0);
+  if(tot<=0)return rnd(S.layout.length);
+  let r=Math.random()*tot;
+  for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}
+  return w.length-1;
 }
 const gameOver=()=>false;      // v3.107 : le jeu tourne sans limite ; on termine avec le bouton 🏁
 
@@ -274,6 +284,7 @@ async function doBig(fl){
     const r=await resolveSeg(seg);
     if(r!=='relaunch')break;
   }
+  (S.vu=S.vu||[])[S.current]=true;      // v3.142 : ce joueur a fait son premier lancer de la grande roue
   clearUI();
   big.setSegs(S.layout);
   const wb=$('wheelBox');wb.classList.remove('pulse');void wb.offsetWidth;wb.classList.add('pulse');
