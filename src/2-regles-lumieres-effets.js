@@ -125,7 +125,8 @@ function newState(){
     players:PLAYERS.map(()=>({gifts:[]})),next:1,
     shields:[],layout:buildLayout(),current:-1,phase:'smallReady'};
 }
-function save(){store.set(KEY,{S,H:H.slice(-60)})}
+let TESTEL=null;   // v3.165 : mode « tester un élément » (dé ou roue seuls, depuis les réglages) : rien n'est sauvegardé
+function save(){if(TESTEL)return;store.set(KEY,{S,H:H.slice(-60)})}
 function loadSave(){const o=store.get(KEY);return(o&&o.S&&o.S.players&&o.S.layout&&o.S.layout.length===24&&!('mysteryDrawn' in o.S))?o:null}   // une partie sauvegardée avec l'ancienne roue (24 cases) n'est pas reprise
 const nm=i=>PLAYERS[i].name,av=i=>PLAYERS[i].av;
 const isShield=g=>S.shields.includes(g);
@@ -202,6 +203,7 @@ function layoutWheels(){
   big.setSegs(S.layout);small.setSegs(PLAYERS);
 }
 function showScreen(id){
+  if(id!=='game'){$('game').classList.remove('deMode');$('deLabel').style.display='none'}
   ['intro','settings','avPick','game'].forEach(x=>$(x).classList.toggle('on',x===id));
   if(id==='game'){bgT=Math.max(bgT,99);requestAnimationFrame(()=>requestAnimationFrame(layoutWheels))}
 }
@@ -304,6 +306,7 @@ async function doSmall(o){
   lb.innerHTML=`<div class="dlN" style="--c:${p.col}">${p.av}<span>${p.name} !</span></div><div class="dlS">À toi de jouer ! · 👆 Touche l’écran</div>`;lb.style.display='block';
   await new Promise(r=>{const t0=performance.now(),h=()=>{if(performance.now()-t0<700)return;document.removeEventListener('pointerdown',h,true);r()};document.addEventListener('pointerdown',h,true)});   // on passe à la roue AU TOUCHER
   lb.style.display='none';
+  if(TESTEL&&TESTEL.kind==='de'){S.phase='smallReady';S.current=-1;busy=false;hud();return}   // test du dé : on peut le relancer à volonté
   S.phase='bigReady';save();busy=false;hud();
 }
 async function banner(i){
@@ -330,6 +333,7 @@ async function doBig(fl){
     LG.spin=false;
     await sleep(1100);
     big.zoomTo(1);await sleep(1100);
+    if(TESTEL){await trans(seg.k,S.current);S.phase='bigReady';busy=false;hud();return}   // test de la roue : on montre l'écran de la case, sans appliquer les règles
     const r=await resolveSeg(seg);
     if(r!=='relaunch')break;
   }

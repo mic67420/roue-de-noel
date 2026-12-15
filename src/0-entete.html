@@ -76,6 +76,9 @@ body:has(#intro.on){background:radial-gradient(ellipse at 50% 0%,#0a1240 0%,#050
 #game.deMode~#deStage{display:block}
 html:has(#game.deMode),body:has(#game.deMode){background:#000}
 body:has(#game.deMode) #bg{display:none}   /* v3.164 : écran du dé = fond noir, ni étoiles, ni neige, ni sol */
+#testBack{display:none;position:fixed;left:2vh;top:5vh;z-index:200;padding:1.2vh 2vh;font-size:2.6vh;border-radius:2vh;border:.3vh solid #fff;background:#a02030;color:#fff;font-weight:700}
+body.test #testBack{display:block}
+body.test #btns{display:none}
 #game.deMode #colC{visibility:hidden}
 #game.deMode #smallBox{display:none}
 #deLabel{position:fixed;left:0;right:0;bottom:7vh;z-index:7;text-align:center;pointer-events:none;display:none;font-weight:900;line-height:1.1;text-shadow:0 .4vh 1.4vh rgba(0,0,0,.7)}
@@ -259,6 +262,7 @@ input[type=range]{width:52vh;height:5vh;accent-color:#f5c542}
   </div>
 </div>
 <canvas id="deStage"></canvas>
+<button id="testBack">↩ Réglages</button>
 <div id="deLabel"></div>
 
 <div id="ui"></div>

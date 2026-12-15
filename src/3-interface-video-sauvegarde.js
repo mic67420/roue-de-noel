@@ -65,16 +65,45 @@ function showSettings(){
     el.innerHTML=`<div class="panel"><h2>Réglages de la partie</h2>
       ${installEv&&!isStandalone()?'<div class="btnRow"><button class="btn r" id="sInstall">📲 Installer l’application</button></div>':''}${(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!isStandalone())?'<div class="sub s">📲 iPhone : touche Partager, puis « Sur l’écran d’accueil »</div>':''}
       <div class="btnRow"><button class="btn" id="sGo">🎄 Lancer la partie</button></div>
+      <div class="btnRow"><button class="btn g" id="sTest">🧪 Tester un élément (dé, roue, écrans…)</button></div>
       <div class="btnRow"><button class="btn g" id="sMJ">🎮 Tester les mini-jeux</button><button class="btn g" id="sMaj">🔄 Mettre à jour</button></div></div>`;
   };
   draw();
   el.onclick=e=>{
     const b=e.target.closest('button');if(!b)return;
     if(b.id==='sInstall'){if(installEv){installEv.prompt();installEv.userChoice.finally(()=>{installEv=null;draw()})}return}
+    if(b.id==='sTest'){testMenu();return}
     if(b.id==='sMJ'){mjMenu();return}
     if(b.id==='sMaj'){b.textContent='⏳ Recherche…';majVerifier(true).then(r=>{if(r==='aucune'){b.textContent='✅ Déjà à jour (v'+VERSION+')'}else if(r==='erreur'){b.textContent='⚠️ Pas de connexion'}});return}
     if(b.id==='sGo')pickAvatars()
   };
+}
+/* ---- v3.165 : tester chaque élément séparément, sans lancer de partie (rien n'est sauvegardé, la partie en cours n'est pas touchée) ---- */
+function testStart(kind){
+  const arr=PLAYERS.map((p,i)=>p.avId||AVATARS[i]);applyAv(arr);
+  S=newState();S.av=arr;S.vu=PLAYERS.map(()=>true);H=[];busy=false;
+  TESTEL={kind};document.body.classList.add('test');
+  if(kind==='de'){S.phase='smallReady';S.current=-1}else{S.phase='bigReady';S.current=0}
+  showScreen('game');hud();
+}
+$('testBack').onclick=()=>{if(busy||!TESTEL)return;TESTEL=null;document.body.classList.remove('test');clearUI();S=null;H=[];showSettings()};
+async function testMenu(){
+  let msg='Choisis ce que tu veux essayer';
+  while(true){
+    const el=ov(`<h2>🧪 Tester un élément</h2><div class="sub s">${msg}</div>
+      <div class="btnRow"><button class="btn g" data-t="de">🎲 Le dé</button><button class="btn g" data-t="roue">🎡 La roue</button></div>
+      <div class="btnRow"><button class="btn g" data-t="cadeau">🎁 Le cadeau qui s’ouvre</button><button class="btn g" data-t="mj">🎮 Les mini-jeux</button></div>
+      <div class="sub s">Écrans de résultat (touche pour passer) :</div>
+      <div class="btnRow">${Object.keys(TR).map(k=>`<button class="btn g sm2" data-t="tr:${k}">${TR[k].t}</button>`).join('')}</div>
+      <div class="btnRow"><button class="btn r" data-t="x">↩️ Retour aux réglages</button></div>`);
+    const t=await new Promise(r=>el.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)r(b.dataset.t)}));
+    clearUI();
+    if(t==='x')return;
+    if(t==='de'||t==='roue'){testStart(t);return}
+    if(t==='mj'){await mjMenu();continue}
+    if(t==='cadeau'){await revealNum(1,'Test du cadeau');clearUI();continue}
+    if(t.startsWith('tr:')){await trans(t.slice(3),0);clearUI()}
+  }
 }
 function applyAv(arr){
   PLAYERS.forEach((p,i)=>{p.avId=(arr&&arr[i]&&AVATARS.includes(arr[i]))?arr[i]:null;if(p.avId)avEntry(p.avId)});

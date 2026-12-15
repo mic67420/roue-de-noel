@@ -76,6 +76,9 @@ body:has(#intro.on){background:radial-gradient(ellipse at 50% 0%,#0a1240 0%,#050
 #game.deMode~#deStage{display:block}
 html:has(#game.deMode),body:has(#game.deMode){background:#000}
 body:has(#game.deMode) #bg{display:none}   /* v3.164 : écran du dé = fond noir, ni étoiles, ni neige, ni sol */
+#testBack{display:none;position:fixed;left:calc(var(--v)*2);top:calc(var(--v)*5);z-index:200;padding:calc(var(--v)*1.2) calc(var(--v)*2);font-size:calc(var(--v)*2.6);border-radius:calc(var(--v)*2);border:calc(var(--v)*.3) solid #fff;background:#a02030;color:#fff;font-weight:700}
+body.test #testBack{display:block}
+body.test #btns{display:none}
 #game.deMode #colC{visibility:hidden}
 #game.deMode #smallBox{display:none}
 #deLabel{position:fixed;left:0;right:0;bottom:calc(var(--v)*7);z-index:7;text-align:center;pointer-events:none;display:none;font-weight:900;line-height:1.1;text-shadow:0 calc(var(--v)*.4) calc(var(--v)*1.4) rgba(0,0,0,.7)}
@@ -259,6 +262,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
   </div>
 </div>
 <canvas id="deStage"></canvas>
+<button id="testBack">↩ Réglages</button>
 <div id="deLabel"></div>
 
 <div id="ui"></div>
@@ -274,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.164';
+const VERSION='3.165';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -5318,7 +5322,8 @@ function newState(){
     players:PLAYERS.map(()=>({gifts:[]})),next:1,
     shields:[],layout:buildLayout(),current:-1,phase:'smallReady'};
 }
-function save(){store.set(KEY,{S,H:H.slice(-60)})}
+let TESTEL=null;   // v3.165 : mode « tester un élément » (dé ou roue seuls, depuis les réglages) : rien n'est sauvegardé
+function save(){if(TESTEL)return;store.set(KEY,{S,H:H.slice(-60)})}
 function loadSave(){const o=store.get(KEY);return(o&&o.S&&o.S.players&&o.S.layout&&o.S.layout.length===24&&!('mysteryDrawn' in o.S))?o:null}   // une partie sauvegardée avec l'ancienne roue (24 cases) n'est pas reprise
 const nm=i=>PLAYERS[i].name,av=i=>PLAYERS[i].av;
 const isShield=g=>S.shields.includes(g);
@@ -5395,6 +5400,7 @@ function layoutWheels(){
   big.setSegs(S.layout);small.setSegs(PLAYERS);
 }
 function showScreen(id){
+  if(id!=='game'){$('game').classList.remove('deMode');$('deLabel').style.display='none'}
   ['intro','settings','avPick','game'].forEach(x=>$(x).classList.toggle('on',x===id));
   if(id==='game'){bgT=Math.max(bgT,99);requestAnimationFrame(()=>requestAnimationFrame(layoutWheels))}
 }
@@ -5497,6 +5503,7 @@ async function doSmall(o){
   lb.innerHTML=`<div class="dlN" style="--c:${p.col}">${p.av}<span>${p.name} !</span></div><div class="dlS">À toi de jouer ! · 👆 Touche l’écran</div>`;lb.style.display='block';
   await new Promise(r=>{const t0=performance.now(),h=()=>{if(performance.now()-t0<700)return;document.removeEventListener('pointerdown',h,true);r()};document.addEventListener('pointerdown',h,true)});   // on passe à la roue AU TOUCHER
   lb.style.display='none';
+  if(TESTEL&&TESTEL.kind==='de'){S.phase='smallReady';S.current=-1;busy=false;hud();return}   // test du dé : on peut le relancer à volonté
   S.phase='bigReady';save();busy=false;hud();
 }
 async function banner(i){
@@ -5523,6 +5530,7 @@ async function doBig(fl){
     LG.spin=false;
     await sleep(1100);
     big.zoomTo(1);await sleep(1100);
+    if(TESTEL){await trans(seg.k,S.current);S.phase='bigReady';busy=false;hud();return}   // test de la roue : on montre l'écran de la case, sans appliquer les règles
     const r=await resolveSeg(seg);
     if(r!=='relaunch')break;
   }
@@ -5832,16 +5840,45 @@ function showSettings(){
     el.innerHTML=`<div class="panel"><h2>Réglages de la partie</h2>
       ${installEv&&!isStandalone()?'<div class="btnRow"><button class="btn r" id="sInstall">📲 Installer l’application</button></div>':''}${(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!isStandalone())?'<div class="sub s">📲 iPhone : touche Partager, puis « Sur l’écran d’accueil »</div>':''}
       <div class="btnRow"><button class="btn" id="sGo">🎄 Lancer la partie</button></div>
+      <div class="btnRow"><button class="btn g" id="sTest">🧪 Tester un élément (dé, roue, écrans…)</button></div>
       <div class="btnRow"><button class="btn g" id="sMJ">🎮 Tester les mini-jeux</button><button class="btn g" id="sMaj">🔄 Mettre à jour</button></div></div>`;
   };
   draw();
   el.onclick=e=>{
     const b=e.target.closest('button');if(!b)return;
     if(b.id==='sInstall'){if(installEv){installEv.prompt();installEv.userChoice.finally(()=>{installEv=null;draw()})}return}
+    if(b.id==='sTest'){testMenu();return}
     if(b.id==='sMJ'){mjMenu();return}
     if(b.id==='sMaj'){b.textContent='⏳ Recherche…';majVerifier(true).then(r=>{if(r==='aucune'){b.textContent='✅ Déjà à jour (v'+VERSION+')'}else if(r==='erreur'){b.textContent='⚠️ Pas de connexion'}});return}
     if(b.id==='sGo')pickAvatars()
   };
+}
+/* ---- v3.165 : tester chaque élément séparément, sans lancer de partie (rien n'est sauvegardé, la partie en cours n'est pas touchée) ---- */
+function testStart(kind){
+  const arr=PLAYERS.map((p,i)=>p.avId||AVATARS[i]);applyAv(arr);
+  S=newState();S.av=arr;S.vu=PLAYERS.map(()=>true);H=[];busy=false;
+  TESTEL={kind};document.body.classList.add('test');
+  if(kind==='de'){S.phase='smallReady';S.current=-1}else{S.phase='bigReady';S.current=0}
+  showScreen('game');hud();
+}
+$('testBack').onclick=()=>{if(busy||!TESTEL)return;TESTEL=null;document.body.classList.remove('test');clearUI();S=null;H=[];showSettings()};
+async function testMenu(){
+  let msg='Choisis ce que tu veux essayer';
+  while(true){
+    const el=ov(`<h2>🧪 Tester un élément</h2><div class="sub s">${msg}</div>
+      <div class="btnRow"><button class="btn g" data-t="de">🎲 Le dé</button><button class="btn g" data-t="roue">🎡 La roue</button></div>
+      <div class="btnRow"><button class="btn g" data-t="cadeau">🎁 Le cadeau qui s’ouvre</button><button class="btn g" data-t="mj">🎮 Les mini-jeux</button></div>
+      <div class="sub s">Écrans de résultat (touche pour passer) :</div>
+      <div class="btnRow">${Object.keys(TR).map(k=>`<button class="btn g sm2" data-t="tr:${k}">${TR[k].t}</button>`).join('')}</div>
+      <div class="btnRow"><button class="btn r" data-t="x">↩️ Retour aux réglages</button></div>`);
+    const t=await new Promise(r=>el.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)r(b.dataset.t)}));
+    clearUI();
+    if(t==='x')return;
+    if(t==='de'||t==='roue'){testStart(t);return}
+    if(t==='mj'){await mjMenu();continue}
+    if(t==='cadeau'){await revealNum(1,'Test du cadeau');clearUI();continue}
+    if(t.startsWith('tr:')){await trans(t.slice(3),0);clearUI()}
+  }
 }
 function applyAv(arr){
   PLAYERS.forEach((p,i)=>{p.avId=(arr&&arr[i]&&AVATARS.includes(arr[i]))?arr[i]:null;if(p.avId)avEntry(p.avId)});
