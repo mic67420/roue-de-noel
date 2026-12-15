@@ -5,10 +5,12 @@
    Arrivée : corniche, 4 pinacles, flèche octogonale à lucarnes, croix dorée, cloche. Tout est dessiné en 3D par le code (aucune image).
    Adultes : 15 étages. Alix : 8 étages, lent, la tour ne s'écroule jamais (la pierre se pose droite si on est à peu près au-dessus, sinon elle tombe et on recommence). */
 const MJQ_BH=.34;                               // hauteur d'une pierre (largeur du socle = 1)
-const MJQ_AZ=-.62,MJQ_PI=.27,MJQ_D=8;           // caméra : rotation autour de la tour, inclinaison, distance
+const MJQ_AZ=-Math.PI/4,MJQ_PI=.6155,MJQ_D=8;   // v3.146 : vue ISOMÉTRIQUE (projection orthogonale, tour vue à 45° et 35,26° d'inclinaison)
+const MJQ_SC=.18;                               // pixels par unité = H·MJQ_SC (aucune perspective : tout garde sa taille)
+const MJQ_BR=[[176,82,60],[162,72,54],[190,96,68],[150,66,50],[182,90,64],[170,78,58]];   // briques rouges
+const MJQ_MORT='rgba(238,224,198,.78)';         // mortier clair entre les briques
 const MJQ_HOV=.16;                              // la pierre qui glisse flotte un peu au-dessus de la tour (on voit alors son ombre)
 const MJQ_L=[-.45,.8,.55];
-const MJQ_STONE=[[206,188,160],[196,178,152],[214,196,166],[190,174,150],[202,184,158]];
 function mjqV(s){return s.easy?.95:2.5}         // vitesse de glissement (unités/s) : CONSTANTE
 const mjqHash=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)};
 /* ---------- petite algèbre 3×3 (corps rigides) ---------- */
@@ -18,18 +20,62 @@ function mjqMul(A,B){const r=new Array(9);for(let i=0;i<3;i++)for(let j=0;j<3;j+
 
 function mjqNew(easy){
   const s={easy,ev:[],t:0,D:99999,notimer:true,done:0,N:easy?8:15,A:easy?1.3:1.5,
-    blocks:[{x:0,z:0,w:1,d:1,seed:7}],n:0,perf:0,pc:[],dust:[],rings:[],fin:null,col:null,camY:MJQ_BH,bell:0};
+    blocks:[{x:0,z:0,w:1,d:1,seed:7,v:1}],hm:new Map(),n:0,perf:0,pc:[],dust:[],rings:[],fin:null,col:null,camY:MJQ_BH,bell:0};
   mjqSpawn(s);return s;
 }
 function mjqSpawn(s){
   const top=s.blocks[s.blocks.length-1],ax=s.n%2?'z':'x',side=Math.random()<.5?-1:1;
   s.mv={ax,pos:side*s.A,dir:-side,w:top.w,d:top.d,v:mjqV(s)};
 }
-function mjqNewPc(s,cx,cy,cz,w,h,d,vx,vz,rgb,fen){
-  const ax=[vz,0,-vx];   // la pierre bascule du côté où elle part
-  s.pc.push({c:[cx,cy,cz],v:[vx,0,vz],R:[1,0,0,0,1,0,0,0,1],w:[ax[0]*2.2+(Math.random()-.5)*1.5,(Math.random()-.5)*1.2,ax[2]*2.2+(Math.random()-.5)*1.5],
-    dim:[w,h,d],col:rgb,seed:Math.random()*99,rest:false,hit:0,fen:!!fen});
-  if(s.pc.length>70)s.pc.splice(0,s.pc.length-70);
+/* ---------- briques : chaque étage est un VRAI mur de briques (2 assises en appareil croisé, 12 briques chacune) ---------- */
+function mjqBricks(v){
+  const S=1,T=.125,A=S-T,n=3,l=A/n,hc=MJQ_BH/2,out=[];
+  const arms=[
+    [[0,A,0,T,'x'],[A,S,0,A,'z'],[T,S,A,S,'x'],[0,T,T,S,'z']],     // assise 1
+    [[T,S,0,T,'x'],[A,S,T,S,'z'],[0,A,A,S,'x'],[0,T,0,A,'z']]];    // assise 2 : décalée, les joints ne se superposent jamais
+  for(let c=0;c<2;c++)arms[c].forEach(([x0,x1,z0,z1,ax],ai)=>{
+    for(let i=0;i<n;i++){
+      const bx=ax==='x'?[x0+i*l,x0+(i+1)*l]:[x0,x1],bz=ax==='z'?[z0+i*l,z0+(i+1)*l]:[z0,z1];
+      const h=mjqHash(v*7+c*31+ai*5+i,3),k=.92+.16*mjqHash(v*3+c*11+ai*7+i,9),r=MJQ_BR[(h*6)|0];
+      out.push({x0:bx[0]-.5,x1:bx[1]-.5,z0:bz[0]-.5,z1:bz[1]-.5,y0:c*hc,y1:(c+1)*hc,rgb:[r[0]*k,r[1]*k,r[2]*k],arm:ai,c});
+    }});
+  out.push({x0:T-.5,x1:S-T-.5,z0:T-.5,z1:S-T-.5,y0:.12,y1:MJQ_BH-.085,rgb:[112,78,66],arm:-1,c:0,plate:true});   // sol intérieur (on voit le creux de la tour)
+  return out;
+}
+/* un étage entier, dessiné une fois dans une petite image (en projection orthogonale, une image se déplace sans se déformer) */
+const MJQ_SP={F:0,m:{}};
+function mjqSprite(F,v,kk){
+  if(MJQ_SP.F!==F){MJQ_SP.F=F;MJQ_SP.m={}}
+  const key=v+'_'+kk;if(MJQ_SP.m[key])return MJQ_SP.m[key];
+  const ca=Math.cos(MJQ_AZ),sa=Math.sin(MJQ_AZ),cp=Math.cos(MJQ_PI),spn=Math.sin(MJQ_PI);
+  const Q=(x,y,z)=>{const X=x*ca-z*sa,Z=x*sa+z*ca;return[X*F,-(y*cp-Z*spn)*F,MJQ_D-(y*spn+Z*cp)]};
+  let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
+  for(const x of[-.5,.5])for(const y of[0,MJQ_BH])for(const z of[-.5,.5]){const q=Q(x,y,z);mnx=Math.min(mnx,q[0]);mxx=Math.max(mxx,q[0]);mny=Math.min(mny,q[1]);mxy=Math.max(mxy,q[1])}
+  const pad=4,ox=-mnx+pad,oy=-mny+pad,cv=document.createElement('canvas');cv.width=Math.ceil(mxx-mnx)+2*pad;cv.height=Math.ceil(mxy-mny)+2*pad;
+  const g=cv.getContext('2d'),Pc=(x,y,z)=>{const q=Q(x,y,z);return[q[0]+ox,q[1]+oy,q[2]]};
+  const sg=Math.sign(mjqArea4([Pc(0,1,1),Pc(1,1,1),Pc(1,1,0),Pc(0,1,0)]));
+  const br=mjqBricks(v),dep=b=>Pc((b.x0+b.x1)/2,(b.y0+b.y1)/2,(b.z0+b.z1)/2)[2];
+  for(const b of br)b.d=dep(b);
+  const far=br.filter(b=>!b.plate&&(b.arm===0||b.arm===1)).sort((p,q)=>q.d-p.d),near=br.filter(b=>!b.plate&&b.arm>1).sort((p,q)=>q.d-p.d),plate=br.find(b=>b.plate);
+  const draw=b=>mjqBox(g,Pc,b.x0,b.x1,b.y0,b.y1,b.z0,b.z1,b.rgb,{brique:MJQ_MORT,k:kk,sg});
+  far.forEach(draw);draw(plate);near.forEach(draw);
+  return MJQ_SP.m[key]={cv,ox,oy};
+}
+/* briques d'un étage (pour l'éboulement) : centre, dimensions, couleur */
+function mjqBrickPieces(v,cx,y0,cz){
+  return mjqBricks(v).map(b=>({c:[cx+(b.x0+b.x1)/2,y0+(b.y0+b.y1)/2,cz+(b.z0+b.z1)/2],dim:[b.x1-b.x0,b.y1-b.y0,b.z1-b.z0],col:b.rgb,plate:!!b.plate}));
+}
+function mjqPush(s,pc){
+  pc.R=pc.R||[1,0,0,0,1,0,0,0,1];pc.rest=false;pc.hit=0;pc.seed=pc.seed||0;
+  s.pc.push(pc);if(s.pc.length>560)s.pc.splice(0,s.pc.length-560);
+}
+/* la pierre ratée (24 briques) tombe : elle part sur le côté et glisse sur le dessus de la tour (glace) avant de tomber */
+function mjqFall(s,cx,y0,cz,vx,vz,v){
+  for(const b of mjqBrickPieces(v,cx,y0,cz)){
+    if(b.plate)continue;   // pas le sol intérieur
+    const j=()=>(Math.random()-.5);
+    mjqPush(s,{c:b.c,v:[vx*(1+j()*.25)+j()*.3,0,vz*(1+j()*.25)+j()*.3],w:[j()*2.4,j()*1.4,j()*2.4],dim:b.dim,col:b.col,ice:true,kill:true});
+  }
 }
 function mjqTol(s,cw){return s.easy?.30*cw:.15}   // écart accepté
 function mjqDrop(s){
@@ -38,20 +84,20 @@ function mjqDrop(s){
   const c=top[ax],cw=top[hk],p=m.pos,off=Math.abs(p-c);
   const y=s.blocks.length*MJQ_BH;
   const tol=mjqTol(s,cw);
-  const nb={x:top.x,z:top.z,w:top.w,d:top.d,seed:Math.random()*99};
+  const nb={x:top.x,z:top.z,w:top.w,d:top.d,seed:Math.random()*99,v:(Math.random()*6)|0};
   let kind='pose';
   if(off<tol){   // assez bien aligné : la pierre se pose bien droite, toujours de la même taille
     if(off<.04){kind='parfait';s.perf++}else s.perf=0;
   }else if(s.easy){   // Alix ne perd jamais : la pierre tombe, on recommence
     s.ev.push({k:'rate'});
     const sg=p>c?1:-1;
-    if(ax==='x')mjqNewPc(s,p,y+MJQ_BH/2,top.z,m.w,MJQ_BH,m.d,sg*.8,0,[236,214,160]);else mjqNewPc(s,top.x,y+MJQ_BH/2,p,m.w,MJQ_BH,m.d,0,sg*.8,[236,214,160]);
+    if(ax==='x')mjqFall(s,p,y,top.z,sg*2.6,0,s.n);else mjqFall(s,top.x,y,p,0,sg*2.6,s.n);
     s.mv=null;mjqSpawn(s);return;
   }else if((s.nbErr||0)<MJQ_CHANCES){   // erreur permise : la tour vacille mais tient ; la pierre tombe, on réessaie
     s.nbErr=(s.nbErr||0)+1;s.chanceUsed=s.nbErr>=MJQ_CHANCES;s.wob={t:0};s.msgT=3;s.perf=0;
     s.ev.push({k:'vacille'});
     const sg=p>c?1:-1;
-    if(ax==='x')mjqNewPc(s,p,y+MJQ_BH/2,top.z,m.w,MJQ_BH,m.d,sg*.9,0,[236,214,160]);else mjqNewPc(s,top.x,y+MJQ_BH/2,p,m.w,MJQ_BH,m.d,0,sg*.9,[236,214,160]);
+    if(ax==='x')mjqFall(s,p,y,top.z,sg*2.8,0,s.n);else mjqFall(s,top.x,y,p,0,sg*2.8,s.n);
     s.mv=null;mjqSpawn(s);return;
   }else{   // erreur de trop : la tour s'écroule
     mjqCollapse(s,m,c);return;
@@ -65,13 +111,14 @@ function mjqDrop(s){
 function mjqCollapse(s,m,c){
   const ax=m.ax,sg=m.pos>c?1:-1,y=s.blocks.length*MJQ_BH,top=s.blocks[s.blocks.length-1];
   // la pierre ratée tombe dans le vide
-  if(ax==='x')mjqNewPc(s,m.pos,y+MJQ_BH/2+MJQ_HOV,top.z,m.w,MJQ_BH,m.d,m.dir*m.v*.5,0,[236,214,160]);
-  else mjqNewPc(s,top.x,y+MJQ_BH/2+MJQ_HOV,m.pos,m.w,MJQ_BH,m.d,0,m.dir*m.v*.5,[236,214,160]);
+  if(ax==='x')mjqFall(s,m.pos,y+MJQ_HOV,top.z,m.dir*m.v*.5,0,s.n);
+  else mjqFall(s,top.x,y+MJQ_HOV,m.pos,0,m.dir*m.v*.5,s.n);
   s.mv=null;
   const d=ax==='x'?[sg,0,0]:[0,0,sg],b0=s.blocks[0];
   const pivot=[b0.x+d[0]*b0.w/2,0,b0.z+d[2]*b0.d/2];
   const a=[d[2],0,-d[0]];   // axe = haut × direction de chute
-  s.col={t:0,phase:0,th:0,a,pivot,d,top:y,tw:s.blocks.map((b,i)=>({c0:[b.x,(i+.5)*MJQ_BH,b.z],c:[b.x,(i+.5)*MJQ_BH,b.z],R:[1,0,0,0,1,0,0,0,1],dim:[b.w,MJQ_BH,b.d],col:MJQ_STONE[(b.seed|0)%5],seed:b.seed*7+i,fen:i>0}))};
+  const tw=[];s.blocks.forEach((b,i)=>{for(const p of mjqBrickPieces(b.v|0,b.x,i*MJQ_BH,b.z))tw.push({c0:p.c,c:p.c.slice(),R:[1,0,0,0,1,0,0,0,1],dim:p.dim,col:p.col,seed:0})});
+  s.col={t:0,phase:0,th:0,a,pivot,d,top:y,tw};
   s.ev.push({k:'crac'});
 }
 function mjqColStep(s,dt){
@@ -87,34 +134,51 @@ function mjqColStep(s,dt){
       K.phase=1;K.trel=K.t;const td=al*(K.t-t0),w=[K.a[0]*td,0,K.a[2]*td];
       for(const p of K.tw){const r=[p.c[0]-K.pivot[0],p.c[1]-K.pivot[1],p.c[2]-K.pivot[2]],j=()=>(Math.random()-.5);
         s.pc.push({c:p.c.slice(),v:[w[1]*r[2]-w[2]*r[1]+j()*.8,w[2]*r[0]-w[0]*r[2],w[0]*r[1]-w[1]*r[0]+j()*.8],R:p.R,
-          w:[w[0]+j()*1.6,j()*1.6,w[2]+j()*1.6],dim:p.dim,col:p.col,seed:p.seed,rest:false,hit:0,fen:p.fen})}
+          w:[w[0]+j()*1.6,j()*1.6,w[2]+j()*1.6],dim:p.dim,col:p.col,seed:p.seed,rest:false,hit:0})}
       K.tw=[];s.ev.push({k:'effondre'});
     }
   }
   if(K.t>4.4&&!s.done)s.done='lose';
 }
+const MJQ_CELL=.12;
+function mjqGH(s,x,z){   // hauteur du sol (briques déjà posées + dessus de la tour) au point (x,z)
+  let h=0;const v=s.hm.get(Math.floor(x/MJQ_CELL)*8192+Math.floor(z/MJQ_CELL));if(v>h)h=v;
+  if(!s.col){const bl=s.blocks;for(let i=bl.length-1;i>=0;i--){const b=bl[i];if(Math.abs(x-b.x)<=b.w/2&&Math.abs(z-b.z)<=b.d/2){h=Math.max(h,(i+1)*MJQ_BH);break}}}
+  return h;
+}
 function mjqPhys(s,dt){
-  for(const p of s.pc){
+  for(let k=s.pc.length-1;k>=0;k--){
+    const p=s.pc[k];
     if(p.rest)continue;
     p.hit-=dt;
     p.v[1]-=11*dt;
     for(let i=0;i<3;i++)p.c[i]+=p.v[i]*dt;
     const wm=Math.hypot(p.w[0],p.w[1],p.w[2]);
     if(wm>1e-4)p.R=mjqMul(mjqRod([p.w[0]/wm,p.w[1]/wm,p.w[2]/wm],wm*dt),p.R);
-    const R=p.R,hx=p.dim[0]/2,hy=p.dim[1]/2,hz=p.dim[2]/2,low=p.c[1]-(Math.abs(R[3])*hx+Math.abs(R[4])*hy+Math.abs(R[5])*hz);
+    const R=p.R,hx=p.dim[0]/2,hy=p.dim[1]/2,hz=p.dim[2]/2,
+      ex=Math.abs(R[0])*hx+Math.abs(R[1])*hy+Math.abs(R[2])*hz,ey=Math.abs(R[3])*hx+Math.abs(R[4])*hy+Math.abs(R[5])*hz,ez=Math.abs(R[6])*hx+Math.abs(R[7])*hy+Math.abs(R[8])*hz,
+      cx=p.c[0],cz=p.c[2];
+    let gh=mjqGH(s,cx,cz);
+    for(const[sx,sz]of[[-.8,-.8],[.8,-.8],[.8,.8],[-.8,.8]])gh=Math.max(gh,mjqGH(s,cx+sx*ex,cz+sz*ez));
+    const low=p.c[1]-ey-gh;
     if(low<0){
       p.c[1]-=low;const vy=p.v[1];
       if(vy<0){
-        if(vy<-1.6&&p.hit<=0){p.hit=.12;s.ev.push({k:'choc',r:.75+Math.random()*.5});for(let i=0;i<3;i++)s.dust.push({x:p.c[0]+(Math.random()-.5)*.4,y:.04,z:p.c[2]+(Math.random()-.5)*.4,t:0,vx:(Math.random()-.5)*.6,vz:(Math.random()-.5)*.6})}
-        p.v[1]=Math.abs(vy)>.8?-vy*.28:0;
+        if(vy<-1.6&&p.hit<=0&&s.ev.length<12){p.hit=.12;s.ev.push({k:'choc',r:.75+Math.random()*.5});for(let i=0;i<2;i++)s.dust.push({x:p.c[0]+(Math.random()-.5)*.4,y:gh+.04,z:p.c[2]+(Math.random()-.5)*.4,t:0,vx:(Math.random()-.5)*.6,vz:(Math.random()-.5)*.6})}
+        p.v[1]=Math.abs(vy)>.8?-vy*.22:0;
       }
-      const fr=Math.max(0,1-7*dt),dm=Math.max(0,1-5*dt);
+      const fr=Math.max(0,1-(p.ice&&gh>.05?1.0:7)*dt),dm=Math.max(0,1-5*dt);
       p.v[0]*=fr;p.v[2]*=fr;p.w[0]*=dm;p.w[1]*=dm;p.w[2]*=dm;
-      // la pierre finit à plat : la face la plus basse est ramenée vers le sol
-      const cols=[[R[0],R[3],R[6]],[R[1],R[4],R[7]],[R[2],R[5],R[8]]];const bi=1;   // les pierres finissent couchées à plat (leur petite hauteur vers le haut)
-      const sgn=cols[bi][1]>0?-1:1,ax=[cols[bi][0]*sgn,cols[bi][1]*sgn,cols[bi][2]*sgn],ang=Math.acos(Math.min(1,-ax[1])),ar=[ax[2],0,-ax[0]],al=Math.hypot(ar[0],ar[2]);
+      // la brique finit à plat : son petit côté (hauteur) est ramené vers le haut
+      const cols=[[R[0],R[3],R[6]],[R[1],R[4],R[7]],[R[2],R[5],R[8]]];
+      const sgn=cols[1][1]>0?-1:1,ax=[cols[1][0]*sgn,cols[1][1]*sgn,cols[1][2]*sgn],ang=Math.acos(Math.min(1,-ax[1])),ar=[ax[2],0,-ax[0]],al=Math.hypot(ar[0],ar[2]);
       if(ang>.01&&al>1e-4){p.w[0]+=ar[0]/al*ang*14*dt;p.w[2]+=ar[2]/al*ang*14*dt}
-      if(Math.hypot(p.v[0],p.v[1],p.v[2])<.08&&Math.hypot(p.w[0],p.w[1],p.w[2])<.12&&ang<.04){p.rest=true;p.v=[0,0,0];p.w=[0,0,0]}
+      if(Math.hypot(p.v[0],p.v[1],p.v[2])<.08&&Math.hypot(p.w[0],p.w[1],p.w[2])<.12&&ang<.04){
+        p.rest=true;p.v=[0,0,0];p.w=[0,0,0];
+        if(p.kill&&!s.col&&mjqGH(s,cx,cz)>.05&&gh>.05){s.pc.splice(k,1);continue}   // une brique ratée ne reste jamais sur le dessus de la tour
+        const top=p.c[1]+ey;   // elle devient du « sol » : les suivantes se posent dessus
+        for(let ix=Math.floor((cx-ex)/MJQ_CELL);ix<=Math.floor((cx+ex)/MJQ_CELL);ix++)for(let iz=Math.floor((cz-ez)/MJQ_CELL);iz<=Math.floor((cz+ez)/MJQ_CELL);iz++){const key=ix*8192+iz;if((s.hm.get(key)||0)<top)s.hm.set(key,top)}
+      }
     }
   }
 }
@@ -143,25 +207,23 @@ function mjqUpdate(s,dt){
 
 
 /* ---------- village de Noël (décor en volume léger, trié du loin au proche) ---------- */
-const MJQ_CHANCES=2;   // erreurs permises (adultes) avant l'écroulement
+const MJQ_CHANCES=1;   // erreurs permises (adultes) avant l'écroulement (v3.146 : UNE seule chance)
 const MJQ_VIL=(()=>{
   const L=[],H=mjqHash,pal=[[186,98,78],[120,140,176],[176,150,92],[150,120,100],[170,110,90],[110,150,130],[190,120,90],[200,170,120],[150,100,130],[120,160,170]];
-  const libre=(x,z)=>!(Math.abs(x)<2.4&&Math.abs(z)<2.4)&&!(x>-6.6&&x<-.4&&z>-7&&z<-.8);
+  const libre=(x,z,a,b)=>!(Math.abs(x)<3&&Math.abs(z)<3)&&!(x>-3&&x<.6&&z>-6.4&&z<-1.6)&&!(Math.abs(a)<2.3&&b>-2);   // ni sur la tour, ni sur la nef, ni devant la tour (elle les cacherait)
   let k=0;
-  for(let gz=0;gz<9;gz++)for(let gx=0;gx<13;gx++){
-    const x=-15+gx*2.45+(H(gx,gz)-.5)*1.1,z=-3.2-gz*2.7+(H(gz,gx+9)-.5)*1.2;k++;
-    if(!libre(x,z))continue;
-    const r=H(gx*3.1,gz*1.7+5);
-    if(r<.60)L.push({t:'maison',x,z,w:1.2+H(k,1)*.7,d:1.0+H(k,2)*.5,h:.95+H(k,3)*.5,c:pal[(H(k,4)*pal.length)|0],sd:k+3,ch:H(k,5)>.4});
-    else if(r<.80)L.push({t:'sapin',x,z,h:1.1+H(k,6)*1.1,sd:k});
-    else if(r<.87)L.push({t:'lampe',x,z,sd:k});
-    else if(r<.92)L.push({t:'bonhomme',x,z,sd:k});
-    else if(r<.96)L.push({t:'etal',x,z,sd:k});
+  for(let gb=0;gb<16;gb++)for(let ga=0;ga<10;ga++){
+    const a=-8.6+ga*1.9+(H(ga,gb)-.5)*1,b=-22+gb*1.9+(H(gb,ga+9)-.5)*1,x=(a-b)/1.4142,z=(a+b)/1.4142;k++;
+    if(!libre(x,z,a,b))continue;
+    const r=H(ga*3.1,gb*1.7+5);
+    if(r<.55)L.push({t:'maison',x,z,w:.75+H(k,1)*.45,d:.65+H(k,2)*.3,h:.6+H(k,3)*.3,c:pal[(H(k,4)*pal.length)|0],sd:k+3,ch:H(k,5)>.4});
+    else if(r<.78)L.push({t:'sapin',x,z,h:.8+H(k,6)*.7,sd:k});
+    else if(r<.86)L.push({t:'lampe',x,z,sd:k});
+    else if(r<.91)L.push({t:'bonhomme',x,z,sd:k});
+    else if(r<.95)L.push({t:'etal',x,z,sd:k});
   }
-  // côtés de la tour, au premier plan
-  for(const [x,z,h] of [[-4.4,1.6,1.7],[4.2,.9,1.9],[5.6,-2.2,1.5],[-6.2,2.8,1.4],[3.6,3.2,1.2]])L.push({t:'sapin',x,z,h,sd:x*7});
-  for(const [x,z] of [[-3.2,1.4],[3,-1.2],[4.6,1.9],[-5,-.4]])L.push({t:'lampe',x,z,sd:x});
-  L.push({t:'grandsapin',x:4.6,z:-4.6,h:3.2,sd:99},{t:'grandsapin',x:-9,z:-9.5,h:3.4,sd:98});
+  for(const [x,z,h] of [[-3.6,3.4,1.5],[3.8,-1.6,1.7],[2.2,4.2,1.3],[-4.4,-.4,1.4]])L.push({t:'sapin',x,z,h,sd:x*7});
+  for(const [x,z] of [[-3.3,1.9],[3.4,1.2],[4.3,-3.6]])L.push({t:'lampe',x,z,sd:x});
   return L;
 })();
 function* mjqVillageDessin(g,P,s,W,H,tm,pu,u,ph,fum,amp){
@@ -171,7 +233,7 @@ function* mjqVillageDessin(g,P,s,W,H,tm,pu,u,ph,fum,amp){
   let nIt=0;
   for(const {o,d} of items){
     if(++nIt%9===0)yield;   // on rend la main : le dessin du village est réparti sur plusieurs images
-    const q=P(o.x,0,o.z),sc=pu;if(q[0]<-200||q[0]>W+200)continue;
+    const q=P(o.x,0,o.z),sc=pu;if(q[0]<-200||q[0]>W+200||q[1]<-260||q[1]>H+260)continue;
     const brume=Math.max(0,Math.min(.55,(d-7)/30));
     g.globalAlpha=1;
     const HZ=[120,130,185];
@@ -249,9 +311,6 @@ function* mjqVillageDessin(g,P,s,W,H,tm,pu,u,ph,fum,amp){
     }
     g.globalAlpha=1;
   }
-  // brume du soir à l'horizon
-  const F=H*.27*MJQ_D,yh=H*.64-F*Math.tan(MJQ_PI);
-  const br=g.createLinearGradient(0,yh-H*.02,0,yh+H*.22);br.addColorStop(0,'rgba(120,130,185,.0)');br.addColorStop(.25,'rgba(120,130,185,.28)');br.addColorStop(1,'rgba(120,130,185,0)');g.fillStyle=br;g.fillRect(0,Math.max(0,yh-H*.02),W,H*.24);
 }
 /* v3.115 : le village est dessiné dans une image mise en cache, RÉPARTI sur plusieurs images (générateur : 9 éléments par image)
    dans une 2e toile, puis échangé ; entre deux, l'image en cache est décalée avec la caméra. Animés à chaque image :
@@ -259,27 +318,27 @@ function* mjqVillageDessin(g,P,s,W,H,tm,pu,u,ph,fum,amp){
 const MJQ_VC={s:null,W:0,H:0,cv:[null,null],cur:0,yr:0,ok:false,fum:[],amp:[],job:null};
 function mjqVillage(g,P,s,W,H,tm,pu,u){
   const C=MJQ_VC;
-  if(C.s!==s||C.W!==W||C.H!==H){C.s=s;C.W=W;C.H=H;C.ok=false;C.job=null;for(let i=0;i<2;i++){if(!C.cv[i])C.cv[i]=document.createElement('canvas');C.cv[i].width=W;C.cv[i].height=H}}
-  const yr=P(0,0,-12)[1];
+  if(C.s!==s||C.W!==W||C.H!==H){C.s=s;C.W=W;C.H=H;C.ok=false;C.job=null;for(let i=0;i<2;i++){if(!C.cv[i])C.cv[i]=document.createElement('canvas');C.cv[i].width=W;C.cv[i].height=H*2}}   // l'image est 2 fois plus haute : la caméra peut monter ou descendre sans révéler de vide
+  const yr=P(0,0,0)[1];
   if(!C.job&&(!C.ok||Math.abs(yr-C.yr)>4)){
-    const nx=1-C.cur,c=C.cv[nx].getContext('2d');c.clearRect(0,0,W,H);
-    const P0=mjqCam({camY:s.camY},W,H),fum=[],amp=[];
-    C.job={nx,yr:P0(0,0,-12)[1],fum,amp,it:mjqVillageDessin(c,P0,s,W,H,tm,pu,u,0,fum,amp)};
+    const nx=1-C.cur,c=C.cv[nx].getContext('2d');c.clearRect(0,0,W,H*2);
+    const P00=mjqCam({camY:s.camY},W,H),P0=(x,y,z)=>{const q=P00(x,y,z);q[1]+=H/2;return q},fum=[],amp=[];
+    C.job={nx,yr:P00(0,0,0)[1],fum,amp,it:mjqVillageDessin(c,P0,s,W,H*2,tm,pu,u,0,fum,amp)};
   }
   if(C.job){const J=C.job;let fin=false;
     for(let k=0;k<(C.ok?1:999)&&!fin;k++)fin=J.it.next().done;
     if(fin){C.cur=J.nx;C.yr=J.yr;C.fum=J.fum;C.amp=J.amp;C.ok=true;C.job=null}}
   const dy=yr-C.yr;
-  g.drawImage(C.cv[C.cur],0,dy);
-  for(const [x,y,sc] of C.fum)for(let i=0;i<3;i++){const q=(tm*.4+i/3)%1;g.fillStyle=`rgba(235,240,255,${.35*(1-q)})`;g.beginPath();g.arc(x+q*sc*.12,y+dy-sc*.06-q*sc*.5,sc*(.03+.05*q),0,7);g.fill()}
-  const A=C.amp;for(let i=0;i<A.length;i++){const k=Math.sin(tm*5+i*1.9);if(k<.45)continue;const a=A[i];g.fillStyle='rgba(255,255,235,.85)';g.beginPath();g.arc(a[0],a[1]+dy,a[2]*1.5,0,7);g.fill()}
+  g.drawImage(C.cv[C.cur],0,dy-H/2);
+  for(const [x,y,sc] of C.fum)for(let i=0;i<3;i++){const q=(tm*.4+i/3)%1;g.fillStyle=`rgba(235,240,255,${.35*(1-q)})`;g.beginPath();g.arc(x+q*sc*.12,y+dy-H/2-sc*.06-q*sc*.5,sc*(.03+.05*q),0,7);g.fill()}
+  const A=C.amp;for(let i=0;i<A.length;i++){const k=Math.sin(tm*5+i*1.9);if(k<.45)continue;const a=A[i];g.fillStyle='rgba(255,255,235,.85)';g.beginPath();g.arc(a[0],a[1]+dy-H/2,a[2]*1.5,0,7);g.fill()}
 }
 const H2=mjqHash;
 
 /* ---------- dessin 3D ---------- */
 function mjqCam(s,W,H){
-  const u=H/720,ca=Math.cos(MJQ_AZ),sa=Math.sin(MJQ_AZ),cp=Math.cos(MJQ_PI),sp=Math.sin(MJQ_PI),F=H*.27*MJQ_D,cx=(W-262*u)/2,cy=H*.64;
-  return(x,y,z)=>{const X=x*ca-z*sa,Z=x*sa+z*ca,Y=y-s.camY,Yc=Y*cp-Z*sp,Zc=Y*sp+Z*cp,f=F/(MJQ_D-Zc);return[cx+X*f,cy-Yc*f,MJQ_D-Zc]};
+  const ca=Math.cos(MJQ_AZ),sa=Math.sin(MJQ_AZ),cp=Math.cos(MJQ_PI),sp=Math.sin(MJQ_PI),F=H*MJQ_SC,cx=W/2,cy=H*.55;   // la tour est au MILIEU de l'écran
+  return(x,y,z)=>{const X=x*ca-z*sa,Z=x*sa+z*ca,Y=y-s.camY,Yc=Y*cp-Z*sp,Zc=Y*sp+Z*cp;return[cx+X*F,cy-Yc*F,MJQ_D-Zc]};
 }
 function mjqCol(rgb,k,a){return`rgba(${Math.round(Math.min(255,rgb[0]*k))},${Math.round(Math.min(255,rgb[1]*k))},${Math.round(Math.min(255,rgb[2]*k))},${a==null?1:a})`}
 function mjqArea4(q){let a=0;for(let i=0;i<4;i++){const j=(i+1)%4;a+=q[i][0]*q[j][1]-q[j][0]*q[i][1]}return a}
@@ -311,7 +370,7 @@ function mjqFace(g,q,rgb,k,o){
       g.beginPath();a=Q(.5,.10);b=Q(.5,.72);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);a=Q(.5-hw,.34);b=Q(.5+hw,.34);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.lineWidth=Math.max(.8,o.px*.01);g.stroke();
     }
   }
-  g.strokeStyle='rgba(40,25,10,.55)';g.lineWidth=Math.max(1,(o&&o.px||40)*.016);g.beginPath();g.moveTo(q[0][0],q[0][1]);for(let i=1;i<4;i++)g.lineTo(q[i][0],q[i][1]);g.closePath();g.stroke();
+  g.strokeStyle=(o&&o.mort)||'rgba(40,25,10,.55)';g.lineWidth=Math.max(1,(o&&o.px||40)*.016);g.beginPath();g.moveTo(q[0][0],q[0][1]);for(let i=1;i<4;i++)g.lineTo(q[i][0],q[i][1]);g.closePath();g.stroke();
 }
 /* boîte (alignée, ou tournée si o.tf/o.rn sont donnés) ; o.sg = signe de l'aire d'une face de dessus visible */
 function mjqBox(g,P,x0,x1,y0,y1,z0,z1,rgb,o){
@@ -329,14 +388,14 @@ function mjqBox(g,P,x0,x1,y0,y1,z0,z1,rgb,o){
   for(const k of['nz','nx','pz','px','top']){
     const q=F[k];if(Math.sign(mjqArea4(q))!==sg)continue;
     const nr=o.rn?o.rn(NR[k]):NR[k],lum=.52+.48*Math.max(0,nr[0]*MJQ_L[0]+nr[1]*MJQ_L[1]+nr[2]*MJQ_L[2]);
-    mjqFace(g,q,rgb,o.k?o.k*lum:lum,k==='top'?{px:sc}:o.plat?null:{pierres:true,larg:WID[k],seed:(o.seed||1)+(k==='px'?3:k==='nx'?5:k==='nz'?7:0),fenetre:o.fenetre,px:sc});
+    mjqFace(g,q,rgb,o.k?o.k*lum:lum,o.brique?{px:sc,mort:o.brique}:k==='top'?{px:sc}:o.plat?null:{pierres:true,larg:WID[k],seed:(o.seed||1)+(k==='px'?3:k==='nx'?5:k==='nz'?7:0),fenetre:o.fenetre,px:sc});
     out[k]=q;
   }
   return out;
 }
 function mjqPiece(g,P,p,sg){
   const R=p.R,c=p.c;
-  return mjqBox(g,P,-p.dim[0]/2,p.dim[0]/2,-p.dim[1]/2,p.dim[1]/2,-p.dim[2]/2,p.dim[2]/2,p.col,{seed:p.seed,fenetre:p.fen,sg,
+  return mjqBox(g,P,-p.dim[0]/2,p.dim[0]/2,-p.dim[1]/2,p.dim[1]/2,-p.dim[2]/2,p.dim[2]/2,p.col,{brique:MJQ_MORT,sg,
     tf:(x,y,z)=>[c[0]+R[0]*x+R[1]*y+R[2]*z,c[1]+R[3]*x+R[4]*y+R[5]*z,c[2]+R[6]*x+R[7]*y+R[8]*z],
     rn:n=>[R[0]*n[0]+R[1]*n[1]+R[2]*n[2],R[3]*n[0]+R[4]*n[1]+R[5]*n[2],R[6]*n[0]+R[7]*n[1]+R[8]*n[2]]});
 }
@@ -364,18 +423,12 @@ function mjqPyr(g,P,base,apex,rgb,o){
     g.strokeStyle='rgba(40,28,20,.55)';g.lineWidth=Math.max(1,(o.px||40)*.016);g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.lineTo(T[0],T[1]);g.closePath();g.stroke();
   }
 }
-function mjqSky(g,s,W,H,tm){
-  const h=Math.min(1,s.camY/(s.N*MJQ_BH+1));
+function mjqSky(g,s,W,H,tm){   // vue isométrique = on regarde la neige d'en haut (nuit de Noël) : dégradé bleu nuit, halo de lumière autour de la tour
   const gr=g.createLinearGradient(0,0,0,H);
-  gr.addColorStop(0,`rgb(${12+10*(1-h)|0},${18+14*(1-h)|0},${52+20*(1-h)|0})`);
-  gr.addColorStop(.55,`rgb(${70+40*(1-h)|0},${64+10*(1-h)|0},${120-10*h|0})`);
-  gr.addColorStop(1,`rgb(${240-60*h|0},${150-30*h|0},${110+10*h|0})`);
+  gr.addColorStop(0,'#2a3566');gr.addColorStop(.5,'#5a6fa8');gr.addColorStop(1,'#a9b9e0');
   g.fillStyle=gr;g.fillRect(0,0,W,H);
-  g.fillStyle='#fff';
-  for(let i=0;i<70;i++){const x=mjqHash(i,1)*W,y=((mjqHash(i,2)*H*.75)+s.camY*14*(.3+mjqHash(i,3)))%(H*.8);g.globalAlpha=(.25+.6*mjqHash(i,4))*(.6+.4*Math.sin(tm*2+i))*(.5+.5*h);g.fillRect(x,y,1.6,1.6)}
-  g.globalAlpha=1;
-  const mx=W*.18,my=H*.2+s.camY*6;g.save();const mg=g.createRadialGradient(mx,my,H*.02,mx,my,H*.17);mg.addColorStop(0,'rgba(255,248,215,.95)');mg.addColorStop(.25,'rgba(255,248,215,.35)');mg.addColorStop(1,'rgba(255,248,215,0)');g.fillStyle=mg;g.beginPath();g.arc(mx,my,H*.17,0,7);g.fill();
-  g.fillStyle='#fff6d6';g.beginPath();g.arc(mx,my,H*.04,0,7);g.fill();g.restore();
+  const cx=W/2,cy=H*.55+Math.max(0,s.camY)*MJQ_SC*H*Math.cos(MJQ_PI),rg=g.createRadialGradient(cx,cy,H*.05,cx,cy,H*.7);
+  rg.addColorStop(0,'rgba(255,214,150,.22)');rg.addColorStop(1,'rgba(255,214,150,0)');g.fillStyle=rg;g.fillRect(0,0,W,H);
 }
 /* couleur du repère selon le décalage : vert = aligné, orange puis rouge = décalé */
 function mjqRepere(off,tol,cw){
@@ -424,14 +477,10 @@ function mjqDraw(g,s,W,H,tm){
   g.save();
   if(col&&col.phase===1){const k=Math.exp(-(col.t-col.trel)*2.4)*7*u;g.translate((Math.random()-.5)*k,(Math.random()-.5)*k)}
   mjqSky(g,s,W,H,tm);
-  // sol enneigé : tout ce qui est sous la ligne d'horizon
-  {const F=H*.27*MJQ_D,yh=H*.64-F*Math.tan(MJQ_PI);
-   const gr=g.createLinearGradient(0,yh,0,yh+H*.6);gr.addColorStop(0,'#5f6f9c');gr.addColorStop(.5,'#a9b8dc');gr.addColorStop(1,'#e4ebfb');g.fillStyle=gr;g.fillRect(0,Math.max(0,yh),W,H);
-   if(yh>-4){const bd=g.createLinearGradient(0,yh-H*.06,0,yh+4);bd.addColorStop(0,'rgba(255,170,130,0)');bd.addColorStop(1,'rgba(255,200,160,.55)');g.fillStyle=bd;g.fillRect(0,yh-H*.06,W,H*.06+4)}}
   mjqVillage(g,P,s,W,H,tm,pu,u);
   // nef de l'église, derrière la tour
-  mjqBox(g,P,-4.6,-2.0,0,1.2,-5.2,-2.4,[200,184,158],{seed:21,fenetre:true});
-  {const x0=-4.7,x1=-1.9,z0=-5.3,z1=-2.3,y=1.2,ry=2.0,a=P(x0,y,z1),b=P(x1,y,z1),c=P(x0,y,z0),e=P(x1,y,z0),r1=P(x0,ry,(z0+z1)/2),r2=P(x1,ry,(z0+z1)/2);
+  mjqBox(g,P,-2.4,-.2,0,.8,-5.6,-2.2,[200,184,158],{seed:21,fenetre:true});
+  {const x0=-2.5,x1=-.1,z0=-5.7,z1=-2.1,y=.8,ry=1.4,a=P(x0,y,z1),b=P(x1,y,z1),c=P(x0,y,z0),e=P(x1,y,z0),r1=P(x0,ry,(z0+z1)/2),r2=P(x1,ry,(z0+z1)/2);
    const poly=(pts,col2)=>{g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=col2;g.fill()};
    poly([c,e,r2,r1],'#6a3a34');poly([a,b,r2,r1],'#8a4a40');g.strokeStyle='rgba(30,10,10,.5)';g.lineWidth=1;g.stroke()}
   // ombres des pierres au sol
@@ -441,9 +490,13 @@ function mjqDraw(g,s,W,H,tm){
   // la tour (ou, pendant le début de l'écroulement, ses pierres qui s'inclinent)
   if(!col){
     const wb=s.wob,Ph=wb?(x,y,z)=>{const k=Math.pow(y/Math.max(1,bl.length*MJQ_BH),1.4);return P(x+Math.sin(wb.t*26)*Math.exp(-wb.t*2.2)*.20*k,y,z+Math.sin(wb.t*21+1)*Math.exp(-wb.t*2.2)*.08*k)}:P;
+    const F=H*MJQ_SC,tot=Math.max(1,bl.length*MJQ_BH);
+    {const q=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([sx,sz])=>P(bl[0].x+sx*.62,0,bl[0].z+sz*.62));   // ombre de contact sur la neige
+     g.beginPath();q.forEach((c,i)=>i?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1]));g.closePath();g.fillStyle='rgba(15,20,50,.30)';g.fill()}
     for(let i=0;i<bl.length;i++){
-      const b=bl[i],y0=i*MJQ_BH,rgb=MJQ_STONE[(b.seed|0)%5];
-      mjqBox(g,Ph,b.x-b.w/2,b.x+b.w/2,y0,y0+MJQ_BH,b.z-b.d/2,b.z+b.d/2,rgb,{seed:(b.seed*7|0)+i,fenetre:i>0});
+      const b=bl[i],y0=i*MJQ_BH,sp=mjqSprite(F,b.v|0,1),q=Ph(b.x,y0,b.z);
+      if(q[1]-sp.oy>H||q[1]-sp.oy+sp.cv.height<0)continue;   // hors de l'écran
+      g.drawImage(sp.cv,q[0]-sp.ox,q[1]-sp.oy);
     }
   }else if(col.phase===0)for(const p of col.tw)mjqPiece(g,P,p,sgv);
   for(const r of s.rings){   // anneaux dorés des poses parfaites
@@ -478,8 +531,8 @@ function mjqDraw(g,s,W,H,tm){
     g.fillStyle=`rgba(${rc[0]},${rc[1]},${rc[2]},${off<tol?.42+.2*pulse:.34})`;g.fill();g.strokeStyle=`rgba(${rc[0]},${rc[1]},${rc[2]},.95)`;g.lineWidth=(off<tol?5:3)*u;g.stroke();
     g.strokeStyle=`rgba(${rc[0]},${rc[1]},${rc[2]},.55)`;g.lineWidth=2*u;g.beginPath();   // fils verticaux de la pierre à son ombre
     for(const[sx,sz]of[[-1,1],[1,1],[1,-1],[-1,-1]]){const a=P(cx+sx*m.w/2,y0+.006,cz+sz*m.d/2),b=P(cx+sx*m.w/2,y0+MJQ_HOV,cz+sz*m.d/2);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}g.stroke();
-    mjqBox(g,P,cx-m.w/2,cx+m.w/2,y0+MJQ_HOV,y0+MJQ_HOV+MJQ_BH,cz-m.d/2,cz+m.d/2,[236,214,160],{seed:bl.length*5+2,fenetre:true,k:1.04});
-    const gw=300*u,gx=(W-262*u)/2,gy=H-34*u,sc=gw/2/1.6,ofs=Math.max(-1.6,Math.min(1.6,m.pos-top[ax]));
+    {const sp=mjqSprite(H*MJQ_SC,(s.n*5+2)%6,1.12),q=P(cx,y0+MJQ_HOV,cz);g.drawImage(sp.cv,q[0]-sp.ox,q[1]-sp.oy)}
+    const gw=300*u,gx=W/2,gy=H-34*u,sc=gw/2/1.6,ofs=Math.max(-1.6,Math.min(1.6,m.pos-top[ax]));
     g.fillStyle='rgba(10,14,40,.62)';g.beginPath();if(g.roundRect)g.roundRect(gx-gw/2-8*u,gy-14*u,gw+16*u,28*u,14*u);else g.rect(gx-gw/2,gy-14*u,gw,28*u);g.fill();
     g.fillStyle='rgba(90,255,140,.75)';g.fillRect(gx-tol*sc,gy-8*u,tol*2*sc,16*u);
     g.fillStyle='rgba(255,255,255,.9)';g.fillRect(gx-1.5*u,gy-12*u,3*u,24*u);
@@ -493,7 +546,7 @@ function mjqDraw(g,s,W,H,tm){
   g.fillStyle='#fff';for(let i=0;i<40;i++){const x=(mjqHash(i,9)*W+Math.sin(tm*.7+i)*14+W)%W,y=(mjqHash(i,8)*H+tm*(30+mjqHash(i,7)*40))%H;g.globalAlpha=.25+.45*mjqHash(i,6);g.beginPath();g.arc(x,y,1+mjqHash(i,5)*1.8,0,7);g.fill()}   // petite neige
   g.globalAlpha=1;
   g.restore();
-  if(s.n===0&&!s.fin&&!col&&s.t<9){g.save();g.globalAlpha=.8+.2*Math.sin(tm*5);g.textAlign='center';g.textBaseline='middle';g.font=`bold ${H*.045}px Georgia,serif`;g.lineWidth=5;g.strokeStyle='#0a1240';const t='TOUCHE quand le repère est VERT !';g.strokeText(t,(W-262*u)/2,H*.1);g.fillStyle='#fff';g.fillText(t,(W-262*u)/2,H*.1);g.restore()}
+  if(s.n===0&&!s.fin&&!col&&s.t<9){g.save();g.globalAlpha=.8+.2*Math.sin(tm*5);g.textAlign='center';g.textBaseline='middle';g.font=`bold ${H*.045}px Georgia,serif`;g.lineWidth=5;g.strokeStyle='#0a1240';const t='TOUCHE quand le repère est VERT !';g.strokeText(t,W/2,H*.1);g.fillStyle='#fff';g.fillText(t,W/2,H*.1);g.restore()}
 }
 function mjqHud(g,s,W,H,me,tm){
   const u=H/720;
@@ -502,7 +555,7 @@ function mjqHud(g,s,W,H,me,tm){
   mjHudPastille(g,W,H,190*u,'Étage '+Math.min(s.n+1,s.N)+' / '+s.N,null);
   if(!s.easy)mjHudPastille(g,W,H,252*u,'🛡 '+(MJQ_CHANCES-(s.nbErr||0))+(MJQ_CHANCES-(s.nbErr||0)>1?' chances':' chance'),null,s.chanceUsed?'#ff9a8a':'#9dffb0');
   if(s.msgT>0){g.save();g.globalAlpha=Math.min(1,s.msgT);g.font=`bold ${40*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.lineWidth=7*u;g.strokeStyle='#3a0a0a';
-    const tx=(W-262*u)/2,ty=H*.17;{const mt=s.chanceUsed?'La tour vacille ! Dernière chance !':'La tour vacille ! Il te reste une chance';g.strokeText(mt,tx,ty);g.fillStyle='#ffd27a';g.fillText(mt,tx,ty)};g.restore()}
+    const tx=W/2,ty=H*.17;{const mt='La tour vacille ! Plus aucune chance !';g.strokeText(mt,tx,ty);g.fillStyle='#ffd27a';g.fillText(mt,tx,ty)};g.restore()}
 }
 function mjClocher(me){
   return mjRunner(me,{
@@ -512,6 +565,6 @@ function mjClocher(me){
     evenement:(e,s,fx,cv)=>{if(e.k==='crac'||e.k==='effondre'||e.k==='choc'||e.k==='vacille'){cv.style.transform='translate('+(Math.random()*14-7)+'px,'+(Math.random()*9-4.5)+'px)'}},
     nouveau:mjqNew,maj:mjqUpdate,dessin:mjqDraw,hud:mjqHud,
     tap:s=>mjqDrop(s),clavier:s=>mjqDrop(s),
-    intro:['Le clocher !','Touche l’écran pour poser la pierre quand le repère est vert','Deux erreurs permises : la tour vacille. À la troisième, elle s’écroule !']
+    intro:['Le clocher !','Touche l’écran pour poser la pierre quand le repère est vert','Une seule erreur permise : la tour vacille. À la deuxième, elle s’écroule !']
   });
 }
