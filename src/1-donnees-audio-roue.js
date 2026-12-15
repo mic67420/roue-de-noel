@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.140';
+const VERSION='3.141';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -75,7 +75,6 @@ function segView(s){
   if(s.k==='gift')return{col:'#e53935',draw:(g,z)=>ICON.draw(g,'gift',z*1.16)};   // case « Mini-jeu » : une seule icône (tablette + cadeau)
   return{col:SPECIALS[s.k].col,draw:(g,z)=>ICON.draw(g,s.k,z*1.16)};
 }
-const playerView=p=>({col:p.col,ico:p.emo,img:avImg(p.avId),cream:true});
 
 /* ============ ICONES DE LA ROUE : images pixel art 96×96 intégrées (icones.json), réduites en douceur ============ */
 const ICON=(()=>{

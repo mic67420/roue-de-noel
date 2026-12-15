@@ -187,7 +187,7 @@ function hud(){
   }).join('');
   const c=S.current;
   $('turnCard').innerHTML=c>=0?`<span class="av">${av(c)}</span><span class="nm">${nm(c)}</span>`:`<span class="av">🎄</span><span class="nm">Qui va jouer ?</span>`;
-  $('hint').textContent=(!busy&&S.phase==='smallReady')?'👆 Tape ou lance la roue du doigt':(!busy&&S.phase==='bigReady')?`${nm(c)}, tape ou lance la roue du doigt !`:'';
+  $('hint').textContent=(!busy&&S.phase==='smallReady')?'👆 Touche pour lancer le dé':(!busy&&S.phase==='bigReady')?`${nm(c)}, tape ou lance la roue du doigt !`:'';
   $('bUndo').disabled=busy||!H.length;
   ['bRecap','bNew','bEnd'].forEach(id=>$(id).disabled=busy);
   $('bSon').textContent=AE.vol.mute?'🔇':'🔊';
@@ -215,6 +215,7 @@ $('game').addEventListener('pointerdown',e=>{
 });
 document.addEventListener('pointermove',e=>{
   const g=GST;if(!g||e.pointerId!==g.id)return;
+  if(g.w===small)return;   // le dé se lance d'un simple toucher
   if(!g.moved){if(Math.hypot(e.clientX-g.x0,e.clientY-g.y0)<14)return;g.moved=true;g.a=Math.atan2(e.clientY-g.cy,e.clientX-g.cx)}
   const dx=e.clientX-g.cx,dy=e.clientY-g.cy;if(Math.hypot(dx,dy)<g.Rpx*.12)return;      // trop près du centre : l'angle n'a plus de sens
   const a=Math.atan2(dy,dx);let d=a-g.a;if(d>Math.PI)d-=2*Math.PI;else if(d<-Math.PI)d+=2*Math.PI;
@@ -224,11 +225,11 @@ document.addEventListener('pointermove',e=>{
 function gestureEnd(e){
   const g=GST;if(!g||(e&&e.pointerId!==g.id))return;GST=null;
   if(busy||!S)return;
-  if(!g.moved){tapStage();return}
+  if(!g.moved||g.w===small){tapStage();return}
   const now=performance.now(),p=g.pts;let om=0;
   if(p.length>=2&&now-p[p.length-1][0]<90){const dt=(p[p.length-1][0]-p[0][0])/1000;if(dt>.016)om=-(p[p.length-1][1]-p[0][1])/dt}   // rad/s de la roue, + = anti-horaire
   if(Math.abs(om)<5){g.w.rest();toast('Lance plus fort, d’un geste vif !');return}
-  if(g.w===small)doSmall({w:om});else doBig({w:om});
+  doBig({w:om});
 }
 document.addEventListener('pointerup',gestureEnd);document.addEventListener('pointercancel',gestureEnd);
 async function tapStage(){
@@ -236,13 +237,13 @@ async function tapStage(){
   if(S.phase==='smallReady')return doSmall();
   if(S.phase==='bigReady')return doBig();
 }
-async function doSmall(fl){
+async function doSmall(){
   busy=true;S.phase='smallSpin';S.current=-1;hud();
   const idx=weightedPlayer();
   AE.launch();
-  if(fl)await small.flick(idx,fl.w,{dur:5.2,turns:5});
-  else{const plan=small.plan(idx,{dur:5.2});await small.spin(idx,{dur:5.2,turns:5,plan})}
+  await small.spin(idx,{dur:3.9});   // v3.141 : le dé rebondit puis s'arrête face au joueur tiré
   S.current=idx;hud();
+  await sleep(900);   // le dé reste posé un instant, face au joueur tiré
   await banner(idx);
   S.phase='bigReady';save();busy=false;hud();
 }
