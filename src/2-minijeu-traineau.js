@@ -319,15 +319,12 @@ function mjChoisir(me){
 /* Cadeau « sous condition » : le mini-jeu suivant de la liste du joueur, 2 essais */
 async function mjCase(me){
   /* v3.94 : le mini-jeu affiche lui-même GAGNÉ ! ou PERDU ! (MJ.essai = 0 : 1re chance, 1 : 2e chance) */
-  let jeu=mjChoisir(me);
+  /* v3.154 : UNE seule chance (pas de 2e essai) : MJ.essai=1 = message « tu passes ton tour » en cas d'échec */
+  const jeu=mjChoisir(me);
   try{
-    for(let essai=0;essai<2;essai++){
-      if(essai===1)jeu=mjChoisir(me);
-      MJ.essai=essai;
-      const ok=await jeu.fn(me);clearUI();
-      if(ok){return true}
-    }
-    return false;
+    MJ.essai=1;
+    const ok=await jeu.fn(me);clearUI();
+    return !!ok;
   }finally{MJ.essai=undefined;MJ.k=1;MJ.cyc=1}
 }
 /* Menu de test (écran des réglages) : lancer un mini-jeu sans tourner la roue */

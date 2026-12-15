@@ -406,12 +406,12 @@ async function revealNum(n,sub){
 }
 /* v3.94 : écran de transition « cadeau géant qui s'ouvre » : titre clair de ce qui arrive (JOUE AU JEU, VOL, ÉCHANGE…, GAGNÉ, PERDU) */
 const TR={
-  gift:{t:'JOUE AU JEU !',s:'Réussis le mini-jeu en 2 essais pour plonger la main dans la grande boîte et piocher un cadeau',c:'#35c070',ic:'gift'},
+  gift:{t:'JOUE AU JEU !',s:'Réussis le mini-jeu (une seule chance) pour plonger la main dans la grande boîte et piocher un cadeau',c:'#35c070',ic:'gift'},
   vol:{t:'VOL !',s:'Touche un cadeau chez un autre joueur : il est à toi',c:'#b45cf0',ic:'vol'},
   echange:{t:'ÉCHANGE !',s:'Choisis un de tes cadeaux, puis un cadeau d’un autre joueur : vous échangez',c:'#4a90ff',ic:'echange'},
   bouclier:{t:'BOUCLIER !',s:'Choisis un de tes cadeaux : plus personne ne pourra te le prendre',c:'#5ab0f0',ic:'bouclier'},
   autre:{t:'CADEAU POUR UN AUTRE !',s:'Choisis un joueur : tu piocheras un cadeau dans la grande boîte pour lui',c:'#f0589e',ic:'autre'},
-  double:{t:'DOUBLE CADEAU !',s:'Construis le clocher en 2 essais. Réussis, et tu plonges la main 2 fois dans la grande boîte',c:'#ffc030',ic:'double'},
+  double:{t:'DOUBLE CADEAU !',s:'Construis le clocher (une seule chance). Réussis, et tu plonges la main 2 fois dans la grande boîte',c:'#ffc030',ic:'double'},
   duel:{t:'DUEL !',s:'Choisis un adversaire. Le premier à gagner 2 manches vole un cadeau à l’autre',c:'#90a4ae',ic:'duel'},
   pas:{t:'PERDU !',s:'Dommage, tu passes ton tour',c:'#8cc0f0',ic:'pas',lose:1},
   gagne:{t:'GAGNÉ !',s:'Bravo, tu as réussi !',c:'#3ae070',ic:'gift',win:1},
@@ -471,10 +471,10 @@ async function resolveSeg(seg){
     }
     case'double':{
       await trans('double',me);
-      // v3.109 : le double cadeau se gagne en construisant le clocher (2 essais, même jeu)
+      // v3.109 : le double cadeau se gagne en construisant le clocher (UNE seule chance depuis v3.154)
       {let ok=false;MJ.memeJeu=true;
        MJ.cyc=(S.mj&&S.mj.cyc&&S.mj.cyc[me])||1;
-       for(let essai=0;essai<2&&!ok;essai++){MJ.essai=essai;ok=await mjClocher(me);clearUI()}
+       MJ.essai=1;ok=await mjClocher(me);clearUI();
        MJ.cyc=1;
        MJ.essai=undefined;MJ.memeJeu=false;
        if(!ok)return'ok'}

@@ -453,3 +453,6 @@ Plus de durée divisée par `MJK()` (catapulte et traversée restent à 60 s à 
 
 ## v3.153 : écran de tirage = cadeau 3D qui tourne (demande de Mic : « la boîte trouée est ridicule »)
 `SAC_SVG` (boîte à trou) supprimée. `cadeau3D(canvas)` (fichier 2-regles, avant `revealNum`) : cube rouge à rubans dorés et nœud, projection maison, canvas 560×560, arrêt tout seul quand le canvas quitte la page (`isConnected`) ; `.sacBox` carré (56vh), `.sacCv`. `revealNum` : le cadeau tourne doucement, un toucher le fait tourner très vite en tremblant 1,5 s (`g3.vit`), puis il grossit avec rebond (`sacPop`) + flash + confettis. `MJ_TEST.cadeau3D` exporté. Vérifié par captures Playwright (`/tmp/smoke/cad.js`). La transition `trans` (cadeau qui s'ouvre avec le titre de la case) n'a PAS été modifiée.
+
+## v3.154 : UNE seule chance par case Mini-jeu et par Cadeau ×2 (demande de Mic : « 1 chance de jouer à 1 jeu pas plus »)
+`mjCase` : un seul jeu (`mjChoisir`), plus de 2e essai ; `case'double'` : un seul `mjClocher`. `MJ.essai=1` est fixé pour que l'écran PERDU dise « Pas de cadeau : tu passes ton tour ». Textes de `TR.gift`/`TR.double` : « une seule chance ». Les mentions « 2 essais » des sections v3.7, v3.94, v3.109 sont périmées.
