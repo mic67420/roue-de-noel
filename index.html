@@ -62,7 +62,7 @@ body:has(#intro.on){background:radial-gradient(ellipse at 50% 0%,#0a1240 0%,#050
 #game{position:fixed;inset:0;z-index:5;display:none;grid-template-columns:1fr min(calc(var(--v)*96),58vw) 1fr;align-items:center}
 #game.on{display:grid;touch-action:none}
 #colL,#colR{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(var(--v)*2) calc(var(--v)*1.2);gap:calc(var(--v)*1);min-width:0}
-#players{width:100%;display:flex;flex-direction:column;gap:calc(var(--v)*1)}
+#players{display:none}   /* v3.143 : liste des joueurs à gauche retirée pour aérer (le code de hud() la remplit toujours, elle n'est simplement plus affichée) */
 .chip{display:flex;align-items:center;gap:calc(var(--v)*.9);padding:calc(var(--v)*.7) calc(var(--v)*1.2);border-radius:calc(var(--v)*2);background:rgba(10,16,56,.75);border:calc(var(--v)*.5) solid var(--c);font-size:calc(var(--v)*3.1);font-weight:800;line-height:1.1;transition:transform .3s,box-shadow .3s;white-space:nowrap;overflow:hidden}
 .chip .av{font-size:calc(var(--v)*4.6)}
 .chip .nm{flex:1;overflow:hidden;text-overflow:ellipsis}
@@ -265,7 +265,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.142';
+const VERSION='3.143';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
