@@ -278,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.166';
+const VERSION='3.167';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -949,6 +949,7 @@ class De{
   resize(){
     const r=this.cv.getBoundingClientRect();if(r.width<10||r.height<10)return;
     const k=Math.min(window.devicePixelRatio||1,2),W=Math.round(r.width*k),H=Math.round(r.height*k);
+    this.kc=W/r.width;   // v3.166b : pixels de la toile par pixel d'écran (le doigt est mesuré en pixels d'écran)
     if(W===this.S&&H===this.H)return;this.dims(W,H);this.cv.width=W;this.cv.height=H;
   }
   setSegs(a){this.segs=a;this.n=a.length}
@@ -1012,10 +1013,10 @@ class De{
     this.M=DEM.mm(DEM.rot([0,1,0],dt*.7),DEM.mm(DEM.rot([1,0,0],dt*.22),this.M));
     this.y+=this.s*.06*Math.sin(this.t*2.1)*dt*6;
   }
-  grab(x,y){this.held={x,y}}
-  move(x,y){if(this.held){this.held.x=x;this.held.y=y}}
+  grab(x,y){const k=this.kc||1;this.held={x:x*k,y:y*k}}
+  move(x,y){if(this.held){const k=this.kc||1;this.held.x=x*k;this.held.y=y*k}}
   release(){this.held=null}
-  hit(x,y){return Math.hypot(x-this.x,y-this.y)<=this.s*1.7}
+  hit(x,y){const k=this.kc||1;return Math.hypot(x*k-this.x,y*k-this.y)<=this.s*2.3}
   draw(){
     if(!this.S)this.resize();
     const g=this.g,W=this.W,H=this.H;if(!W||!this.segs.length)return;
