@@ -33,7 +33,7 @@ function mjBtnPos(W,H){const u=H/720,r=70*u;return{r,y:H-r-26*u,xl:r+30*u,xr:W-r
 function mjNew(easy){
   const e=!!easy;
   return{
-    easy:e,t:0,D:30,lives:6,max:6,inv:0,
+    easy:e,t:0,D:60,lives:6,max:6,inv:0,
     x:0,tx:0,vel:0,hw:e?.18:.22,maxV:e?3.5:2.1,   // position du traîneau (-1 = bord gauche de la piste, +1 = bord droit) ; maxV = vitesse latérale maximale
     base:e?.30:.72*MJK(),spd:0,dist:0,
     i0:e?1.0:.68/MJK(),i1:e?.75:.38/MJK(),nextSpawn:.6,nextScen:0,nextArch:3.5,

@@ -24,7 +24,7 @@ const a = mesure(1), b = mesure(1.25);
 for (const k of ['tr', 'ca', 'pont', 'luge', 'saut']) if (Math.abs(b[k] / a[k] - 1.25) > 1e-6) { ok = false; console.log('jeu', k, a[k], b[k]); }
 if (a.alixTr !== b.alixTr || a.alixLuge !== b.alixLuge) { ok = false; console.log('Alix a changé'); }
 T.MJ.k = 1.25; const kb = T.mjkNew(false), tv = T.mjtNew(false); T.MJ.k = 1;
-if (!(kb.balls < 9 && kb.D < 60 && tv.D < 60)) { ok = false; console.log('catapulte/traversée', kb.balls, kb.D, tv.D); }
+if (!(kb.balls < 9 && kb.D === 60 && tv.D === 60)) { ok = false; console.log('catapulte/traversée', kb.balls, kb.D, tv.D); }
 // clocher : 15 étages au cycle 1, 25 au cycle 2, puis +10 %
 const et = c => { T.MJ.cyc = c; return T.mjqNew(false).N; };
 const e = [1, 2, 3, 4].map(et); T.MJ.cyc = 1;

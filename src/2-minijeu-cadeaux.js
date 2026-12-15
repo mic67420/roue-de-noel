@@ -12,7 +12,7 @@ const MJC_CATCH=.76;                 // hauteur (part de l'écran) à laquelle l
 function mjcNew(easy){
   const e=!!easy;
   return{
-    easy:e,t:0,D:30,need:e?10:30,got:0,lives:3,max:3,inv:0,
+    easy:e,t:0,D:60,need:e?20:60,got:0,lives:3,max:3,inv:0,
     x:.5,tx:.5,vel:0,hw:e?.075:.038,maxV:e?3.5:1.3,   // x = position du Père Noël (0 à 1 sur la largeur de l'écran)
     vy0:e?.30:1.05*MJK(),i0:e?1.0:.34/MJK(),i1:e?.75:.18/MJK(),nextSpawn:.5,
     pBon:e?.74:.40,pCoeur:e?.08:.05,pEcl:e?.05:.22,pMet:e?.7:.85,shock:0,fxs:[],

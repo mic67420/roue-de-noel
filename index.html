@@ -265,7 +265,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.150';
+const VERSION='3.151';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -1030,7 +1030,7 @@ const MJC_CATCH=.76;                 // hauteur (part de l'écran) à laquelle l
 function mjcNew(easy){
   const e=!!easy;
   return{
-    easy:e,t:0,D:30,need:e?10:30,got:0,lives:3,max:3,inv:0,
+    easy:e,t:0,D:60,need:e?20:60,got:0,lives:3,max:3,inv:0,
     x:.5,tx:.5,vel:0,hw:e?.075:.038,maxV:e?3.5:1.3,   // x = position du Père Noël (0 à 1 sur la largeur de l'écran)
     vy0:e?.30:1.05*MJK(),i0:e?1.0:.34/MJK(),i1:e?.75:.18/MJK(),nextSpawn:.5,
     pBon:e?.74:.40,pCoeur:e?.08:.05,pEcl:e?.05:.22,pMet:e?.7:.85,shock:0,fxs:[],
@@ -1189,7 +1189,7 @@ function mjkNew(easy){
   const n=easy?5:7,idx=[0,1,2,3,4,5,6].sort((a,b)=>easy?(Math.abs(MJK_ANC[a][1])-Math.abs(MJK_ANC[b][1])):Math.random()-.5).slice(0,n);
   const gifts=idx.map((i,k)=>{const a=MJK_ANC[i];return{ax:a[1]+(Math.random()-.5)*.04,ay:a[0]+(Math.random()-.5)*.03,key:a[2],amp:easy?.05:.10+Math.random()*.08,w:easy?1.4+Math.random()*.4:(2.0+Math.random()*1.4)*MJK(),ph:Math.random()*6.28,
     sz:easy?.19:.115,st:'on',x:0,y:0,vx:0,vy:0,rot:0,vr:0,fl:0}});
-  return{D:easy?99999:Math.round(60/MJK()),notimer:easy,t:0,done:null,ev:[],easy,asp:2,gifts,need:easy?5:5,got:0,balls:easy?999:Math.max(5,Math.round(9/MJK())),ball:null,pull:null,fx:[],tirT:0,mood:0,moodT:0,endT:-1,wind:0,W:1080,H:720};
+  return{D:easy?99999:60,notimer:easy,t:0,done:null,ev:[],easy,asp:2,gifts,need:easy?5:5,got:0,balls:easy?999:Math.max(5,Math.round(9/MJK())),ball:null,pull:null,fx:[],tirT:0,mood:0,moodT:0,endT:-1,wind:0,W:1080,H:720};
 }
 // position d'un cadeau accroché au temps t (balancement prévisible) ; renvoie le centre du cadeau et l'angle
 function mjkPos(s,g,t,W,H){
@@ -3351,7 +3351,7 @@ function mjBtnPos(W,H){const u=H/720,r=70*u;return{r,y:H-r-26*u,xl:r+30*u,xr:W-r
 function mjNew(easy){
   const e=!!easy;
   return{
-    easy:e,t:0,D:30,lives:6,max:6,inv:0,
+    easy:e,t:0,D:60,lives:6,max:6,inv:0,
     x:0,tx:0,vel:0,hw:e?.18:.22,maxV:e?3.5:2.1,   // position du traîneau (-1 = bord gauche de la piste, +1 = bord droit) ; maxV = vitesse latérale maximale
     base:e?.30:.72*MJK(),spd:0,dist:0,
     i0:e?1.0:.68/MJK(),i1:e?.75:.38/MJK(),nextSpawn:.6,nextScen:0,nextArch:3.5,
@@ -3995,7 +3995,7 @@ function mjtNew(easy){
     else{const r=mjtSafe(k,first,easy);if(prevBlk)r.blk=[];rows.push(r);run=0;prevBlk=r.blk.length>0}
   }
   rows.push({t:'fin',bio:3,blk:[],marg:[]});
-  return{D:Math.round(60/MJK()),notimer:false,t:0,done:null,ev:[],easy,asp:2,rows,N:rows.length-1,
+  return{D:60,notimer:false,t:0,done:null,ev:[],easy,asp:2,rows,N:rows.length-1,
     c:3,r:0,hop:null,q:null,stun:0,inv:0,lives:3,max:3,chase:-3.4,cam:0,bio:0,bioT:-9,down:null,best:0};
 }
 function mjtX(R,o,t){const p=(((o.x0+R.dir*o.v*t)%TV_P)+TV_P)%TV_P;return TV_X0+p}
