@@ -262,7 +262,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.157';
+const VERSION='3.158';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -2358,13 +2358,13 @@ function mjeDrop(s){
     s.n++;s.mv=null;
     if(s.n>=s.N){s.fin={t:0,cloche:false};s.ev.push({k:'toit'})}else mjeSpawn(s);
   }else{   // mal placé : il tombe, se casse, et on RECOMMENCE le même bloc (sans limite)
-    s.fails++;s.ev.push({k:'rate'});s.msgT=2.2;
+    s.fails++;s.ev.push({k:'rate'});s.msgT=2.2;s.shake=1;
     mjeCasse(s,pc,ax==='x'?off:0,ax==='z'?off:0,off>0?1:-1);
     s.mv=null;mjeSpawn(s);
   }
 }
 function mjeUpdate(s,dt){
-  s.t+=dt;if(s.msgT>0)s.msgT-=dt;
+  s.t+=dt;if(s.msgT>0)s.msgT-=dt;if(s.shake>0)s.shake=Math.max(0,s.shake-dt*1.8);
   const m=s.mv;
   if(m){m.off+=m.dir*m.v*dt;if(m.off>s.A){m.off=2*s.A-m.off;m.dir=-1}else if(m.off<-s.A){m.off=-2*s.A-m.off;m.dir=1}}
   mjqPhys(s,dt/2);mjqPhys(s,dt/2);
@@ -2453,6 +2453,7 @@ const MJE_SAP=[[2.5,-2.2,.55],[3.3,-.7,.5],[1.4,-3.1,.6],[3.5,.9,.45],[-.4,-3.3,
 function mjeDraw(g,s,W,H,tm){
   const P=mjeCam(s,W,H),u=H/720,pu=Math.abs(P(1,0,0)[0]-P(0,0,0)[0])*1.4,sgv=Math.sign(mjqArea4([P(0,1,1),P(1,1,1),P(1,1,0),P(0,1,0)]));
   g.save();
+  if(s.shake>0){const a=H*.03*s.shake*s.shake;g.translate(Math.sin(tm*53)*a,Math.cos(tm*61)*a*.8);g.rotate(Math.sin(tm*47)*.012*s.shake)}
   mjqSky(g,s,W,H,tm);
   // neige du sol sous l'église
   {const c=P(0,0,.3),gr=g.createRadialGradient(c[0],c[1],H*.05,c[0],c[1],H*.62);gr.addColorStop(0,'rgba(240,246,255,.95)');gr.addColorStop(1,'rgba(240,246,255,0)');

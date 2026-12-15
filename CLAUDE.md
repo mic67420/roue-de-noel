@@ -465,3 +465,6 @@ Dans `resolveSeg` `case'double'` : Alix joue `mjEglise`, les adultes gardent `mj
 
 ## v3.157 : petite église — blocs +25 %, cloche retirée, vrai son de cloche à la volée (demande de Mic)
 Vitesse des blocs `v` .95 → 1,19 (`mjeSpawn`). Le bloc « La cloche » et sa lueur sont supprimés (invisible de cet angle) : **19 blocs**. Son de fin : `cloche_volee` (`assets/sons-reels/cloche_volee.mp3`, 7 s, extrait d'un enregistrement CC0 de cloches d'église, voir `CREDITS.md`) joué par l'événement `cloche` ; ajouté via `tools/preparer-sons-reels.py` (75 sons). Je n'ai pas pu l'écouter : Mic juge. Les sections v3.156 sur « 20 blocs », « .95 » et la cloche dessinée sont périmées.
+
+## v3.158 : petite église — secousse d'écran quand un bloc est raté (demande de Mic)
+`s.shake` = 1 à chaque bloc raté (`mjeDrop`), décroît en ~0,55 s (`mjeUpdate`) ; `mjeDraw` translate/tourne le décor (pas les textes) selon `s.shake²`.
