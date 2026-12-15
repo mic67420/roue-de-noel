@@ -74,6 +74,8 @@ body:has(#intro.on){background:radial-gradient(ellipse at 50% 0%,#0a1240 0%,#050
 #wheelBox.pulse{animation:wpulse .6s}
 #deStage{position:fixed;inset:0;width:100%;height:100%;z-index:6;display:none;pointer-events:none}
 #game.deMode~#deStage{display:block}
+html:has(#game.deMode),body:has(#game.deMode){background:#000}
+body:has(#game.deMode) #bg{display:none}   /* v3.164 : écran du dé = fond noir, ni étoiles, ni neige, ni sol */
 #game.deMode #colC{visibility:hidden}
 #game.deMode #smallBox{display:none}
 #deLabel{position:fixed;left:0;right:0;bottom:calc(var(--v)*7);z-index:7;text-align:center;pointer-events:none;display:none;font-weight:900;line-height:1.1;text-shadow:0 calc(var(--v)*.4) calc(var(--v)*1.4) rgba(0,0,0,.7)}
@@ -272,7 +274,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.163';
+const VERSION='3.164';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;

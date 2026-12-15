@@ -483,3 +483,6 @@ Dans `mjMenu`, chaque entrée a `seul` : `'a'` = bouton « adultes » seul (cloc
 
 ## v3.163 : dé plus petit, beaucoup plus rapide, vraie balle rebondissante (demande de Mic)
 `s = H·.11` (avant .18) ; décélération douce `1-(1-u)^1,6` (avant 2,4) donc vitesse presque constante puis arrêt ; rebonds 6 à 14 selon la vitesse du doigt (`6 + 8·min(1, vit/8H)`, le moteur accepte 3 à 14), durée `2,4 + n·0,14` s (≈ 3,2 à 4,4 s). **Écrasement** à chaque impact (`this.sq`, 0,12 s : −22 % dans l'axe du mur, + dans l'autre, appliqué en `g.scale` autour du dé dans `draw`). Test `test-de.js` adapté (6 à 14 rebonds).
+
+## v3.164 : écran du dé sur fond noir (demande de Mic : « pas de neige, pas de sol blanc, un fond noir »)
+`0-entete.html` : `body:has(#game.deMode)` a `background:#000` et son canvas `#bg` (étoiles, neige, sol enneigé) est `display:none` tant que `deMode` (phases `smallReady`/`smallSpin`). Dès que la roue revient, le décor étoilé et la neige reviennent.
