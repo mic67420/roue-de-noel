@@ -262,7 +262,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.154';
+const VERSION='3.155';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -4897,58 +4897,92 @@ async function relaunch(ico,msg){
   await sleep(2000);clearUI();return'relaunch';
 }
 /* v3.107 : le cadeau sort d'un grand sac secoué (plus de numéro) */
-/* v3.152 : cadeau 3D qui tourne (canvas, ≈ 1 ms/image) à la place de la « boîte trouée » : cube rouge, rubans dorés, nœud. */
+/* v3.155 : cadeau 3D qui tourne (canvas) : boîte rouge + couvercle débordant, rubans dorés qui font le tour, vrai nœud à 4 boucles et 2 pans. */
 function cadeau3D(cv){
   const g=cv.getContext('2d'),W=cv.width,H=cv.height;
-  const st={ang:.6,vit:.9,t:0,run:true,sc:1};
-  const L=(()=>{const v=[-.4,.8,.5],n=Math.hypot(...v);return v.map(x=>x/n)})();
-  const TILT=.5,ct=Math.cos(TILT),stt=Math.sin(TILT);
-  function rot(p,a){const c=Math.cos(a),s=Math.sin(a);let x=p[0]*c+p[2]*s,z=-p[0]*s+p[2]*c,y=p[1];
-    return [x,y*ct-z*stt,y*stt+z*ct]}   // yaw puis inclinaison vers la caméra
-  function P(p,a,u){const r=rot(p,a),f=4.2/(4.2+r[2]*.35);return [W/2+r[0]*u*f,H*.54-r[1]*u*f,r[2]]}
-  function shade(n,a){const r=rot(n,a);return .5+.5*Math.max(0,r[0]*L[0]+r[1]*L[1]+r[2]*L[2])}
-  const col=(c,k)=>`rgb(${c[0]*k|0},${c[1]*k|0},${c[2]*k|0})`;
-  const RED=[222,40,48],GOLD=[255,205,60];
-  const FACES=[[[0,1,0],[1,0,0],[0,0,1]],[[0,-1,0],[1,0,0],[0,0,-1]],[[1,0,0],[0,0,-1],[0,1,0]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[-1,0,0],[0,1,0]]];
-  function pt(n,u,v,s,t,hz){return [n[0]+u[0]*s+v[0]*t,n[1]+u[1]*s+v[1]*t,n[2]+u[2]*s+v[2]*t]}
-  function quad(a,u,pts,fill){g.beginPath();pts.forEach((q,i)=>{const r=P(q,a,u);i?g.lineTo(r[0],r[1]):g.moveTo(r[0],r[1])});g.closePath();g.fillStyle=fill;g.fill()}
-  function draw(){
-    const a=st.ang,u=W*.26*st.sc,B=Math.sin(st.t*2.2)*.05;
-    g.clearRect(0,0,W,H);
-    // ombre au sol
-    g.save();g.translate(W/2,H*.9);g.scale(1,.22);g.beginPath();g.arc(0,0,u*1.25*(1-B*.6),0,7);g.fillStyle='rgba(0,0,0,.35)';g.fill();g.restore();
-    g.save();g.translate(0,-B*u*.9);
-    for(const [n,uu,vv] of FACES){
-      const rn=rot(n,a);if(rn[2]<=0.001)continue;
-      const k=shade(n,a);
-      quad(a,u,[pt(n,uu,vv,-1,-1),pt(n,uu,vv,1,-1),pt(n,uu,vv,1,1),pt(n,uu,vv,-1,1)],col(RED,k));
-      const w=.2,gk=Math.min(1,k+.1);
-      quad(a,u,[pt(n,uu,vv,-w,-1),pt(n,uu,vv,w,-1),pt(n,uu,vv,w,1),pt(n,uu,vv,-w,1)],col(GOLD,gk));
-      quad(a,u,[pt(n,uu,vv,-1,-w),pt(n,uu,vv,1,-w),pt(n,uu,vv,1,w),pt(n,uu,vv,-1,w)],col(GOLD,gk));
-      g.strokeStyle='rgba(60,8,14,.55)';g.lineWidth=Math.max(2,u*.03);g.lineJoin='round';
-      g.beginPath();[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([s,t],i)=>{const r=P(pt(n,uu,vv,s,t),a,u);i?g.lineTo(r[0],r[1]):g.moveTo(r[0],r[1])});g.closePath();g.stroke();
+  const st={ang:.7,vit:.9,t:0,run:true,sc:1};
+  const LD=(()=>{const v=[-.45,.85,.55],n=Math.hypot(...v);return v.map(x=>x/n)})();
+  const TILT=.42,ct=Math.cos(TILT),sn=Math.sin(TILT);
+  const RED=[214,36,46],RED2=[232,58,62],GOLD=[255,208,66],GD=[196,140,24];
+  const CY=-.05;                            // centre vertical de l'objet
+  function rot(p,a){const c=Math.cos(a),s=Math.sin(a);const x=p[0]*c+p[2]*s,z=-p[0]*s+p[2]*c,y=p[1]-CY;return [x,y*ct-z*sn,y*sn+z*ct]}
+  let U=1;
+  function P(p,a){const r=rot(p,a),f=7/(7-r[2]*.5);return [W/2+r[0]*U*f,H*.5-r[1]*U*f,r[2]]}
+  const shade=(n,a)=>{const r=rot([n[0],n[1]+CY,n[2]],a);const q=rot([0,CY,0],a);const m=[r[0]-q[0],r[1]-q[1],r[2]-q[2]];return .52+.48*Math.max(0,m[0]*LD[0]+m[1]*LD[1]+m[2]*LD[2])};
+  const col=(c,k)=>`rgb(${Math.min(255,c[0]*k)|0},${Math.min(255,c[1]*k)|0},${Math.min(255,c[2]*k)|0})`;
+  function poly(pts,a,fill,stroke,lw){g.beginPath();pts.forEach((q,i)=>{const r=P(q,a);i?g.lineTo(r[0],r[1]):g.moveTo(r[0],r[1])});g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.lineJoin='round';g.stroke()}}
+  // faces d'une boîte (centre, demi-dimensions) : n = normale, u/v = axes de la face, hu/hv = demi-étendues
+  function faces(cx,cy,cz,hx,hy,hz){return [
+    {n:[0,1,0],u:[1,0,0],v:[0,0,1],hu:hx,hv:hz,c:[cx,cy+hy,cz],top:1},
+    {n:[0,0,1],u:[1,0,0],v:[0,1,0],hu:hx,hv:hy,c:[cx,cy,cz+hz]},
+    {n:[0,0,-1],u:[-1,0,0],v:[0,1,0],hu:hx,hv:hy,c:[cx,cy,cz-hz]},
+    {n:[1,0,0],u:[0,0,-1],v:[0,1,0],hu:hz,hv:hy,c:[cx+hx,cy,cz]},
+    {n:[-1,0,0],u:[0,0,1],v:[0,1,0],hu:hz,hv:hy,c:[cx-hx,cy,cz]}]}
+  const pf=(f,s,t)=>[f.c[0]+f.u[0]*s*f.hu+f.v[0]*t*f.hv,f.c[1]+f.u[1]*s*f.hu+f.v[1]*t*f.hv,f.c[2]+f.u[2]*s*f.hu+f.v[2]*t*f.hv];
+  const quadF=(f,s0,s1,t0,t1)=>[pf(f,s0,t0),pf(f,s1,t0),pf(f,s1,t1),pf(f,s0,t1)];
+  const BODY=faces(0,-.45,0,1,.6,1),LID=faces(0,.5,0,1.1,.2,1.1);
+  const WR=.19;                              // demi-largeur du ruban
+  function drawBox(F,base,a){
+    for(const f of F){
+      const rn=rot([f.n[0],f.n[1]+CY,f.n[2]],a),q=rot([0,CY,0],a);if(rn[2]-q[2]<=.001)continue;
+      const k=shade(f.n,a);
+      poly(quadF(f,-1,1,-1,1),a,col(base,k),'rgba(70,8,16,.7)',U*.035);
+      const wu=WR/f.hu,wv=WR/f.hv,gk=Math.min(1.1,k+.08);
+      if(f.top){poly(quadF(f,-wu,wu,-1,1),a,col(GOLD,gk));poly(quadF(f,-1,1,-wv,wv),a,col(GOLD,gk))}
+      else poly(quadF(f,-wu,wu,-1,1),a,col(GOLD,gk));
     }
-    // nœud : 2 boucles dorées + noyau, posés sur le dessus
-    const loops=[1,-1].map(d=>{const pts=[];for(let i=0;i<20;i++){const t=i/20*6.2832;pts.push([d*(.5+.46*Math.cos(t)),1.04+.36+.34*Math.sin(t),0])}return {d,pts}});
-    loops.forEach(l=>{
-      l.c=P([l.d*.5,1.4,0],a,u);
-      g.beginPath();l.pts.forEach((q,i)=>{const r=P(q,a,u);i?g.lineTo(r[0],r[1]):g.moveTo(r[0],r[1])});g.closePath();
-      g.fillStyle=col(GOLD,.85);g.fill();g.strokeStyle='rgba(120,80,0,.9)';g.lineWidth=u*.035;g.stroke();
-      g.beginPath();l.pts.forEach((q,i)=>{const r=P([q[0]*.62+l.d*.19,1.4+(q[1]-1.4)*.55,0],a,u);i?g.lineTo(r[0],r[1]):g.moveTo(r[0],r[1])});g.closePath();
-      g.fillStyle=col(RED,.5);g.fill();
-    });
-    const kn=P([0,1.38,0],a,u);g.beginPath();g.arc(kn[0],kn[1],u*.2,0,7);
-    const gr=g.createRadialGradient(kn[0]-u*.06,kn[1]-u*.07,u*.02,kn[0],kn[1],u*.2);gr.addColorStop(0,'#fff0a0');gr.addColorStop(1,'#d89a10');g.fillStyle=gr;g.fill();
-    g.strokeStyle='rgba(120,80,0,.9)';g.lineWidth=u*.035;g.stroke();
+  }
+  // boucle de nœud : anneau dans un plan vertical d'azimut az, partant du centre du nœud
+  const TOP=.7;
+  function loop(az,len,hgt,wid,ph){
+    const ca=Math.cos(az),sa=Math.sin(az);
+    const O=[],I=[];
+    for(let i=0;i<28;i++){const t=i/28*6.2832;
+      O.push([.05+len*(1-Math.cos(t))/2,Math.sin(t)*hgt*.5*(.55+.45*Math.sin(t/2))]);
+      I.push([.05+len*.18+(len*.64)*(1-Math.cos(t))/2,Math.sin(t)*hgt*.5*.5*(.55+.45*Math.sin(t/2))]);}
+    const lift=hgt*.55+.02;
+    const to3=(q,off)=>[ca*q[0]-sa*off,TOP+lift+q[1],sa*q[0]+ca*off];
+    return {az,O,I,wid,to3,lift,mid:to3([len*.55,0],0)};
+  }
+  const BOW=[loop(0,1.15,1.05,.07),loop(Math.PI,1.15,1.05,.07),loop(Math.PI/2,.9,.85,.07),loop(-Math.PI/2,.9,.85,.07)];
+  function drawLoop(L,a,dark){
+    const off=L.wid;
+    for(const side of [-1,1]){
+      const dd=dark?(side<0?.62:.9):1;
+      g.beginPath();
+      L.O.forEach((q,i)=>{const r=P(L.to3(q,off*side),a);i?g.lineTo(r[0],r[1]):g.moveTo(r[0],r[1])});g.closePath();
+      L.I.forEach((q,i)=>{const r=P(L.to3(q,off*side),a);i?g.lineTo(r[0],r[1]):g.moveTo(r[0],r[1])});g.closePath();
+      g.fillStyle=col(side<0?GD:GOLD,dd);g.fill('evenodd');
+      g.strokeStyle='rgba(110,70,0,.85)';g.lineWidth=U*.03;g.lineJoin='round';g.stroke();
+    }
+  }
+  function draw(){
+    const a=st.ang;U=W*.21*st.sc;
+    const B=Math.sin(st.t*2.2)*.05;
+    g.clearRect(0,0,W,H);
+    const sh=P([0,-1.08,0],a);g.save();g.translate(W/2,sh[1]+U*.25);g.scale(1,.22);g.beginPath();g.arc(0,0,U*1.75*(1-B*.5),0,7);g.fillStyle='rgba(0,0,0,.38)';g.fill();g.restore();
+    g.save();g.translate(0,-B*U*.8);
+    drawBox(BODY,RED,a);drawBox(LID,RED2,a);
+    // pans de ruban qui retombent sur le couvercle (avant et arrière)
+    for(const az of [.6,Math.PI+.6]){const ca=Math.cos(az),sa=Math.sin(az),n=[-sa,0,ca],w=.12;
+      const pts=[[0,TOP+.02,0],[1.0*ca,TOP-.12,1.0*sa]];
+      poly([[ca*.1-n[0]*w,TOP+.03,sa*.1-n[2]*w],[ca*.1+n[0]*w,TOP+.03,sa*.1+n[2]*w],[ca*1.0+n[0]*w*1.4,TOP-.1,sa*1.0+n[2]*w*1.4],[ca*1.0-n[0]*w*1.4,TOP-.1,sa*1.0-n[2]*w*1.4]],a,col(GOLD,.92),'rgba(110,70,0,.8)',U*.03)}
+    // boucles triées du loin au proche
+    const L=BOW.slice().sort((p,q)=>P(p.mid,a)[2]-P(q.mid,a)[2]);
+    L.forEach(l=>drawLoop(l,a,true));
+    const kn=P([0,TOP+.1,0],a),r=U*.2;
+    g.beginPath();g.arc(kn[0],kn[1],r,0,7);
+    const gr=g.createRadialGradient(kn[0]-r*.3,kn[1]-r*.35,r*.1,kn[0],kn[1],r);gr.addColorStop(0,'#fff2a8');gr.addColorStop(.6,'#ffcf42');gr.addColorStop(1,'#c88e14');g.fillStyle=gr;g.fill();
+    g.strokeStyle='rgba(110,70,0,.9)';g.lineWidth=U*.03;g.stroke();
     g.restore();
   }
   let last=0;
-  function loop(ts){
+  function loopf(ts){
     if(!st.run||!cv.isConnected)return;
     const dt=Math.min(.05,Math.max(0,(ts-last)/1000));last=ts;
-    st.t+=dt;st.ang+=st.vit*dt;draw();requestAnimationFrame(loop);
+    st.t+=dt;st.ang+=st.vit*dt;draw();requestAnimationFrame(loopf);
   }
-  requestAnimationFrame(ts=>{last=ts;loop(ts)});
+  requestAnimationFrame(ts=>{last=ts;loopf(ts)});
   st.stop=()=>{st.run=false};
   return st;
 }

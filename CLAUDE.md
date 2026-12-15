@@ -456,3 +456,6 @@ Plus de durée divisée par `MJK()` (catapulte et traversée restent à 60 s à 
 
 ## v3.154 : UNE seule chance par case Mini-jeu et par Cadeau ×2 (demande de Mic : « 1 chance de jouer à 1 jeu pas plus »)
 `mjCase` : un seul jeu (`mjChoisir`), plus de 2e essai ; `case'double'` : un seul `mjClocher`. `MJ.essai=1` est fixé pour que l'écran PERDU dise « Pas de cadeau : tu passes ton tour ». Textes de `TR.gift`/`TR.double` : « une seule chance ». Les mentions « 2 essais » des sections v3.7, v3.94, v3.109 sont périmées.
+
+## v3.155 : cadeau 3D refait, vrai cadeau avec nœud (demande de Mic : « ça ressemble même pas à un cube »)
+`cadeau3D` (fichier 2-regles, avant `revealNum`) réécrit : boîte rouge + couvercle plus large, rubans dorés qui font le tour (côtés et dessus en croix), 2 pans de ruban sur le couvercle, **nœud à 4 boucles** (anneaux dorés à l'épaisseur visible, triés du loin au proche) et noyau doré ; ombre sous la boîte, légère lévitation. Vérifié par captures à 4 angles (`/tmp/smoke/cad2.js`) et sur l'écran réel (`/tmp/smoke/cad.js`). Le reste de `revealNum` (toucher = secousse puis rebond) est inchangé.
