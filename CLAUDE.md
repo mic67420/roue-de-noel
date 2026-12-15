@@ -423,3 +423,6 @@ Intro : au départ **ciel étoilé seul + « ✨ Touche l'écran ✨ », sans mu
 
 ## v3.143 : liste des joueurs à gauche de la roue retirée (demande de Mic : « pour aérer le jeu »)
 `#players` est en `display:none` (`0-entete.html`) : plus de pastilles Mic/Caroline/Arley/Axel/Alix avec 🎁 et 🔒 à gauche. `hud()` remplit toujours l'élément (aucun code supprimé), la colonne `#colL` reste vide, la roue reste centrée. Le joueur du tour est toujours affiché à droite (`#turnCard`) et le nombre de cadeaux de chacun se voit dans le récapitulatif 📋.
+
+## v3.144 : musiques beaucoup plus fortes (demande de Mic : « le volume n'est pas très fort, augmente autant que possible »)
+Mesure : 6 musiques de mini-jeux (cancan, cygnes, lemming2, montagne, postcard, rondo) étaient à −28 LUFS (crêtes −14 dB), les autres à −18. Les 10 mp3 de `musique/` sont ré-encodés (loudnorm 2 passes + limiteur, mono 64 kbit/s) à ≈ −14,5 LUFS, crêtes ≤ −1 dB (cancan baissé de 1,5 dB : crête à 0,5 dBFS). Curseur Musique par défaut = 100 % (`vol.mus` 1, avant .45) ; l'ancien réglage mémorisé est remplacé une seule fois (marqueur `vol.v=2`). Plus fort que ça = saturation : le reste dépend du volume du téléphone.

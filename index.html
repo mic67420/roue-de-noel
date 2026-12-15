@@ -265,7 +265,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.143';
+const VERSION='3.144';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -359,7 +359,8 @@ const ICON=(()=>{
 /* ============ AUDIO (Web Audio : musiques mp3 en fondu enchaîné + effets en échantillons) ============ */
 const AE=(()=>{
   let ctx=null,master,fx,mus,el=null,hasSrc=false,lastTick=0;const pool=[];
-  const vol=Object.assign({fx:.8,mus:.45,mute:false},store.get(KEYSON)||{});
+  const vol=Object.assign({fx:.8,mus:1,mute:false},store.get(KEYSON)||{});
+  if(vol.v!==2){vol.mus=1;vol.v=2}   /* v3.144 : musique au maximum par défaut (l'ancien réglage mémorisé est remplacé une fois) */
   function apply(){
     if(!ctx)return;
     master.gain.value=vol.mute?0:1;fx.gain.value=vol.fx;mus.gain.value=vol.mus;
