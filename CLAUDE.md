@@ -468,3 +468,6 @@ Vitesse des blocs `v` .95 → 1,19 (`mjeSpawn`). Le bloc « La cloche » et sa l
 
 ## v3.158 : petite église — secousse d'écran quand un bloc est raté (demande de Mic)
 `s.shake` = 1 à chaque bloc raté (`mjeDrop`), décroît en ~0,55 s (`mjeUpdate`) ; `mjeDraw` translate/tourne le décor (pas les textes) selon `s.shake²`.
+
+## v3.159 : petite église — sol « champ de neige » (demande de Mic : l'église et les sapins avaient l'air de voler)
+`mjeSol(g,P,W,H)` (`2-minijeu-eglise.js`) remplace la tache de neige floue : toute la toile est remplie d'un dégradé de neige (clair au centre, bleuté aux bords), bosses de neige douces (`mjeSoft`, ellipses projetées sur le sol), **ombres sombres posées** sous l'église et sous chaque sapin (`MJE_SAP`), traces de pas devant la porte. Les variantes « dalle de neige à tranche » et « cour avec chemin, muret et lanternes » ont été proposées sur captures et non retenues (retirées du code).

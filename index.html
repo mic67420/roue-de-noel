@@ -262,7 +262,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.158';
+const VERSION='3.159';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -2450,14 +2450,26 @@ function mjeSapin(g,P,x,z,r,pu){
   const c=P(x,.18+2*.42+.7,z);g.fillStyle='rgba(250,252,255,.9)';g.beginPath();g.arc(c[0],c[1],pu*.05,0,7);g.fill();
 }
 const MJE_SAP=[[2.5,-2.2,.55],[3.3,-.7,.5],[1.4,-3.1,.6],[3.5,.9,.45],[-.4,-3.3,.55],[-2.9,-1.9,.5],[-3.4,-.6,.45]];
+
+/* ---------- sols (propositions) ---------- */
+function mjeSoft(g,P,x,z,rx,rz,col,a,y){const c=P(x,y||0,z),e=P(x+rx,y||0,z),f=P(x,y||0,z+rz),R=Math.hypot(e[0]-c[0],e[1]-c[1]),R2=Math.hypot(f[0]-c[0],f[1]-c[1]);
+  g.save();g.translate(c[0],c[1]);g.scale(1,R2/Math.max(1,R));const gr=g.createRadialGradient(0,0,0,0,0,R);gr.addColorStop(0,`rgba(${col},${a})`);gr.addColorStop(1,`rgba(${col},0)`);g.fillStyle=gr;g.beginPath();g.arc(0,0,R,0,7);g.fill();g.restore()}
+function mjeSol(g,P,W,H){
+  const mix=(x,z,k)=>mjeHashE(x*7+z*13+k);
+  const c=P(0,0,.3),gr=g.createRadialGradient(c[0],c[1],H*.1,c[0],c[1],H*.95);gr.addColorStop(0,'#f2f6fc');gr.addColorStop(.55,'#d5e0f2');gr.addColorStop(1,'#a9b9d8');
+  g.fillStyle=gr;g.fillRect(-20,-20,W+40,H+40);
+  for(let i=0;i<18;i++){const x=(mix(i,3,1)-.5)*12,z=(mix(i,4,1)-.5)*12;mjeSoft(g,P,x,z,1.1+mix(i,5,1),.6+mix(i,6,1)*.5,'255,255,255',.7);mjeSoft(g,P,x+.35,z+.25,1,.5,'150,168,205',.28)}
+  mjeSoft(g,P,-.05,.3,2.2,3.2,'20,28,70',.42);
+  for(const[x,z,r]of MJE_SAP)mjeSoft(g,P,x+.12,z+.1,r*1.5,r*1.2,'20,28,70',.4);
+  for(let i=0;i<9;i++){const z=2.7+i*.55,x=(i%2?.2:-.2)+Math.sin(i)*.12;mjeSoft(g,P,x,z,.17,.1,'120,138,180',.7)}
+}
+function mjeHashE(n){const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)}
 function mjeDraw(g,s,W,H,tm){
   const P=mjeCam(s,W,H),u=H/720,pu=Math.abs(P(1,0,0)[0]-P(0,0,0)[0])*1.4,sgv=Math.sign(mjqArea4([P(0,1,1),P(1,1,1),P(1,1,0),P(0,1,0)]));
   g.save();
   if(s.shake>0){const a=H*.03*s.shake*s.shake;g.translate(Math.sin(tm*53)*a,Math.cos(tm*61)*a*.8);g.rotate(Math.sin(tm*47)*.012*s.shake)}
   mjqSky(g,s,W,H,tm);
-  // neige du sol sous l'église
-  {const c=P(0,0,.3),gr=g.createRadialGradient(c[0],c[1],H*.05,c[0],c[1],H*.62);gr.addColorStop(0,'rgba(240,246,255,.95)');gr.addColorStop(1,'rgba(240,246,255,0)');
-   g.save();g.translate(c[0],c[1]);g.scale(1,.55);g.translate(-c[0],-c[1]);g.fillStyle=gr;g.beginPath();g.arc(c[0],c[1],H*.62,0,7);g.fill();g.restore()}
+  mjeSol(g,P,W,H);
   for(const[x,z,r]of MJE_SAP.slice().sort((a,b)=>(a[1]-a[0])-(b[1]-b[0])))mjeSapin(g,P,x,z,r,pu);
   // ombre de l'église
   {const q=[[-1.2,-1.9],[1.1,-1.9],[1.1,2.5],[-1.2,2.5]].map(([x,z])=>P(x,0,z));g.beginPath();q.forEach((c,i)=>i?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1]));g.closePath();g.fillStyle='rgba(15,20,50,.28)';g.fill()}
