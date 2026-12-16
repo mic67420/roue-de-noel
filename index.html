@@ -278,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.178';
+const VERSION='3.179';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -2581,6 +2581,143 @@ function mjEglise(me){
     intro:['La petite église !','Touche l’écran quand le bloc est au-dessus de sa place (le repère devient vert)','Si le bloc tombe, ce n’est pas grave : tu peux recommencer autant de fois que tu veux !']
   });
 }
+/* ===== v3.179 : grotte de cristal — cristaux (verre), stalactites de glace, roches de caverne =====
+   Les modèles sont construits une fois par partie (mjglMeshes). Outils de maillage lisse isolés dans CRL. */
+const CRL=(()=>{
+/* ===== outils prototype : maillage lisse indexé, lofts, bruit ===== */
+const TAU=6.2831853;
+const h3=(i,j,k,sd)=>{const x=Math.sin(i*127.1+j*311.7+k*74.7+sd*19.19)*43758.5453;return x-Math.floor(x)};
+const sm=t=>t*t*(3-2*t);
+const vn=(x,y,z,sd)=>{const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),fx=sm(x-i),fy=sm(y-j),fz=sm(z-k),L=(a,b,c)=>h3(i+a,j+b,k+c,sd);
+  const l=(a,b,t)=>a+(b-a)*t;return l(l(l(L(0,0,0),L(1,0,0),fx),l(L(0,1,0),L(1,1,0),fx),fy),l(l(L(0,0,1),L(1,0,1),fx),l(L(0,1,1),L(1,1,1),fx),fy),fz)*2-1};
+const sstep=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+const mulb=(s)=>{let a=s*9301+49297;return()=>{a=(a*9301+49297)%233280;return a/233280}};
+const V3={sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul:(a,k)=>[a[0]*k,a[1]*k,a[2]*k],
+  dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+  len:a=>Math.hypot(a[0],a[1],a[2]),norm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]},lerp:(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
+const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,(a[3]||0)+((b[3]||0)-(a[3]||0))*t];
+
+/* maillage indexé : sommets (position, couleur, origine locale pour orienter les normales) + triangles */
+function SMnew(){return{V:[],C:[],O:[],F:[]}}
+function smv(m,p,c,o){m.V.push(p);m.C.push(c);m.O.push(o||null);return m.V.length-1}
+function smf(m,a,b,c){m.F.push([a,b,c])}
+function smq(m,a,b,c,d){smf(m,a,b,c);smf(m,a,c,d)}
+function smMove(m,dx,dy,dz,from){for(let i=from||0;i<m.V.length;i++){m.V[i][0]+=dx;m.V[i][1]+=dy;m.V[i][2]+=dz;if(m.O[i]){m.O[i]=[m.O[i][0]+dx,m.O[i][1]+dy,m.O[i][2]+dz]}}}
+function smXf(m,fn,from){for(let i=from||0;i<m.V.length;i++){m.V[i]=fn(m.V[i]);if(m.O[i])m.O[i]=fn(m.O[i])}}
+function smOut(m,flat){
+  const N=m.V.map(()=>[0,0,0]),FN=[];
+  for(const [a,b,c] of m.F){const A=m.V[a],B=m.V[b],C=m.V[c];let n=V3.cross(V3.sub(B,A),V3.sub(C,A));
+    const oa=m.O[a],ob=m.O[b],oc=m.O[c];
+    if(oa&&ob&&oc){const o=[(oa[0]+ob[0]+oc[0])/3,(oa[1]+ob[1]+oc[1])/3,(oa[2]+ob[2]+oc[2])/3],mid=[(A[0]+B[0]+C[0])/3,(A[1]+B[1]+C[1])/3,(A[2]+B[2]+C[2])/3];
+      if(V3.dot(n,V3.sub(mid,o))<0)n=V3.mul(n,-1)}
+    FN.push(n);if(!flat)for(const q of[a,b,c]){N[q][0]+=n[0];N[q][1]+=n[1];N[q][2]+=n[2]}}
+  const b=gbNew();
+  m.F.forEach(([a,bb,c],fi)=>{for(const q of[a,bb,c]){const P=m.V[q],n=V3.norm(flat?FN[fi]:N[q]),cc=m.C[q];b.p.push(P[0],P[1],P[2]);b.n.push(n[0],n[1],n[2]);b.c.push(cc[0],cc[1],cc[2],cc[3]||0)}});
+  return b;
+}
+/* interpolation d'un chemin par Catmull-Rom : keys = [{c:[x,y,z],rx,ry}] → n+1 anneaux */
+function chain(keys,n){
+  const out=[],K=keys.length,P=i=>keys[Math.max(0,Math.min(K-1,i))];
+  for(let s=0;s<=n;s++){const u=s/n*(K-1),i=Math.min(K-2,Math.floor(u)),t=u-i,p0=P(i-1),p1=P(i),p2=P(i+1),p3=P(i+2);
+    const cr=(a,b,c,d)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
+    out.push({c:[0,1,2].map(k=>cr(p0.c[k],p1.c[k],p2.c[k],p3.c[k])),rx:Math.max(.0005,p1.rx+(p2.rx-p1.rx)*sm(t)),ry:Math.max(.0005,p1.ry+(p2.ry-p1.ry)*sm(t)),t:s/n})}
+  return out;
+}
+/* surface de révolution le long d'un chemin (ellipses perpendiculaires à la tangente) */
+function smLoft(m,rings,seg,colFn,opt){
+  opt=opt||{};const idx=[];
+  for(let i=0;i<rings.length;i++){const r=rings[i],a=rings[Math.max(0,i-1)].c,b=rings[Math.min(rings.length-1,i+1)].c;
+    const T=V3.norm(V3.sub(b,a)),wref=Math.abs(T[1])>.95?[1,0,0]:[0,1,0],u=V3.norm(V3.cross(wref,T)),v=V3.cross(T,u),row=[];
+    for(let j=0;j<seg;j++){const ph=j/seg*TAU,cs=Math.cos(ph),sn=Math.sin(ph);
+      let p=[r.c[0]+u[0]*cs*r.rx+v[0]*sn*r.ry,r.c[1]+u[1]*cs*r.rx+v[1]*sn*r.ry,r.c[2]+u[2]*cs*r.rx+v[2]*sn*r.ry];
+      if(opt.disp){const d=opt.disp(p,i,j,r);if(d){const dir=V3.norm(V3.sub(p,r.c));p=V3.add(p,V3.mul(dir,d))}}
+      row.push(smv(m,p,colFn?colFn(i,j,ph,p,r):[1,1,1,0],r.c))}
+    idx.push(row)}
+  for(let i=0;i<rings.length-1;i++)for(let j=0;j<seg;j++){const j2=(j+1)%seg;smq(m,idx[i][j],idx[i][j2],idx[i+1][j2],idx[i+1][j])}
+  if(opt.cap!==false){for(const e of[0,rings.length-1]){const r=rings[e],c=smv(m,r.c,colFn?colFn(e,0,0,r.c,r):[1,1,1,0],r.c);for(let j=0;j<seg;j++)smf(m,c,idx[e][j],idx[e][(j+1)%seg])}}
+  return idx;
+}
+/* sphère / ellipsoïde lisse */
+function smBall(m,c,rx,ry,rz,seg,col,disp){
+  const rows=Math.max(4,seg>>1),idx=[];
+  for(let i=0;i<=rows;i++){const th=i/rows*Math.PI,row=[];for(let j=0;j<seg;j++){const ph=j/seg*TAU;let dx=Math.sin(th)*Math.cos(ph),dy=Math.cos(th),dz=Math.sin(th)*Math.sin(ph);
+      let k=1;if(disp)k=1+disp(dx,dy,dz);const p=[c[0]+dx*rx*k,c[1]+dy*ry*k,c[2]+dz*rz*k];
+      row.push(smv(m,p,typeof col==='function'?col(p,dx,dy,dz):col,c))}idx.push(row)}
+  for(let i=0;i<rows;i++)for(let j=0;j<seg;j++){const j2=(j+1)%seg;smq(m,idx[i][j],idx[i+1][j],idx[i+1][j2],idx[i][j2])}
+}
+/* membre à deux segments : H → M → F */
+function limb(m,H,M,F,r0,r1,r2,seg,colFn){return smLoft(m,chain([{c:H,rx:r0,ry:r0},{c:V3.lerp(H,M,.5),rx:(r0+r1)/2*1.02,ry:(r0+r1)/2*1.02},{c:M,rx:r1,ry:r1},{c:V3.lerp(M,F,.5),rx:(r1+r2)/2,ry:(r1+r2)/2},{c:F,rx:r2,ry:r2}],10),seg,colFn)}
+
+const gbAppend=(a,b)=>{for(let i=0;i<b.p.length;i++){a.p.push(b.p[i]);a.n.push(b.n[i])}for(let i=0;i<b.c.length;i++)a.c.push(b.c[i])};
+const mixc3=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+/* poutre orientée de A à B, largeur w (horizontale), épaisseur t */
+function obox(b,A,B,w,t,col,colTop){
+  const d=V3.sub(B,A);let u=Math.abs(d[1])>.95*V3.len(d)?[1,0,0]:V3.norm(V3.cross([0,1,0],d));const v=V3.norm(V3.cross(d,u)),hw=w/2,ht=t/2;
+  const K=(P,a,c)=>[P[0]+u[0]*a*hw+v[0]*c*ht,P[1]+u[1]*a*hw+v[1]*c*ht,P[2]+u[2]*a*hw+v[2]*c*ht];
+  const o=b.ctr;b.ctr=V3.lerp(A,B,.5);
+  const c=[K(A,-1,-1),K(A,1,-1),K(A,1,1),K(A,-1,1),K(B,-1,-1),K(B,1,-1),K(B,1,1),K(B,-1,1)];
+  gbQuad(b,c[0],c[1],c[2],c[3],col);gbQuad(b,c[4],c[5],c[6],c[7],col);gbQuad(b,c[0],c[1],c[5],c[4],col);gbQuad(b,c[3],c[2],c[6],c[7],colTop||col);gbQuad(b,c[0],c[3],c[7],c[4],col);gbQuad(b,c[1],c[2],c[6],c[5],col);b.ctr=o}
+const W=(r,g,bl,e)=>mjglV(r,g,bl,e);
+
+/* ===== BOULEAU enneigé ===== */
+function mkBirch(v){
+  const m=SMnew(),r=mulb(v*17+3),H=3.1+r()*.9,lean=[(r()-.5)*.4,(r()-.5)*.4],ph=r()*6,N=70,rings=[];
+  for(let i=0;i<=N;i++){const t=i/N,fl=1+Math.max(0,.14-t)*6;rings.push({c:[Math.sin(t*2.6+ph)*.09*t+lean[0]*t*t,t*H,Math.cos(t*2.1+ph)*.08*t+lean[1]*t*t],rx:(.085*(1-.68*t)+.016)*fl,ry:(.085*(1-.68*t)+.016)*fl,t})}
+  smLoft(m,rings,24,(i,j,ph2,p,rg)=>{const t=rg.t,n=vn(Math.cos(ph2)*1.7+v*5,Math.sin(ph2)*1.7,i*.75,1),mk=sstep(.18,.34,n),
+      n2=vn(Math.cos(ph2)*5+v,Math.sin(ph2)*5,i*.35,2);let c=mixc3([240,237,228],[212,210,206],sstep(.2,.8,n2)*.5);
+      c=mixc3(c,[34,30,32],mk*(1-sstep(.04,.1,t)*0));const rough=1-sstep(.03,.15,t);c=mixc3(c,[62,56,54],rough*(1-sstep(-.2,.5,n2)*.5));return W(c[0],c[1],c[2])},
+    {disp:(p,i,j)=>vn(p[0]*30,p[1]*9,p[2]*30,4)*.004});
+  const at=t=>rings[Math.round(Math.max(0,Math.min(1,t))*N)].c;
+  const nb=16;
+  for(let k=0;k<nb;k++){const t0=.14+r()*.82,P0=at(t0),az=r()*TAU,L=(.55+(1-t0)*1.0)*(.8+r()*.5),dir=[Math.cos(az),0,Math.sin(az)],
+      P1=V3.add(P0,[dir[0]*L*.30,L*.26,dir[2]*L*.30]),P2=V3.add(P1,[dir[0]*L*.34,L*.10,dir[2]*L*.34]),P3=V3.add(P2,[dir[0]*L*.30,-L*.06,dir[2]*L*.30]);
+    const rr=.028*(1-t0*.4);const br=chain([{c:P0,rx:rr,ry:rr},{c:P1,rx:rr*.7,ry:rr*.7},{c:P2,rx:rr*.42,ry:rr*.42},{c:P3,rx:.006,ry:.006}],14);
+    smLoft(m,br,8,(i,j,ph2,p,rg)=>{const c=mixc3([232,228,220],[86,64,56],sstep(.0,.35,rg.t));return W(c[0],c[1],c[2])});
+    for(let q=0;q<4;q++){const s=.3+q*.2,Pq=br[Math.round(s*14)].c,a2=az+(r()-.5)*1.6,l2=.28+r()*.34,D2=[Math.cos(a2),.55+r()*.3,Math.sin(a2)];
+      const T1=V3.add(Pq,V3.mul(V3.norm(D2),l2*.5)),T2=V3.add(T1,[D2[0]*l2*.5,-.03,D2[2]*l2*.5]);
+      smLoft(m,chain([{c:Pq,rx:.009,ry:.009},{c:T1,rx:.0055,ry:.0055},{c:T2,rx:.0015,ry:.0015}],6),5,()=>W(70,54,48))}
+    for(let q=1;q<=3;q++){const Pq=br[Math.round((.28+q*.2)*14)].c;smBall(m,[Pq[0],Pq[1]+.03,Pq[2]],.1+r()*.05,.03,.08+r()*.03,10,(p)=>{const k=1+vn(p[0]*30,p[1]*30,p[2]*30,3)*.02;return W(246*k,249*k,255)})}}
+  smBall(m,[rings[0].c[0],.02,rings[0].c[2]],.34,.1,.34,16,(p)=>{const k=1+vn(p[0]*20,p[1]*20,p[2]*20,3)*.02;return W(244*k,248*k,255)});
+  return smOut(m);
+}
+/* ===== CRISTAUX : amas de prismes hexagonaux qui s'entrecroisent, couleurs vives, aspect verre ===== */
+const CRY_PAL=[[40,225,255],[255,70,200],[255,190,50],[70,255,150],[155,95,255],[70,120,255],[255,95,105],[120,255,230]];
+function mkCrystals(seed,n,size,pal){
+  const m=SMnew(),r=mulb(seed*53+9),P=pal||CRY_PAL;
+  const one=(b,d,L,rad,col,core)=>{
+    const L1=L*.74,rings=[{c:b,rx:rad*.9,ry:rad*.9},{c:V3.add(b,V3.mul(d,L1*.5)),rx:rad*1.0,ry:rad*1.0},{c:V3.add(b,V3.mul(d,L1)),rx:rad*.98,ry:rad*.98},{c:V3.add(b,V3.mul(d,L*(.995))),rx:rad*.03,ry:rad*.03}];
+    smLoft(m,rings,6,(i,j,ph,p,rg)=>{const k=[.55,.8,1,1][i],e=i===3?.55:i===2?.22:.1,cc=[col[0]*k,col[1]*k,col[2]*k];if(core)return W(Math.min(255,cc[0]*1.15+40),Math.min(255,cc[1]*1.15+40),Math.min(255,cc[2]*1.15+40),.75);return W(cc[0],cc[1],cc[2],e)},{});
+  };
+  for(let i=0;i<n;i++){const main=i<2,tilt=main?r()*.25:.15+r()*1.15,az=r()*TAU,d=V3.norm([Math.sin(tilt)*Math.cos(az),Math.cos(tilt),Math.sin(tilt)*Math.sin(az)]);
+    const L=size*(main?.95+r()*.45:.32+r()*.62),rad=size*(main?.09+r()*.03:.04+r()*.05),b=[(r()-.5)*size*.5,-.03*size,(r()-.5)*size*.5],col=P[(i+Math.floor(r()*3))%P.length];
+    one(b,d,L,rad,col,false);if(L>size*.5)one(V3.add(b,V3.mul(d,L*.06)),d,L*.78,rad*.42,col,true)}
+  return smOut(m,true);
+}
+/* ===== STALACTITE de glace ===== */
+function mkStalactite(seed,len,rad){
+  const m=SMnew(),r=mulb(seed*41+5),rings=[],N=18;
+  rings.push({c:[0,len*.07,0],rx:rad*.35,ry:rad*.35,t:0},{c:[0,len*.035,0],rx:rad*.8,ry:rad*.8,t:0});
+  for(let i=0;i<=N;i++){const t=i/N,k=Math.pow(1-t,.85)*(1+.45*Math.pow(1-t,5));rings.push({c:[Math.sin(t*3+seed)*.03*len*t,-t*len,Math.cos(t*2.3+seed)*.025*len*t],rx:Math.max(.003,rad*k*(1+.12*Math.sin(t*14+seed*3))),ry:Math.max(.003,rad*k*(1+.12*Math.cos(t*11+seed))),t})}
+  smLoft(m,rings,14,(i,j,ph,p,rg)=>{const t=rg.t,c=mixc3([205,236,255],[150,205,255],t);return W(c[0],c[1],c[2],.15+t*.35)},{disp:(p)=>vn(p[0]*14,p[1]*5,p[2]*14,2)*.012*rad*8});
+  return smOut(m);
+}
+function mkStalCluster(seed){const m=SMnew(),r=mulb(seed*7+1),all=gbNew();
+  const specs=[[0,0,1.5,.2],[.3,.1,.9,.13],[-.28,-.05,1.05,.15],[.1,-.3,.6,.1],[-.12,.28,.72,.11]];
+  for(const [x,z,L,R] of specs){const s=mkStalactite(seed+L*10,L,R);for(let i=0;i<s.p.length;i+=3){s.p[i]+=x;s.p[i+2]+=z}gbAppend(all,s)}return all}
+function mkShards(seed){const m=SMnew(),r=mulb(seed*13+2);
+  for(let i=0;i<14;i++){const a=r()*TAU,d=.15+r()*.6,L=.1+r()*.22,tl=r()*1.6,az=r()*TAU,dir=V3.norm([Math.sin(tl)*Math.cos(az),Math.cos(tl),Math.sin(tl)*Math.sin(az)]),b=[Math.cos(a)*d,0,Math.sin(a)*d];
+    smLoft(m,[{c:b,rx:L*.22,ry:L*.2},{c:V3.add(b,V3.mul(dir,L*.6)),rx:L*.26,ry:L*.2},{c:V3.add(b,V3.mul(dir,L)),rx:L*.01,ry:L*.01}],4+(i%2),(i2)=>W(200+i2*10,235,255,.25))}
+  return smOut(m,true)}
+function mkRing(R1,R2,col){const b=gbNew(),seg=36;for(let i=0;i<seg;i++){const a0=i/seg*TAU,a1=(i+1)/seg*TAU,q=(R,a)=>[Math.cos(a)*R,.02,Math.sin(a)*R];
+    for(const [A,B,C] of[[q(R1,a0),q(R2,a0),q(R2,a1)],[q(R1,a0),q(R2,a1),q(R1,a1)]]){b.p.push(...A,...B,...C);for(let k=0;k<3;k++){b.n.push(0,1,0);b.c.push(col[0]/255,col[1]/255,col[2]/255,1)}}}return b}
+/* ===== roche de caverne (mur) ===== */
+function mkCaveRock(seed,R,col){const m=SMnew(),F=col||[52,44,92];
+  smBall(m,[0,0,0],R[0],R[1],R[2],56,(p,dx,dy,dz)=>{const t=vn(p[0]*.8,p[1]*.8,p[2]*.8,seed),f=.8+t*.25+vn(p[0]*3,p[1]*3,p[2]*3,seed+2)*.07;return W(F[0]*f,F[1]*f,F[2]*f)},
+    (dx,dy,dz)=>vn(dx*2.1+seed,dy*2.1,dz*2.1,seed)*.22+vn(dx*5+seed,dy*5,dz*5,seed+1)*.07);
+  return smOut(m)}
+
+return{SMnew,smv,smf,smq,smOut,chain,smLoft,smBall,mulb,vn,sstep,V3,mkBirch,mkCrystals,mkStalactite,mkStalCluster,mkShards,mkRing,mkCaveRock,CRY_PAL};
+})();
 /* ============ LUGE : version WEBGL (v3.169) ============
    Mêmes règles que la luge classique (mjgNew / mjgUpdate / mjgCross du fichier 2-minijeu-luge.js) ; seul le DESSIN change :
    la scène est une vraie 3D envoyée à la carte graphique (WebGL), copiée ensuite dans la toile 2D du jeu ; le ciel, les textes,
@@ -2683,9 +2820,15 @@ function mjglInit(){
     const p2=prog(`attribute vec2 aQ;uniform mat4 uVP;uniform vec3 uC;uniform vec2 uS;uniform float uRot;uniform float uFl;varying vec2 vU;
       void main(){float x=aQ.x*uFl;vec2 q=vec2(x*uS.x,aQ.y*uS.y);float c=cos(uRot),s=sin(uRot);q=vec2(q.x*c-q.y*s,q.x*s+q.y*c);gl_Position=uVP*vec4(uC+vec3(q,0.),1.);vU=vec2(aQ.x+.5,1.-aQ.y);}`,
      `precision mediump float;varying vec2 vU;uniform sampler2D uT;uniform float uAlpha;uniform vec3 uTint;void main(){vec4 t=texture2D(uT,vU);gl_FragColor=vec4(t.rgb*uTint,t.a)*uAlpha;}`);
+    const p3=prog(`precision mediump float;attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;uniform mat4 uVP;uniform mat4 uM;varying vec3 vN;varying vec4 vC;varying float vD;varying vec3 vW;
+      void main(){vec4 w=uM*vec4(aP,1.);gl_Position=uVP*w;vN=mat3(uM)*aN;vC=aC;vW=w.xyz;vD=length(w.xyz-vec3(0.,1.,-2.5));}`,
+     `precision mediump float;varying vec3 vN;varying vec4 vC;varying float vD;varying vec3 vW;uniform vec3 uTint;uniform vec3 uFog;uniform float uAlpha;uniform vec2 uF;uniform vec3 uEye;
+      void main(){vec3 n=normalize(vN);vec3 V=normalize(uEye-vW);float fr=pow(1.-abs(dot(n,V)),2.3);vec3 L=normalize(vec3(-.35,.8,-.5));float d=max(dot(n,L),0.);vec3 H=normalize(L+V);float sp=pow(max(dot(n,H),0.),40.);
+        vec3 base=vC.rgb*uTint;vec3 col=base*(.55+.6*d)+vec3(1.)*fr*.26+vec3(1.)*sp*.8+base*vC.a*1.05;float a=clamp(uAlpha*(.52+.45*fr+vC.a*.3)+sp*.3,0.,1.);
+        float f=clamp((vD-uF.x)/(uF.y-uF.x),0.,1.);col=mix(col,uFog,f*f*(3.-2.*f));gl_FragColor=vec4(col*a,a);}`);
     const U=(p,names)=>{const o={};for(const n of names)o[n]=gl.getUniformLocation(p,n);return o};
     const qb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-.5,0,.5,0,.5,1,-.5,0,.5,1,-.5,1]),gl.STATIC_DRAW);
-    Object.assign(MJGL,{on:true,cv,gl,p1,p2,u1:U(p1,['uVP','uM','uTint','uFog','uAlpha','uF']),u2:U(p2,['uVP','uC','uS','uRot','uFl','uT','uAlpha','uTint']),qb,tex:{},mesh:null,track:null,cur:null});
+    Object.assign(MJGL,{on:true,cv,gl,p1,p2,p3,u3:U(p3,['uVP','uM','uTint','uFog','uAlpha','uF','uEye']),u1:U(p1,['uVP','uM','uTint','uFog','uAlpha','uF']),u2:U(p2,['uVP','uC','uS','uRot','uFl','uT','uAlpha','uTint']),qb,tex:{},mesh:null,track:null,cur:null});
     cv.addEventListener('webglcontextlost',e=>{e.preventDefault();MJGL.on=false});
     return MJGL;
   }catch(e){MJGL.on=false;return null}
@@ -2885,6 +3028,12 @@ function mjglMeshes(){
       if(i%2&&i<n-1)gbCone(b,x0*.9,y0*.9-.28,0,.05,.28,4,mjglV(200,236,255,.5),mjglV(240,252,255,.7),.0);
       if(i%3===1)gbSphere(b,x0*.92,y0*.92-.07,-.1,.05,.05,.05,6,mjglV(255,232,150,1))}
     M.arche=up(b)}
+  // v3.179 : grotte de cristal (cristaux en verre, stalactites de glace, roches de caverne)
+  {const C=CRL;
+    for(let v=0;v<3;v++){M['cry'+v]=up(C.mkCrystals(v+2,v===0?7:9,v===1?1.5:1.1,null))}
+    for(let v=0;v<2;v++)M['stal'+v]=up(C.mkStalactite(v+3,1.45,.2));
+    M.stalC=up(C.mkStalCluster(5));M.shards=up(C.mkShards(4));M.ring=up(C.mkRing(.4,.55,[255,70,60]));
+    for(let v=0;v<3;v++)M['crock'+v]=up(C.mkCaveRock(v+7,[1.5,1.9,1.4],[56,46,98]))}
   // luge Davos en bois (patins cintrés, volute à l'avant, assise tressée rouge / crème / noir)
   {const b=gbNew(),V=mjglV,W=V(184,116,58),W2=V(122,74,34),L=V(222,180,118),Rr=V(196,40,48),Cr=V(240,228,205),Bk=V(30,24,26);
     const tube=(p,q,r,c,c2)=>gbLimb(b,p,q,r,r,6,c,c2||c);
@@ -2915,7 +3064,7 @@ const MJGL_X=[-30,-12,-6,-3.4,-2.5,-2.15,-2.05,-1.03,-.97,-.03,.03,.97,1.03,2.05
 const MJGL_DY=[.7,.9,.5,.42,.3,.05,0,0,0,0,0,0,0,0,.05,.3,.42,.5,.9,.7];
 function mjglTerrain(s){
   const gl=MJGL.gl,easy=s.easy,yK=(easy?.09:.15)/.34;
-  const THC=[[[222,236,252],[246,250,255]],[[255,226,232],[255,244,242]],[[150,168,216],[176,190,236]],[[172,218,250],[212,240,255]]];
+  const THC=[[[222,236,252],[246,250,255]],[[255,226,232],[255,244,242]],[[150,168,216],[176,190,236]],[[172,218,250],[212,240,255]],[[78,64,138],[116,100,184]]];
   const b=gbNew();b.up=true;const R0=-3,R1=s.N+80,hz=r=>mjgHz(s,r)*yK;
   const col=(th,k,r)=>{const T=THC[th],v=.97+Math.sin(r*.7+k)*.03;let c;
     if(k===5||k===13)c=[96,128,180];else if(k===7||k===9||k===11)c=[170,190,226];else if(k>=6&&k<=12)c=T[1];else if(k===4||k===14||k===15)c=[T[0][0]-26,T[0][1]-14,T[0][2]-2];else c=T[0];
@@ -2976,7 +3125,8 @@ function mjglSignTex(){
   g.fillStyle='#fff';g.font='bold 44px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ARRIVÉE',128,42);
   return mjglSignT=mjglTex('sign',c);
 }
-const MJGL_TINT=[[1,1,1],[1.04,.92,.88],[.62,.70,.92],[.86,1,1.12]],MJGL_FOG=[[226,238,252],[250,232,238],[150,168,214],[176,214,244]];
+const MJGL_CRC=[[40,225,255],[255,70,200],[255,190,50],[70,255,150],[155,95,255]];
+const MJGL_TINT=[[1,1,1],[1.04,.92,.88],[.62,.70,.92],[.86,1,1.12],[.8,.8,1.02]],MJGL_FOG=[[226,238,252],[250,232,238],[150,168,214],[176,214,244],[52,38,104]];
 function mjgDrawGL(g,s,W,H,tm){
   const G=mjglInit();
   if(!G){return mjgDraw(g,s,W,H,tm)}
@@ -3029,7 +3179,7 @@ function mjgDrawGL(g,s,W,H,tm){
     if(q.b-pos<40&&q.b-pos>-8)draw(q.m,0,0,-pos,1,1,1,0,tunTint,1,fb+fc,fc);
   }
   const r0=Math.floor(pos)-2,r1=Math.floor(pos)+34;
-  const shadows=[],glows=[];
+  const shadows=[],glows=[],glass=[];
   // décor des bords + obstacles (profondeur gérée par le tampon de profondeur)
   for(let r=r1;r>=r0;r--){
     const z=r-pos,Rw=s.rows[r],y=wy(r),Tt=mjgTheme(s,Math.max(0,r)),h1=mjtHash,tq=tunOf(r),dansT=tq&&r>=tq.a&&r<=tq.b,tn=dansT?tunTint:TI(r);
@@ -3053,6 +3203,10 @@ function mjgDrawGL(g,s,W,H,tm){
         if(r%3===0)for(const sd of[-1,1])draw(M['chalet'+Math.floor(h1(r,10+(sd>0?1:0))*4)],sd*(3.7+h1(r,40)*.4)+mjgOff(s,r),y+.1,z,1,1,1,sd>0?Math.PI/2*0:0,tn);
         if(r%4===1){draw(M.lamp,-2.7+mjgOff(s,r),y,z,1,1,1,0,tn);draw(M.lamp,2.7+mjgOff(s,r),y,z,1,1,1,0,tn);glows.push([-2.7+mjgOff(s,r),y+1.16,z,.8,[255,226,150]],[2.7+mjgOff(s,r),y+1.16,z,.8,[255,226,150]])}
         if(r%2===0)for(const sd of[-1,1]){const sc=1.3+h1(r,30)*.6;draw(M['tree'+(r%3)],sd*(7.5+h1(r,31)*3)+mjgOff(s,r),y+.3,z,sc,sc,sc,0,tn)}
+      }else if(Tt===4){
+        for(const sd of[-1,1]){if(r%3===(sd>0?0:1))draw(M['crock'+(r%3)],sd*(6.2+h1(r,80)*1.2)+mjgOff(s,r),y-.3,z,1.4+h1(r,81)*.8,1.0+h1(r,82)*.7,1.3+h1(r,83)*.8,h1(r,84)*6,tn);
+          if(r%2===(sd>0?0:1)){const k=(r+(sd>0?1:2))%3,x=sd*(3.3+h1(r,85)*2.2)+mjgOff(s,r),sc=.8+h1(r,86)*.8;glass.push([M['cry'+k],x,y+.02,z,sc,sc,sc,h1(r,87)*6,tn]);if(r<pos+22)glows.push([x,y+.7*sc,z,2.1*sc,MJGL_CRC[(r+k)%MJGL_CRC.length]])}
+          if(r%4===(sd>0?1:3))draw(M.stalC,sd*(3.5+h1(r,88)*1.5)+mjgOff(s,r),y+3.2,z,1.5,1.5,1.5,h1(r,89)*6,tn)}
       }else{
         for(const sd of[-1,1]){draw(M['ice'+(r%2)],sd*(2.9+h1(r,5)*.8)+mjgOff(s,r),y+.05,z,1.6,1.5+h1(r,6),1.6,h1(r,7)*6,tn);if(r%2)draw(M['ice'+((r+1)%2)],sd*(4.4+h1(r,8)*1.5)+mjgOff(s,r),y+.1,z,2.1,2.2+h1(r,9)*1.5,2.1,h1(r,3)*6,tn)}
         if(r%3===1)for(const sd of[-1,1])draw(M['tree'+(r%3)],sd*(7+h1(r,75)*4)+mjgOff(s,r),y+.3,z,1.8,1.9,1.8,h1(r,76)*6,tn);
@@ -3074,11 +3228,23 @@ function mjgDrawGL(g,s,W,H,tm){
       if(o.kind==='rock')draw(M['rock'+(Math.floor(o.seed)%3)],x,y,z,sc*(1+o.seed%.2),sc,sc*(1+o.seed%.2),o.seed,tn,al);
       else if(o.kind==='trunk')draw(M.trunk,x,y,z,sc,sc,sc,0,tn,al);
       else if(o.kind==='snow')draw(M.snow,x,y,z,sc,sc,sc,0,tn,al);
+      else if(o.kind==='stal'){const dd=r-pos;   // anneau rouge au sol, puis la stalactite tombe et se plante
+        if(dd<18&&dd>-1){const ra=Math.min(1,(18-dd)/6),pu=.55+.45*Math.sin(tm*9);if(dd>5.5)draw(M.ring,x,y+.03,z,sc*(1.5+.15*Math.sin(tm*9)),1,sc*(1.5+.15*Math.sin(tm*9)),0,one,Math.min(1,ra*pu*1.4));
+          const hf=dd>9?6:dd>5.5?(dd-5.5)/3.5*6:0;
+          if(dd<=9){draw(M['stal'+(Math.floor(o.seed)%2)],x,y+1.42*sc+hf,z,sc,sc,sc,o.seed,tn,al);if(dd<=5.5){draw(M.shards,x,y,z,sc*1.2,sc,sc*1.2,o.seed,tn,al)}}}}
       else if(o.kind==='hog')draw(M['hog'+(mv&&Math.floor(tm*9)%2?1:0)],x,y,z,dir*sc*.69,sc*.69,sc*.69,0,tn);
       else draw(M['deer'+(mv?Math.floor(tm*7+o.seed)%6:0)],x,y,z,dir*sc*1.05,sc*1.05,sc,0,tn);
       shadows.push([x,y+.01,z,.42*sc,.3*sc,.28]);
     }
   }
+  // v3.179 : cristaux en verre (transparents, du plus loin au plus proche)
+  if(glass.length){gl.useProgram(G.p3);const U3=G.u3,L3=G.loc3||(G.loc3={p:gl.getAttribLocation(G.p3,'aP'),n:gl.getAttribLocation(G.p3,'aN'),c:gl.getAttribLocation(G.p3,'aC')});
+    gl.uniformMatrix4fv(U3.uVP,false,VP);gl.uniform3f(U3.uFog,fog[0],fog[1],fog[2]);gl.uniform2f(U3.uF,10,40);gl.uniform3f(U3.uEye,eye[0],eye[1],eye[2]);gl.depthMask(false);
+    for(const q of glass){const m=q[0];gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.enableVertexAttribArray(L3.p);gl.enableVertexAttribArray(L3.n);gl.enableVertexAttribArray(L3.c);
+      gl.vertexAttribPointer(L3.p,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(L3.n,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(L3.c,4,gl.FLOAT,false,40,24);
+      const c=Math.cos(q[7]),sn=Math.sin(q[7]);M4[0]=q[4]*c;M4[1]=0;M4[2]=-q[4]*sn;M4[3]=0;M4[4]=0;M4[5]=q[5];M4[6]=0;M4[7]=0;M4[8]=q[6]*sn;M4[9]=0;M4[10]=q[6]*c;M4[11]=0;M4[12]=q[1];M4[13]=q[2];M4[14]=q[3];M4[15]=1;
+      gl.uniformMatrix4fv(U3.uM,false,M4);gl.uniform3f(U3.uTint,q[8][0],q[8][1],q[8][2]);gl.uniform1f(U3.uAlpha,.74);gl.drawArrays(gl.TRIANGLES,0,m.n)}
+    gl.disableVertexAttribArray(L3.n);gl.disableVertexAttribArray(L3.c);gl.enableVertexAttribArray(L.p);bound=null;gl.useProgram(G.p1)}
   // ombres rondes + halos lumineux (transparents)
   gl.depthMask(false);gl.useProgram(G.p1);
   const sx0=wx(pos+.2,s.lx-1.5),syP=wy(pos+.2),air=s.air?Math.sin(Math.PI*s.air.t/s.air.dur):0;
@@ -3148,7 +3314,7 @@ function mjLugeGL(me){
   if(!mjglInit())return mjLugeClassique(me);
   return mjRunner(me,{
     son:{voie:[['whoosh_swipe',1.4,.2]],porte:[['chime',1.2,.5]],rate:[['thud_snow',.8,.35]],saut:[['whoosh_deep',1.1,.55],['sleigh_bells',1,.5,.05]],atterri:[['thud_snow',1,.5]],etoile:[['twinkle',1.2,.5]],coeur:[['bells_hit',1.1,.6]],
-      'choc.rock':[['hit_crate',1,.8]],'choc.trunk':[['ob_treefall',1,.6],['hit_crate',.8,.6]],'choc.snow':[['snowball_hit2',.8,.8]],'choc.deer':[['reindeer',1,.6],['thud_snow',.9,.6]],
+      'choc.rock':[['hit_crate',1,.8]],'choc.stal':[['ice_crack',1,.8],['hit_crate',1.2,.5]],'choc.trunk':[['ob_treefall',1,.6],['hit_crate',.8,.6]],'choc.snow':[['snowball_hit2',.8,.8]],'choc.deer':[['reindeer',1,.6],['thud_snow',.9,.6]],
       fin:[['fireworks',1,.7],['hohoho',1,.8]]},
     nouveau:mjgNew,maj:mjgUpdate,dessin:mjgDrawGL,hud:mjgHud,mode:'WebGL',
     boutons:true,boutonsAlix:true,moitie:true,bouton:(s,c)=>mjgMove(s,c==='l'?-1:1),
@@ -3174,7 +3340,8 @@ function mjgV(t,easy){const P=easy?MJG_ALIX:MJG_ADU,p=Math.min(1,t/P.T);return(P
 function mjgOff(s,r){return(Math.sin(r*.035+s.ph[0])+.5*Math.sin(r*.09+s.ph[1]))*Math.min(1,Math.max(0,(r-8)/25))}   // décalage latéral de la piste (virages), en voies
 // v3.104 : relief vertical de la pente (bosses et creux) : positif = plus haut ; la piste plonge derrière une crête
 function mjgHz(s,r){return(Math.sin(r*.12+s.ph[2])+.7*Math.sin(r*.29+s.ph[3])+.5*Math.sin(r*.05+s.ph[0]))*Math.min(1,Math.max(0,(r-6)/18))}
-function mjgTheme(s,r){return s.order[Math.min(3,Math.floor(Math.max(0,r)/s.N*4))]}
+const MJG_NT=5;   // v3.179 : 5 décors (sapins, falaise, village, glace, grotte de cristal)
+function mjgTheme(s,r){return s.order[Math.min(MJG_NT-1,Math.floor(Math.max(0,r)/s.N*MJG_NT))]}
 /* préchauffage : un sprite par tick pour ne jamais fabriquer un sprite en pleine partie */
 let MJG_WARM=false;
 function mjgWarm(){if(MJG_WARM)return;MJG_WARM=true;const q=[];for(let i=0;i<6;i++)q.push(()=>mjgSapinSpr(i));for(let i=0;i<4;i++)q.push(()=>mjgChaletSpr(i));
@@ -3198,6 +3365,7 @@ function mjgNew(easy){mjgWarm();
     const c=Math.floor(Math.random()*4);rows[k].r=c;for(let j=2;j<=4;j++)rows[k+j].st=c;
     const L=Math.ceil(vAt(k)*1.0)+3;for(let j=-2;j<=L&&k+j<=N;j++)lib[k+j]=true;
   }
+  const order=[0,1,2,3,4].sort(()=>Math.random()-.5),thK=k=>mjgTheme({order,N},k);
   let k=9,sure=1;   // sure = voie de départ supposée du joueur (pour garder le parcours atteignable à une voie par appui)
   while(k<N-5){
     const p=k/N,vloc=vAt(k),gapT=P.gap0+(P.gap1-P.gap0)*p,gaps=Math.max(2,Math.ceil(gapT*vloc));
@@ -3213,7 +3381,7 @@ function mjgNew(easy){mjgWarm();
     }
     if(!bloques)bloques=[[0,1,2,3].filter(c=>c!==sure&&!gz.includes(c))[0]].filter(c=>c!=null);
     for(const c of bloques){
-      const dedans=inTun(k),kind=(dedans?['rock','trunk','hog','hog']:['rock','trunk','snow','deer'])[Math.floor(Math.random()*4)],o={kind,lane:c,seed:Math.random()*100,hit:false};
+      const dedans=inTun(k),kind=(dedans?['rock','trunk','hog','hog']:thK(k)===4?['rock','stal','stal','hog']:['rock','trunk','snow','deer'])[Math.floor(Math.random()*4)],o={kind,lane:c,seed:Math.random()*100,hit:false};
       if(kind==='deer'||kind==='hog'){const autres=[0,1,2,3].filter(x=>x!==c);o.from=autres[Math.floor(Math.random()*autres.length)]}
       rows[k].o.push(o);
     }
@@ -3221,7 +3389,6 @@ function mjgNew(easy){mjgWarm();
     if(libres.length)sure=libres[0];
     k+=gaps;
   }
-  const order=[0,1,2,3].sort(()=>Math.random()-.5);
   return{tun,tk:0,D:easy?99999:P.T+8,notimer:easy,t:0,done:null,ev:[],easy,rows,N,last:N,pos:0,speed:P.v0,lane:1,lx:1,nk:1,air:null,fin:null,pop:0,inv:0,slow:0,
     lives:easy?6:3,max:easy?6:3,best:0,gates:0,gseen:0,need:P.need,nG:P.gates,stars:0,hits:0,dead:0,pw:[],ph:[Math.random()*6.28,Math.random()*6.28,Math.random()*6.28,Math.random()*6.28],order};
 }
@@ -3294,22 +3461,25 @@ function mjgUpdate(s,dt){
 function mjgBG(s,W,H,th){
   s.bgs=s.bgs||{};const key=th+'_'+W+'_'+H;if(s.bgs[key])return s.bgs[key];
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),hy=H*.2;
-  const SKY=[['#071536','#245a78'],['#3a2a6e','#ff9a6a'],['#050b24','#2a4a8c'],['#07203f','#6cc4ee']][th];
+  const SKY=[['#071536','#245a78'],['#3a2a6e','#ff9a6a'],['#050b24','#2a4a8c'],['#07203f','#6cc4ee'],['#0a0620','#34226e']][th];
   let gr=g.createLinearGradient(0,0,0,hy*1.1);gr.addColorStop(0,SKY[0]);gr.addColorStop(1,SKY[1]);g.fillStyle=gr;g.fillRect(0,0,W,hy*1.1);
-  if(th!==3){g.fillStyle='#fff';for(let i=0;i<(th===2?150:70);i++){g.globalAlpha=(th===1?.2:.3)+mjtHash(i,5)*.6;g.beginPath();g.arc(mjtHash(i,1)*W,mjtHash(2,i)*hy*.9,.6+mjtHash(i,i)*1.4,0,6.283);g.fill()}g.globalAlpha=1}
+  if(th!==3&&th!==4){g.fillStyle='#fff';for(let i=0;i<(th===2?150:70);i++){g.globalAlpha=(th===1?.2:.3)+mjtHash(i,5)*.6;g.beginPath();g.arc(mjtHash(i,1)*W,mjtHash(2,i)*hy*.9,.6+mjtHash(i,i)*1.4,0,6.283);g.fill()}g.globalAlpha=1}
   if(th===1){g.fillStyle='#ffe9b0';g.beginPath();g.arc(W*.3,hy*.95,H*.06,0,6.283);g.fill()}
   if(th===0||th===3){for(let k=0;k<3;k++){const col=['90,255,190','120,200,255','190,140,255'][k],base=hy*(.55+k*.12);const ag=g.createLinearGradient(0,base-hy*.5,0,base+hy*.1);ag.addColorStop(0,'rgba('+col+',0)');ag.addColorStop(.6,'rgba('+col+','+(th===3?.12:.22)+')');ag.addColorStop(1,'rgba('+col+',0)');g.fillStyle=ag;g.beginPath();g.moveTo(0,base+hy*.1);for(let i=0;i<=40;i++){const x=W*i/40;g.lineTo(x,base-hy*.3*(.5+.5*Math.sin(i*.35+k*2))-Math.sin(i*.9+k)*hy*.05)}g.lineTo(W,base+hy*.1);g.closePath();g.fill()}}
   if(th===2||th===0){const mx=W*.8,my=hy*.42,mr=H*.034;const hg=g.createRadialGradient(mx,my,mr*.6,mx,my,mr*3.4);hg.addColorStop(0,'rgba(255,246,208,.45)');hg.addColorStop(1,'rgba(255,246,208,0)');g.fillStyle=hg;g.beginPath();g.arc(mx,my,mr*3.4,0,6.283);g.fill();
     const mg=g.createRadialGradient(mx-mr*.3,my-mr*.3,mr*.1,mx,my,mr);mg.addColorStop(0,'#fffdf0');mg.addColorStop(1,'#f3e3a8');g.fillStyle=mg;g.beginPath();g.arc(mx,my,mr,0,6.283);g.fill();g.fillStyle='rgba(190,170,110,.35)';for(const [dx,dy,rr] of[[.3,.2,.18],[-.35,.35,.12],[.05,-.4,.1]]){g.beginPath();g.arc(mx+dx*mr,my+dy*mr,rr*mr,0,6.283);g.fill()}}
   if(th===3){gr=g.createRadialGradient(W/2,hy,0,W/2,hy,W*.45);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,W,hy*1.2)}
-  const MC=['#1b3b5a','#4b3a7a','#17264d','#2f6e96'][th];
+  const MC=['#1b3b5a','#4b3a7a','#17264d','#2f6e96','#1a1240'][th];
   const MH=i=>hy-H*(.025+.07*Math.abs(Math.sin(i*.8+th))*(.5+.5*Math.sin(i*.31+th*2)));
   g.fillStyle=MC;g.beginPath();g.moveTo(0,hy);for(let i=0;i<=44;i++)g.lineTo(W*i/44,MH(i));g.lineTo(W,hy);g.fill();
-  g.fillStyle='rgba(255,255,255,.75)';for(let i=1;i<44;i++){const y=MH(i);if(y<hy-H*.05){g.beginPath();g.moveTo(W*i/44,y);g.lineTo(W*(i+.55)/44,y+H*.022);g.lineTo(W*(i-.55)/44,y+H*.022);g.closePath();g.fill()}}
+  g.fillStyle=th===4?'rgba(255,255,255,0)':'rgba(255,255,255,.75)';for(let i=1;i<44;i++){const y=MH(i);if(y<hy-H*.05){g.beginPath();g.moveTo(W*i/44,y);g.lineTo(W*(i+.55)/44,y+H*.022);g.lineTo(W*(i-.55)/44,y+H*.022);g.closePath();g.fill()}}
   g.fillStyle='rgba(8,24,40,.55)';for(let i=0;i<70;i++){const x=W*i/70+mjtHash(i,3)*8,hh=H*(.012+mjtHash(i,4)*.014);g.beginPath();g.moveTo(x-hh*.3,hy);g.lineTo(x,hy-hh);g.lineTo(x+hh*.3,hy);g.closePath();g.fill()}
   if(th===2){g.fillStyle='#ffd878';for(let i=0;i<26;i++){g.globalAlpha=.5+mjtHash(i,9)*.5;g.fillRect(mjtHash(i,3)*W,hy-H*(.004+mjtHash(i,4)*.02),2.5,2.5)}g.globalAlpha=1}
-  const G0=['#dbe8f6','#f1dfe6','#cdd8f0','#a8d2ee'][th],G1=['#f3f8ff','#fff6f4','#e9eeff','#dff2ff'][th];
+  const G0=['#dbe8f6','#f1dfe6','#cdd8f0','#a8d2ee','#3c2f78'][th],G1=['#f3f8ff','#fff6f4','#e9eeff','#dff2ff','#6a58b4'][th];
   gr=g.createLinearGradient(0,hy,0,H);gr.addColorStop(0,G0);gr.addColorStop(1,G1);g.fillStyle=gr;g.fillRect(0,hy,W,H-hy);
+  if(th===4){   // v3.179 : plafond de la grotte, stalactites en silhouette + lueurs de cristaux au loin
+    g.fillStyle='#07031a';g.beginPath();g.moveTo(0,0);for(let i=0;i<=40;i++){const x=W*i/40,l=H*(.03+.09*mjtHash(i,31)*(i%2?1:.55));g.lineTo(x,l);g.lineTo(x+W/80,l*.15)}g.lineTo(W,0);g.closePath();g.fill();
+    for(let i=0;i<9;i++){const x=W*(i+.5)/9+(mjtHash(i,5)-.5)*W*.05,c=['40,225,255','255,70,200','155,95,255'][i%3],gr2=g.createRadialGradient(x,hy*.92,0,x,hy*.92,H*.12);gr2.addColorStop(0,'rgba('+c+',.55)');gr2.addColorStop(1,'rgba('+c+',0)');g.fillStyle=gr2;g.fillRect(x-H*.12,hy*.92-H*.12,H*.24,H*.24)}}
   s.bgs[key]=cv;return cv;
 }
 /* ===== v3.106 : éléments de décor plus jolis (tout en code) ===== */
@@ -3683,7 +3853,7 @@ function mjgDraw(g,s,W,H,tm){
       let c=o.lane,mv=false,dir=1;
       if(o.kind==='deer'||o.kind==='hog'){const q=Math.max(0,Math.min(1,(8-(r-pos))/6));c=o.from+(o.lane-o.from)*q;mv=q>0&&q<1;dir=o.lane>=o.from?1:-1;if(o.lane===o.from)dir=1}
       const q=P(c,r),sz=cw*f*(easy?1.25:1);
-      if(o.kind==='rock')mjgRock(g,q[0],q[1],sz,o.seed);else if(o.kind==='trunk')mjgTrunk(g,q[0],q[1],sz);
+      if(o.kind==='rock'||o.kind==='stal')mjgRock(g,q[0],q[1],sz,o.seed);else if(o.kind==='trunk')mjgTrunk(g,q[0],q[1],sz);
       else if(o.kind==='snow')mjgSnowman(g,q[0],q[1],sz);else mjgDeer(g,q[0],q[1],sz,tm,dir,mv);
       g.globalAlpha=1;
     }
@@ -3716,7 +3886,7 @@ function mjLugeClassique(me){
   return mjRunner(me,{
     mode:'2D',
     son:{voie:[['whoosh_swipe',1.4,.2]],porte:[['chime',1.2,.5]],rate:[['thud_snow',.8,.35]],saut:[['whoosh_deep',1.1,.55],['sleigh_bells',1,.5,.05]],atterri:[['thud_snow',1,.5]],etoile:[['twinkle',1.2,.5]],coeur:[['bells_hit',1.1,.6]],
-      'choc.rock':[['hit_crate',1,.8]],'choc.trunk':[['ob_treefall',1,.6],['hit_crate',.8,.6]],'choc.snow':[['snowball_hit2',.8,.8]],'choc.deer':[['reindeer',1,.6],['thud_snow',.9,.6]],
+      'choc.rock':[['hit_crate',1,.8]],'choc.stal':[['ice_crack',1,.8],['hit_crate',1.2,.5]],'choc.trunk':[['ob_treefall',1,.6],['hit_crate',.8,.6]],'choc.snow':[['snowball_hit2',.8,.8]],'choc.deer':[['reindeer',1,.6],['thud_snow',.9,.6]],
       fin:[['fireworks',1,.7],['hohoho',1,.8]]},
     nouveau:mjgNew,maj:mjgUpdate,dessin:mjgDraw,hud:mjgHud,
     boutons:true,boutonsAlix:true,moitie:true,bouton:(s,c)=>mjgMove(s,c==='l'?-1:1),   // adultes : moitié gauche / droite de l'écran = une voie

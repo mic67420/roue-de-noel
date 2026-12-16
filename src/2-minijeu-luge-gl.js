@@ -100,9 +100,15 @@ function mjglInit(){
     const p2=prog(`attribute vec2 aQ;uniform mat4 uVP;uniform vec3 uC;uniform vec2 uS;uniform float uRot;uniform float uFl;varying vec2 vU;
       void main(){float x=aQ.x*uFl;vec2 q=vec2(x*uS.x,aQ.y*uS.y);float c=cos(uRot),s=sin(uRot);q=vec2(q.x*c-q.y*s,q.x*s+q.y*c);gl_Position=uVP*vec4(uC+vec3(q,0.),1.);vU=vec2(aQ.x+.5,1.-aQ.y);}`,
      `precision mediump float;varying vec2 vU;uniform sampler2D uT;uniform float uAlpha;uniform vec3 uTint;void main(){vec4 t=texture2D(uT,vU);gl_FragColor=vec4(t.rgb*uTint,t.a)*uAlpha;}`);
+    const p3=prog(`precision mediump float;attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;uniform mat4 uVP;uniform mat4 uM;varying vec3 vN;varying vec4 vC;varying float vD;varying vec3 vW;
+      void main(){vec4 w=uM*vec4(aP,1.);gl_Position=uVP*w;vN=mat3(uM)*aN;vC=aC;vW=w.xyz;vD=length(w.xyz-vec3(0.,1.,-2.5));}`,
+     `precision mediump float;varying vec3 vN;varying vec4 vC;varying float vD;varying vec3 vW;uniform vec3 uTint;uniform vec3 uFog;uniform float uAlpha;uniform vec2 uF;uniform vec3 uEye;
+      void main(){vec3 n=normalize(vN);vec3 V=normalize(uEye-vW);float fr=pow(1.-abs(dot(n,V)),2.3);vec3 L=normalize(vec3(-.35,.8,-.5));float d=max(dot(n,L),0.);vec3 H=normalize(L+V);float sp=pow(max(dot(n,H),0.),40.);
+        vec3 base=vC.rgb*uTint;vec3 col=base*(.55+.6*d)+vec3(1.)*fr*.26+vec3(1.)*sp*.8+base*vC.a*1.05;float a=clamp(uAlpha*(.52+.45*fr+vC.a*.3)+sp*.3,0.,1.);
+        float f=clamp((vD-uF.x)/(uF.y-uF.x),0.,1.);col=mix(col,uFog,f*f*(3.-2.*f));gl_FragColor=vec4(col*a,a);}`);
     const U=(p,names)=>{const o={};for(const n of names)o[n]=gl.getUniformLocation(p,n);return o};
     const qb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-.5,0,.5,0,.5,1,-.5,0,.5,1,-.5,1]),gl.STATIC_DRAW);
-    Object.assign(MJGL,{on:true,cv,gl,p1,p2,u1:U(p1,['uVP','uM','uTint','uFog','uAlpha','uF']),u2:U(p2,['uVP','uC','uS','uRot','uFl','uT','uAlpha','uTint']),qb,tex:{},mesh:null,track:null,cur:null});
+    Object.assign(MJGL,{on:true,cv,gl,p1,p2,p3,u3:U(p3,['uVP','uM','uTint','uFog','uAlpha','uF','uEye']),u1:U(p1,['uVP','uM','uTint','uFog','uAlpha','uF']),u2:U(p2,['uVP','uC','uS','uRot','uFl','uT','uAlpha','uTint']),qb,tex:{},mesh:null,track:null,cur:null});
     cv.addEventListener('webglcontextlost',e=>{e.preventDefault();MJGL.on=false});
     return MJGL;
   }catch(e){MJGL.on=false;return null}
@@ -302,6 +308,12 @@ function mjglMeshes(){
       if(i%2&&i<n-1)gbCone(b,x0*.9,y0*.9-.28,0,.05,.28,4,mjglV(200,236,255,.5),mjglV(240,252,255,.7),.0);
       if(i%3===1)gbSphere(b,x0*.92,y0*.92-.07,-.1,.05,.05,.05,6,mjglV(255,232,150,1))}
     M.arche=up(b)}
+  // v3.179 : grotte de cristal (cristaux en verre, stalactites de glace, roches de caverne)
+  {const C=CRL;
+    for(let v=0;v<3;v++){M['cry'+v]=up(C.mkCrystals(v+2,v===0?7:9,v===1?1.5:1.1,null))}
+    for(let v=0;v<2;v++)M['stal'+v]=up(C.mkStalactite(v+3,1.45,.2));
+    M.stalC=up(C.mkStalCluster(5));M.shards=up(C.mkShards(4));M.ring=up(C.mkRing(.4,.55,[255,70,60]));
+    for(let v=0;v<3;v++)M['crock'+v]=up(C.mkCaveRock(v+7,[1.5,1.9,1.4],[56,46,98]))}
   // luge Davos en bois (patins cintrés, volute à l'avant, assise tressée rouge / crème / noir)
   {const b=gbNew(),V=mjglV,W=V(184,116,58),W2=V(122,74,34),L=V(222,180,118),Rr=V(196,40,48),Cr=V(240,228,205),Bk=V(30,24,26);
     const tube=(p,q,r,c,c2)=>gbLimb(b,p,q,r,r,6,c,c2||c);
@@ -332,7 +344,7 @@ const MJGL_X=[-30,-12,-6,-3.4,-2.5,-2.15,-2.05,-1.03,-.97,-.03,.03,.97,1.03,2.05
 const MJGL_DY=[.7,.9,.5,.42,.3,.05,0,0,0,0,0,0,0,0,.05,.3,.42,.5,.9,.7];
 function mjglTerrain(s){
   const gl=MJGL.gl,easy=s.easy,yK=(easy?.09:.15)/.34;
-  const THC=[[[222,236,252],[246,250,255]],[[255,226,232],[255,244,242]],[[150,168,216],[176,190,236]],[[172,218,250],[212,240,255]]];
+  const THC=[[[222,236,252],[246,250,255]],[[255,226,232],[255,244,242]],[[150,168,216],[176,190,236]],[[172,218,250],[212,240,255]],[[78,64,138],[116,100,184]]];
   const b=gbNew();b.up=true;const R0=-3,R1=s.N+80,hz=r=>mjgHz(s,r)*yK;
   const col=(th,k,r)=>{const T=THC[th],v=.97+Math.sin(r*.7+k)*.03;let c;
     if(k===5||k===13)c=[96,128,180];else if(k===7||k===9||k===11)c=[170,190,226];else if(k>=6&&k<=12)c=T[1];else if(k===4||k===14||k===15)c=[T[0][0]-26,T[0][1]-14,T[0][2]-2];else c=T[0];
@@ -393,7 +405,8 @@ function mjglSignTex(){
   g.fillStyle='#fff';g.font='bold 44px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText('ARRIVÉE',128,42);
   return mjglSignT=mjglTex('sign',c);
 }
-const MJGL_TINT=[[1,1,1],[1.04,.92,.88],[.62,.70,.92],[.86,1,1.12]],MJGL_FOG=[[226,238,252],[250,232,238],[150,168,214],[176,214,244]];
+const MJGL_CRC=[[40,225,255],[255,70,200],[255,190,50],[70,255,150],[155,95,255]];
+const MJGL_TINT=[[1,1,1],[1.04,.92,.88],[.62,.70,.92],[.86,1,1.12],[.8,.8,1.02]],MJGL_FOG=[[226,238,252],[250,232,238],[150,168,214],[176,214,244],[52,38,104]];
 function mjgDrawGL(g,s,W,H,tm){
   const G=mjglInit();
   if(!G){return mjgDraw(g,s,W,H,tm)}
@@ -446,7 +459,7 @@ function mjgDrawGL(g,s,W,H,tm){
     if(q.b-pos<40&&q.b-pos>-8)draw(q.m,0,0,-pos,1,1,1,0,tunTint,1,fb+fc,fc);
   }
   const r0=Math.floor(pos)-2,r1=Math.floor(pos)+34;
-  const shadows=[],glows=[];
+  const shadows=[],glows=[],glass=[];
   // décor des bords + obstacles (profondeur gérée par le tampon de profondeur)
   for(let r=r1;r>=r0;r--){
     const z=r-pos,Rw=s.rows[r],y=wy(r),Tt=mjgTheme(s,Math.max(0,r)),h1=mjtHash,tq=tunOf(r),dansT=tq&&r>=tq.a&&r<=tq.b,tn=dansT?tunTint:TI(r);
@@ -470,6 +483,10 @@ function mjgDrawGL(g,s,W,H,tm){
         if(r%3===0)for(const sd of[-1,1])draw(M['chalet'+Math.floor(h1(r,10+(sd>0?1:0))*4)],sd*(3.7+h1(r,40)*.4)+mjgOff(s,r),y+.1,z,1,1,1,sd>0?Math.PI/2*0:0,tn);
         if(r%4===1){draw(M.lamp,-2.7+mjgOff(s,r),y,z,1,1,1,0,tn);draw(M.lamp,2.7+mjgOff(s,r),y,z,1,1,1,0,tn);glows.push([-2.7+mjgOff(s,r),y+1.16,z,.8,[255,226,150]],[2.7+mjgOff(s,r),y+1.16,z,.8,[255,226,150]])}
         if(r%2===0)for(const sd of[-1,1]){const sc=1.3+h1(r,30)*.6;draw(M['tree'+(r%3)],sd*(7.5+h1(r,31)*3)+mjgOff(s,r),y+.3,z,sc,sc,sc,0,tn)}
+      }else if(Tt===4){
+        for(const sd of[-1,1]){if(r%3===(sd>0?0:1))draw(M['crock'+(r%3)],sd*(6.2+h1(r,80)*1.2)+mjgOff(s,r),y-.3,z,1.4+h1(r,81)*.8,1.0+h1(r,82)*.7,1.3+h1(r,83)*.8,h1(r,84)*6,tn);
+          if(r%2===(sd>0?0:1)){const k=(r+(sd>0?1:2))%3,x=sd*(3.3+h1(r,85)*2.2)+mjgOff(s,r),sc=.8+h1(r,86)*.8;glass.push([M['cry'+k],x,y+.02,z,sc,sc,sc,h1(r,87)*6,tn]);if(r<pos+22)glows.push([x,y+.7*sc,z,2.1*sc,MJGL_CRC[(r+k)%MJGL_CRC.length]])}
+          if(r%4===(sd>0?1:3))draw(M.stalC,sd*(3.5+h1(r,88)*1.5)+mjgOff(s,r),y+3.2,z,1.5,1.5,1.5,h1(r,89)*6,tn)}
       }else{
         for(const sd of[-1,1]){draw(M['ice'+(r%2)],sd*(2.9+h1(r,5)*.8)+mjgOff(s,r),y+.05,z,1.6,1.5+h1(r,6),1.6,h1(r,7)*6,tn);if(r%2)draw(M['ice'+((r+1)%2)],sd*(4.4+h1(r,8)*1.5)+mjgOff(s,r),y+.1,z,2.1,2.2+h1(r,9)*1.5,2.1,h1(r,3)*6,tn)}
         if(r%3===1)for(const sd of[-1,1])draw(M['tree'+(r%3)],sd*(7+h1(r,75)*4)+mjgOff(s,r),y+.3,z,1.8,1.9,1.8,h1(r,76)*6,tn);
@@ -491,11 +508,23 @@ function mjgDrawGL(g,s,W,H,tm){
       if(o.kind==='rock')draw(M['rock'+(Math.floor(o.seed)%3)],x,y,z,sc*(1+o.seed%.2),sc,sc*(1+o.seed%.2),o.seed,tn,al);
       else if(o.kind==='trunk')draw(M.trunk,x,y,z,sc,sc,sc,0,tn,al);
       else if(o.kind==='snow')draw(M.snow,x,y,z,sc,sc,sc,0,tn,al);
+      else if(o.kind==='stal'){const dd=r-pos;   // anneau rouge au sol, puis la stalactite tombe et se plante
+        if(dd<18&&dd>-1){const ra=Math.min(1,(18-dd)/6),pu=.55+.45*Math.sin(tm*9);if(dd>5.5)draw(M.ring,x,y+.03,z,sc*(1.5+.15*Math.sin(tm*9)),1,sc*(1.5+.15*Math.sin(tm*9)),0,one,Math.min(1,ra*pu*1.4));
+          const hf=dd>9?6:dd>5.5?(dd-5.5)/3.5*6:0;
+          if(dd<=9){draw(M['stal'+(Math.floor(o.seed)%2)],x,y+1.42*sc+hf,z,sc,sc,sc,o.seed,tn,al);if(dd<=5.5){draw(M.shards,x,y,z,sc*1.2,sc,sc*1.2,o.seed,tn,al)}}}}
       else if(o.kind==='hog')draw(M['hog'+(mv&&Math.floor(tm*9)%2?1:0)],x,y,z,dir*sc*.69,sc*.69,sc*.69,0,tn);
       else draw(M['deer'+(mv?Math.floor(tm*7+o.seed)%6:0)],x,y,z,dir*sc*1.05,sc*1.05,sc,0,tn);
       shadows.push([x,y+.01,z,.42*sc,.3*sc,.28]);
     }
   }
+  // v3.179 : cristaux en verre (transparents, du plus loin au plus proche)
+  if(glass.length){gl.useProgram(G.p3);const U3=G.u3,L3=G.loc3||(G.loc3={p:gl.getAttribLocation(G.p3,'aP'),n:gl.getAttribLocation(G.p3,'aN'),c:gl.getAttribLocation(G.p3,'aC')});
+    gl.uniformMatrix4fv(U3.uVP,false,VP);gl.uniform3f(U3.uFog,fog[0],fog[1],fog[2]);gl.uniform2f(U3.uF,10,40);gl.uniform3f(U3.uEye,eye[0],eye[1],eye[2]);gl.depthMask(false);
+    for(const q of glass){const m=q[0];gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.enableVertexAttribArray(L3.p);gl.enableVertexAttribArray(L3.n);gl.enableVertexAttribArray(L3.c);
+      gl.vertexAttribPointer(L3.p,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(L3.n,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(L3.c,4,gl.FLOAT,false,40,24);
+      const c=Math.cos(q[7]),sn=Math.sin(q[7]);M4[0]=q[4]*c;M4[1]=0;M4[2]=-q[4]*sn;M4[3]=0;M4[4]=0;M4[5]=q[5];M4[6]=0;M4[7]=0;M4[8]=q[6]*sn;M4[9]=0;M4[10]=q[6]*c;M4[11]=0;M4[12]=q[1];M4[13]=q[2];M4[14]=q[3];M4[15]=1;
+      gl.uniformMatrix4fv(U3.uM,false,M4);gl.uniform3f(U3.uTint,q[8][0],q[8][1],q[8][2]);gl.uniform1f(U3.uAlpha,.74);gl.drawArrays(gl.TRIANGLES,0,m.n)}
+    gl.disableVertexAttribArray(L3.n);gl.disableVertexAttribArray(L3.c);gl.enableVertexAttribArray(L.p);bound=null;gl.useProgram(G.p1)}
   // ombres rondes + halos lumineux (transparents)
   gl.depthMask(false);gl.useProgram(G.p1);
   const sx0=wx(pos+.2,s.lx-1.5),syP=wy(pos+.2),air=s.air?Math.sin(Math.PI*s.air.t/s.air.dur):0;
@@ -565,7 +594,7 @@ function mjLugeGL(me){
   if(!mjglInit())return mjLugeClassique(me);
   return mjRunner(me,{
     son:{voie:[['whoosh_swipe',1.4,.2]],porte:[['chime',1.2,.5]],rate:[['thud_snow',.8,.35]],saut:[['whoosh_deep',1.1,.55],['sleigh_bells',1,.5,.05]],atterri:[['thud_snow',1,.5]],etoile:[['twinkle',1.2,.5]],coeur:[['bells_hit',1.1,.6]],
-      'choc.rock':[['hit_crate',1,.8]],'choc.trunk':[['ob_treefall',1,.6],['hit_crate',.8,.6]],'choc.snow':[['snowball_hit2',.8,.8]],'choc.deer':[['reindeer',1,.6],['thud_snow',.9,.6]],
+      'choc.rock':[['hit_crate',1,.8]],'choc.stal':[['ice_crack',1,.8],['hit_crate',1.2,.5]],'choc.trunk':[['ob_treefall',1,.6],['hit_crate',.8,.6]],'choc.snow':[['snowball_hit2',.8,.8]],'choc.deer':[['reindeer',1,.6],['thud_snow',.9,.6]],
       fin:[['fireworks',1,.7],['hohoho',1,.8]]},
     nouveau:mjgNew,maj:mjgUpdate,dessin:mjgDrawGL,hud:mjgHud,mode:'WebGL',
     boutons:true,boutonsAlix:true,moitie:true,bouton:(s,c)=>mjgMove(s,c==='l'?-1:1),
