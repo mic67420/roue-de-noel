@@ -519,7 +519,7 @@ async function resolveSeg(seg){
     }
     case'double':{
       await trans('double',me);
-      // v3.109 : le double cadeau se gagne en construisant le clocher (UNE seule chance depuis v3.154)
+      // v3.109 : le double cadeau se gagne en construisant Notre-Dame (adultes) ou la petite église (Alix) (UNE seule chance depuis v3.154)
       {let ok=false;MJ.memeJeu=true;
        MJ.cyc=(S.mj&&S.mj.cyc&&S.mj.cyc[me])||1;
        MJ.essai=1;ok=await(PLAYERS[me].name==='Alix'?mjEglise(me):mjNotreDame(me));clearUI();

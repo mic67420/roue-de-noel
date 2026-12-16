@@ -3,7 +3,7 @@
    contreforts, toit d'ardoise, cheminée, clocher carré avec cloche, flèche d'ardoise et croix).
    20 blocs, du bas vers le haut. Chaque bloc glisse au-dessus de sa place (repère vert = bien placé) : on TOUCHE pour le poser.
    Bloc mal posé : il tombe et se brise en petites briques (même moteur de gravats que le clocher), puis on recommence le même
-   bloc, SANS LIMITE (aucun cœur, aucun chrono). Les adultes gardent le clocher en briques (mjClocher).
+   bloc, SANS LIMITE (aucun cœur, aucun chrono). Les adultes jouent Notre-Dame.
    Moteur de dessin : projection isométrique du clocher (même repère, mêmes boîtes `mjqBox`, pyramides `mjqPyr`, gravats `mjqPhys`). */
 const MJE_HOV=.5;                                   // hauteur de vol du bloc qui glisse au-dessus de sa place
 const MJE_PIERRE=[[158,160,156],[148,150,148],[166,166,160],[140,144,142],[152,154,150]];

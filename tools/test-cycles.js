@@ -1,6 +1,6 @@
 // v3.150 : chaque joueur fait tous les mini-jeux dans un ordre aléatoire (cycles), difficulté adultes +25 % au cycle 2 puis +10 % par cycle.
 const { charger } = require('./_faux-navigateur.js');
-const T = charger(null, 'mjChoisir,mjMult,mjLocal,MJ,mjcNew,mjkNew,mjtNew,mjsNew,mjsVit,mjpV,mjgV,mjqNew,mjListe');
+const T = charger(null, 'mjChoisir,mjMult,mjLocal,MJ,mjcNew,mjkNew,mjtNew,mjsNew,mjsVit,mjpV,mjgV,mjListe');
 let ok = true;
 const nb = T.mjListe().length, vus = [];
 for (let c = 1; c <= 4; c++) {
@@ -25,9 +25,5 @@ for (const k of ['ca', 'pont', 'luge', 'saut']) if (Math.abs(b[k] / a[k] - 1.25)
 if (a.alixLuge !== b.alixLuge) { ok = false; console.log('Alix a changé'); }
 T.MJ.k = 1.25; const kb = T.mjkNew(false), tv = T.mjtNew(false); T.MJ.k = 1;
 if (!(kb.balls < 9 && kb.D === 60 && tv.D === 60)) { ok = false; console.log('catapulte/traversée', kb.balls, kb.D, tv.D); }
-// clocher : 15 étages au cycle 1, 25 au cycle 2, puis +10 %
-const et = c => { T.MJ.cyc = c; return T.mjqNew(false).N; };
-const e = [1, 2, 3, 4].map(et); T.MJ.cyc = 1;
-if (e.join() !== '15,25,28,30' || T.mjqNew(true).N !== 8) { ok = false; console.log('étages', e); }
-console.log('Cycles de mini-jeux (ordre aléatoire, +25 % puis +10 %), clocher 15/25/28/30 étages :', ok ? 'OK' : 'ÉCHEC');
+console.log('Cycles de mini-jeux (ordre aléatoire, +25 % puis +10 %) :', ok ? 'OK' : 'ÉCHEC');
 if (!ok) process.exit(1);
