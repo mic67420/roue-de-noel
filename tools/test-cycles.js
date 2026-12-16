@@ -24,6 +24,6 @@ const a = mesure(1), b = mesure(1.25);
 for (const k of ['ca', 'pont', 'luge', 'saut']) if (Math.abs(b[k] / a[k] - 1.25) > 1e-6) { ok = false; console.log('jeu', k, a[k], b[k]); }
 if (a.alixLuge !== b.alixLuge) { ok = false; console.log('Alix a changé'); }
 T.MJ.k = 1.25; const kb = T.mjkNew(false), tv = T.mjtNew(false); T.MJ.k = 1;
-if (!(kb.balls < 9 && kb.D === 60 && tv.D === 60)) { ok = false; console.log('catapulte/traversée', kb.balls, kb.D, tv.D); }
+if (!(kb.balls < 9 && kb.D === 60 && tv.D === 90)) { ok = false; console.log('catapulte/traversée', kb.balls, kb.D, tv.D); }
 console.log('Cycles de mini-jeux (ordre aléatoire, +25 % puis +10 %) :', ok ? 'OK' : 'ÉCHEC');
 if (!ok) process.exit(1);

@@ -1,8 +1,8 @@
 /* ---- Mini-jeu : LA GRANDE TRAVERSÉE (v3.32) ----
    Type « Crossy Road », vue de dessus en 3/4 : le Père Noël est en bas au centre, l'écran défile du haut vers le bas.
    Toucher = un bond en avant ; glisser à gauche / droite = un bond sur le côté.
-   Les animaux et véhicules traversent les voies de gauche à droite ou de droite à gauche. 4 environnements : neige, plaine, ville, village.
-   Adultes et Alix : 60 s, même décor. Adultes : 3 cœurs, la rafale de neige rattrape celui qui reste immobile. Alix : sans cœurs, lent et facile.
+   Les animaux et véhicules traversent les voies de gauche à droite ou de droite à gauche. 7 environnements : neige, plaine, zone industrielle, ville, autoroute (péage), gare (trains), village.
+   Adultes et Alix : 1 min 30, même décor (7 environnements). Adultes : 3 cœurs, la rafale de neige rattrape celui qui reste immobile. Alix : sans cœurs, lent et facile.
    Colonnes : 0..6 (le Père Noël est entre 0 et 6) ; les rangées vont de 0 (départ) à N (arche d'arrivée). */
 const TV_DIM={"B11_santa_dos":[123,205],"B11_santa_saut":[136,193],"B11_santa_atterrit":[197,174],"B11_santa_gauche":[139,187],"B11_santa_droite":[157,182],"B11_santa_ecrase":[238,156],"B11_santa_etourdi1":[168,203],"B11_santa_etourdi2":[153,211],"B11_santa_content":[206,213],"B11_cadeau":[196,201],"B11_etoile":[163,156],"B11_coeur_plein":[181,161],"B11_coeur_vide":[181,160],"B12_renne_trot":[221,220],"B12_renne_galop":[240,206],"B12_pingouin_marche":[130,178],"B12_pingouin_ventre":[213,123],"B12_renard":[230,123],"B12_lievre":[182,159],"B12_ours":[255,167],"B12_boule_neige":[205,197],"B12_traineau_vide":[209,151],"B12_sapin":[155,184],"B12_sapin_neige":[188,251],"B12_rocher":[207,158],"B13_mouton":[202,174],"B13_mouton_court":[220,166],"B13_vache":[237,178],"B13_oie":[143,182],"B13_lapin":[192,169],"B13_cheval":[260,196],"B13_tracteur":[209,169],"B13_charrette_ane":[270,172],"B13_botte":[197,175],"B13_epouvantail":[176,213],"B13_cloture":[189,183],"B13_arbre_givre":[201,222],"B14_voiture":[234,151],"B14_taxi":[271,137],"B14_camionnette":[259,171],"B14_bus":[259,178],"B14_chat":[229,133],"B14_chien":[230,157],"B14_pigeon":[178,186],"B14_cycliste":[195,219],"B14_passant":[145,229],"B14_lampadaire":[96,247],"B14_boite_lettres":[100,210],"B14_banc":[234,183],"B15_enfant_luge":[169,189],"B15_enfant_court":[139,190],"B15_chien":[221,153],"B15_poule":[143,180],"B15_cheval_traineau":[288,169],"B15_charrette":[248,158],"B15_bonhomme":[147,205],"B15_tonneau":[137,177],"B15_sapin_noel":[184,248],"B15_lanterne":[108,207],"B15_arche":[223,236],"B15_maisonnette":[180,239],"B16_immeuble_grand":[269,246],"B16_immeuble_magasin":[180,206],"B16_maison":[200,213],"B16_eglise":[176,227],"B16_grange":[227,194],"B16_moulin":[156,215],"B16_igloo":[246,168],"B16_sapins3":[237,227],"B16_rochers_glace":[245,182],"B16_panneau":[147,220],"B16_bosquet":[269,226],"B16_lampadaire_village":[77,228]};
 const TV_DIM2={"B17_maison_rouge":[244,245],"B17_maison_bleue":[261,237],"B17_maison_colombages":[239,239],"B17_maison_verte":[247,248],"B17_boulangerie":[261,237],"B17_marche":[244,243],"B17_sapin_geant":[188,268],"B17_lampadaire":[96,264],"B17_fontaine":[246,236],"B17_traineau":[258,209],"B17_renne_lumineux":[160,245],"B17_porte_cadeaux":[248,231],"B18_maison_finale":[261,259],"B18_maison_finale2":[253,241],"B18_cheminee":[184,254],"B18_toit":[251,190],"B18_cheminee_lutin":[241,255],"B18_fenetre_enfant":[225,251],"B18_bas_noel":[212,224],"B18_couronne":[241,242],"B18_tapis_neige":[267,153],"B18_boite_lettres":[161,246],"B18_sapin_pot":[166,262],"B18_cadeau_geant":[254,223],"B19_p_accroupi":[258,209],"B19_p_saut":[258,251],"B19_p_atterrit":[258,226],"B19_p_sac":[259,246],"B19_p_penche":[258,227],"B19_p_grimpe":[258,249],"B19_p_tete":[258,193],"B19_p_bonnet":[258,190],"B19_p_mains":[258,179],"B19_p_salut":[257,208],"B19_p_pouce":[258,244],"B19_p_sac_etoile":[258,175]};Object.assign(TV_DIM,TV_DIM2);
@@ -21,45 +21,72 @@ const TV_BIO=[
   blocs:[['B14_lampadaire',2],['B14_boite_lettres',1.05],['B14_banc',.8]],marges:[['B16_immeuble_grand',3.2],['B16_immeuble_magasin',2.2],['B16_lampadaire_village',2.2]]},
  {nom:'🎄 Le village de Noël',safe:['#eef3fb','#e0e9f6'],lane:'#8d6c4e',ligne:'rgba(255,255,255,.35)',
   an:[['B36_deneigeuse',1.2,1.6,2.2],['B36_tracteur_vert',1.1,1.3,1.8],['B36_sport_jaune',0.72,4,4.8],['B36_voiture_rouge',0.8,3.2,4],['B36_camionnette',1.0,2.4,3],['B36_demenagement',1.25,1.9,2.5],['B36_pompiers',1.2,2.8,3.5],['B36_police',.85,3.6,4.4],['B36_bus',1.15,2.4,3],['B36_taxi',.85,3.6,4.4],['B36_benne',1.2,1.8,2.4]],
-  blocs:[['B15_bonhomme',1.3],['B15_tonneau',.85],['B15_sapin_noel',1.7],['B17_lampadaire',2],['B17_porte_cadeaux',1.3]],marges:[['B17_maison_rouge',2.2],['B17_maison_bleue',2.2],['B17_maison_colombages',2.2],['B17_maison_verte',2.5],['B17_boulangerie',1.9],['B17_marche',1.8],['B17_sapin_geant',3],['B17_fontaine',1.6],['B16_eglise',2.8]]}
+  blocs:[['B15_bonhomme',1.3],['B15_tonneau',.85],['B15_sapin_noel',1.7],['B17_lampadaire',2],['B17_porte_cadeaux',1.3]],marges:[['B17_maison_rouge',2.2],['B17_maison_bleue',2.2],['B17_maison_colombages',2.2],['B17_maison_verte',2.5],['B17_boulangerie',1.9],['B17_marche',1.8],['B17_sapin_geant',3],['B17_fontaine',1.6],['B16_eglise',2.8]]},
+ {nom:'🏭 La zone industrielle',safe:['#a09f98','#939289'],lane:'#45484f',ligne:'rgba(240,200,60,.7)',
+  an:[['B36_camion_bache',1.25,2,2.7],['B36_citerne',1.15,1.9,2.5],['B36_benne',1.2,2,2.7],['B36_demenagement',1.25,2.1,2.8],['B36_camionnette',1.0,2.6,3.3],['B36_tracteur_rouge',1.1,1.3,1.8],['B36_benne',1.2,2,2.7]],
+  blocs:[['X_futs',1],['X_futs',1],['B15_tonneau',.85]],marges:[['X_usine',1],['X_pollueur',1],['X_entrepot',1],['X_grue',1],['X_containers',1],['X_usine',1],['X_pollueur',1]]},
+ {nom:'🛣️ L\'autoroute',safe:['#a9b59a','#9dab8e'],lane:'#34373d',ligne:'rgba(255,255,255,.85)',run:4,p:.86,
+  an:[['B36_voiture_rouge',0.8,4,5.4],['B36_berline_bleue',0.85,4.2,5.6],['B36_sport_jaune',0.72,5,6.4],['B36_break_vert',0.9,3.8,5],['B36_camionnette',1.0,3.2,4.2],['B36_camion_bache',1.25,2.6,3.4],['B36_bus',1.15,3.2,4.2],['B36_taxi',.85,4.4,5.6],['B36_police',.85,4.8,6],['B36_citerne',1.15,2.4,3.2]],
+  blocs:[['X_glissiere',1],['X_glissiere',1],['B14_lampadaire',2]],marges:[['X_lampe',1],['X_panneau',1],['X_lampe',1],['X_glissiere',1]]},
+ {nom:'🚉 La gare',safe:['#a7adb3','#9aa1a8'],lane:'#7a756e',ligne:'rgba(0,0,0,0)',
+  an:[],blocs:[['X_pole',1],['B14_banc',.8],['X_pole',1]],marges:[['X_gare',1],['X_pole',1],['B14_lampadaire',2],['X_pole',1]]}
 ];
+const TV_ORDRE=[0,1,4,2,5,6,3];   // ordre du voyage : neige, plaine, industrie, ville, autoroute, gare, village
+// trains : [clé modèle, longueur en m, vitesse en colonnes/s]
+const TV_TRAIN=[['X_tgv',22,15],['X_rer',20,12],['X_metro',16,11],['X_tram',14,9]];
 const tvAsp=k=>{const d=TV_DIM[k];return d?d[0]/d[1]:1};
 const tvPick=a=>a[Math.floor(Math.random()*a.length)];
-const TV_LF=1.6,tvLen=(k,h)=>h*.885*tvAsp(k)*TV_LF;   // longueur réelle (en colonnes) : les modèles 3D sont vus de dessus, plus longs que sur l'ancienne image de profil
-const tvHW=(k,h,easy)=>tvLen(k,h)*(easy?.3:.36)+(easy?.12:.1);   // demi-largeur de collision, en colonnes
+// longueurs réelles des véhicules (en mètres) ; 1 mètre = TV_KV colonne (les modèles 3D sont construits en mètres)
+const TV_KV=.36,TV_VL={X_tgv:22,X_rer:20,X_metro:16,X_tram:14,voiture_rouge:3.95,berline_bleue:4.75,sport_jaune:4.45,break_vert:4.85,taxi:4.75,police:4.75,camionnette:5.4,bus:11.6,camion_bache:8.6,citerne:9.2,demenagement:8.2,benne:7.6,tracteur_rouge:4.3,tracteur_vert:4.3,pompiers:9,deneigeuse:8.2};
+const tvLen=(k,f)=>(TV_VL[k.replace('B36_','')]||5)*TV_KV*(f||1);
+const TV_TF=.85;   // les trains sont un peu réduits pour tenir dans la largeur d'une rangée   // longueur en colonnes (f = 1,15 pour Alix : un peu plus gros)
+const tvHW=(k,f,easy)=>tvLen(k,f)*(easy?.3:.36)+(easy?.12:.1);   // demi-largeur de collision, en colonnes
 function mjtLane(bio,easy){
   const B=TV_BIO[bio],kinds=[],n=Math.random()<.45?2:1;
   for(let i=0;i<n;i++){const a=tvPick(B.an);if(!kinds.some(k=>k[0]===a[0]))kinds.push(a)}
   const dir=Math.random()<.5?1:-1,fac=easy?.55:MJK(),objs=[];
   const v=(kinds[0][2]+Math.random()*(kinds[0][3]-kinds[0][2]))*fac;   // UNE seule vitesse par voie : deux véhicules ne peuvent plus se rattraper ni se traverser
   const items=[];let tot=0;
-  for(let i=0;i<12;i++){const k=kinds[i%kinds.length],h=k[1]*(easy?1.15:1),L=tvLen(k[0],h),g=(easy?4.2:2.4)+Math.random()*(easy?3:2.2);
+  for(let i=0;i<12;i++){const k=kinds[i%kinds.length],h=easy?1.15:1,L=tvLen(k[0],h),g=(easy?4.2:2.4)+Math.random()*(easy?3:2.2);
     if(items.length>=2&&tot+L+g>TV_P)break;items.push({k,h,L,g});tot+=L+g}
   const extra=(TV_P-tot)/items.length;let cur=0;
   for(const it of items){const c=cur+it.L/2;cur+=it.L+it.g+extra;
-    objs.push({x0:c,key:it.k[0],vi:mjtVi(it.k[0]),h:it.h,hw:tvHW(it.k[0],it.h,easy),v})}
+    objs.push({x0:c,key:it.k[0],vi:mjtVi(it.k[0]),f:it.h,h:it.h,hw:tvHW(it.k[0],it.h,easy),v})}
   return{t:'lane',bio,dir,objs};
 }
-function mjtSafe(bio,first,easy){
+function mjtRail(bio,easy,dir,ph0){   // voie ferrée : un train passe à intervalles réguliers, précédé d'un avertissement (feux rouges, barrières)
+  const tr=tvPick(TV_TRAIN),L=tr[1]*TV_KV*TV_TF,dist=20+L+4,v=tr[2]*(easy?.7:1),pass=dist/v,warn=easy?3.6:2.6,end=warn+pass+.9,T=end+.8+(easy?4.5:2.2)+Math.random()*(easy?3:2.5);
+  return{t:'lane',bio,dir,rail:{T,warn,pass,end,ph:ph0!=null?ph0:Math.random()*T},objs:[{x0:0,key:tr[0],vi:0,f:TV_TF,h:TV_TF,hw:L/2+.12,v:0,rail:{T,warn,pass,end,ph:0,dist,dir},rl:1}]};
+}
+function mjtSafe(bio,first,easy,peage){
   const B=TV_BIO[bio],blk=[],marg=[];
   if(!first){const nb=Math.random()<.5?1:2;for(let i=0;i<nb;i++){const c=Math.floor(Math.random()*TV_C);if(!blk.some(b=>Math.abs(b.c-c)<2)){const d=tvPick(B.blocs);blk.push({c,key:d[0],h:d[1]})}}}
   for(const side of[-1,1])if(Math.random()<.75){const d=tvPick(B.marges);marg.push({side,key:d[0],h:d[1]})}
   if(first)marg.push({side:1,key:'B16_panneau',h:1.5,pan:true});
+  if(peage){blk.length=0;marg.length=0;for(const c of[1,3,5])blk.push({c,key:'X_guerite',h:1});return{t:'safe',bio,blk,marg,first,peage:true}}
   return{t:'safe',bio,blk,marg,first};
 }
 function mjtNew(easy){
   const B=8,rows=[{t:'safe',bio:0,blk:[],marg:[{side:-1,key:'B16_sapins3',h:2.2},{side:1,key:'B12_sapin_neige',h:1.7}],first:true,depart:true}];
-  let run=0,prevBlk=false;
-  for(let k=0;k<4;k++)for(let i=0;i<B;i++){
-    const first=i===0,lane=!first&&run<3&&Math.random()<(easy?.58:.74);
+  let run=0,prevBlk=false,dirR=Math.random()<.5?1:-1;
+  for(const k of TV_ORDRE)for(let i=0;i<B;i++){
+    const first=i===0;
+    if(k===6){   // la gare : une voie ferrée toutes les deux rangées, quai entre les deux
+      if(i%2===1){dirR=-dirR;rows.push(mjtRail(k,easy,dirR));run=0;prevBlk=false}
+      else{const r=mjtSafe(k,first,easy);if(prevBlk)r.blk=[];if(i===2)r.marg=r.marg.filter(m=>m.pan).concat([{side:Math.random()<.5?-1:1,key:'X_gare',h:1}]);rows.push(r);prevBlk=r.blk.length>0}
+      continue}
+    if(k===5&&i===4){const r=mjtSafe(k,false,easy,true);const pv=rows[rows.length-1];if(pv&&pv.t==='safe')pv.blk=[];rows.push(r);run=0;prevBlk=true;continue}
+    const Bk=TV_BIO[k],lane=!first&&run<(Bk.run||3)&&Math.random()<((Bk.p||.74)-(easy?.16:0));
     if(lane){rows.push(mjtLane(k,easy));run++;prevBlk=false}
     else{const r=mjtSafe(k,first,easy);if(prevBlk)r.blk=[];rows.push(r);run=0;prevBlk=r.blk.length>0}
   }
   rows.push({t:'fin',bio:3,blk:[],marg:[]});
-  return{D:60,notimer:false,t:0,done:null,ev:[],easy,asp:2,rows,N:rows.length-1,
+  return{D:90,notimer:false,t:0,done:null,ev:[],easy,asp:2,rows,N:rows.length-1,
     c:3,r:0,hop:null,q:null,stun:0,inv:0,lives:3,max:3,chase:-3.4,cam:0,bio:0,bioT:-9,down:null,best:0};
 }
-function mjtX(R,o,t){const p=(((o.x0+R.dir*o.v*t)%TV_P)+TV_P)%TV_P;return TV_X0+p}
+function mjtX(R,o,t){
+  if(o.rl){const r=o.rail,ph=(((t+R.rail.ph)%r.T)+r.T)%r.T,u=(ph-r.warn)/r.pass;if(u<0||u>1)return-99;return 3+R.dir*(-r.dist/2+r.dist*u)}
+  const p=(((o.x0+R.dir*o.v*t)%TV_P)+TV_P)%TV_P;return TV_X0+p}
 function mjtBlocked(s,r,c){const R=s.rows[r];return!!(R&&R.t==='safe'&&R.blk.some(b=>b.c===c))}
 function mjtHop(s,dc,dr){
   if(s.done||s.fin||s.stun>0)return false;
@@ -100,6 +127,10 @@ function mjtUpdate(s,dt){
   if(s.sndT<=0){s.sndT=.3;let nb=0;
     for(let i=Math.max(0,s.r-3);i<=Math.min(s.N,s.r+6)&&i<s.rows.length&&nb<3;i++){const R=s.rows[i];if(!R||!R.objs)continue;
       for(const o of R.objs){
+        if(o.rl){const ph=(((s.t+R.rail.ph)%R.rail.T)+R.rail.T)%R.rail.T,cn=Math.floor((s.t+R.rail.ph)/R.rail.T),dr=Math.abs(i-s.r);
+          if(o.cn!==cn&&dr<6){o.cn=cn;s.ev.push({k:'cloche',v:Math.max(.3,1-dr/6)});o.hz=false}
+          if(!o.hz&&ph>=R.rail.warn&&dr<6){o.hz=true;s.ev.push({k:'train',v:Math.max(.3,1-dr/6)})}
+          continue}
         const dx=mjtX(R,o,s.t)-s.c,d=Math.hypot(dx,(i-s.r)*1.3);if(d>8)continue;
         o.st=(o.st==null?Math.random()*2.5:o.st)-.3;o.hk=(o.hk||0)-.3;
         const vol=Math.max(.12,1-d/8),k=o.key,flic=k==='B36_police',pomp=k==='B36_pompiers';
@@ -162,9 +193,9 @@ function mjtHud(g,s,W,H,me,tm){
   const u=H/720,c=mjCol(W,H);
   mjHudNom(g,PLAYERS[me],W,H);
   if(!s.easy)mjHudCoeurs(g,s,W,H,'B11',false);
-  // progression du voyage : 4 étapes
+  // progression du voyage : 7 étapes
   mjHudBarre(g,s,W,H,s.best/s.N,'B11_santa_dos',40,false);
-  g.fillStyle='rgba(8,14,46,.8)';for(let i=1;i<4;i++)g.fillRect(c.x0+c.w*i/4-1,153*u,2,16*u);
+  g.fillStyle='rgba(8,14,46,.8)';for(let i=1;i<7;i++)g.fillRect(c.x0+c.w*i/7-1,153*u,2,16*u);
 }
 function mjTraversee(me){
   return mjRunner(me,{
@@ -179,6 +210,6 @@ function mjTraversee(me){
       else if(e.k==='fin'){}
       else if(e.k==='bump'){}
     },
-    intro:['La grande traversée !','Touche pour sauter en avant, glisse pour aller sur le côté.','Évite les animaux jusqu\'au village !']
+    intro:['La grande traversée !','Touche pour sauter en avant, glisse pour aller sur le côté.','Évite les véhicules et les trains jusqu\'au village !']
   });
 }

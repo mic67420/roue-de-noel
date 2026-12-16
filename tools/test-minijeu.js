@@ -38,20 +38,23 @@ for (const easy of [false, true]) {
 }
 
 // --- La grande traversée : un robot qui saute quand la voie est libre gagne ; un joueur immobile ne gagne jamais ---
-function mjtX(R, o, t) { const P = 24; return -9 + ((((o.x0 + R.dir * o.v * t) % P) + P) % P); }
+function mjtX(R, o, t) {
+  if (o.rl) { const r = o.rail, ph = (((t + R.rail.ph) % r.T) + r.T) % r.T, u = (ph - r.warn) / r.pass; if (u < 0 || u > 1) return -99; return 3 + R.dir * (-r.dist / 2 + r.dist * u); }
+  const P = 24; return -9 + ((((o.x0 + R.dir * o.v * t) % P) + P) % P); }
 function traversee(easy, bot) {
   const s = T.mjtNew(easy); let n = 0;
   while (!s.done && n++ < 60 * 150) {
     if (bot && !s.hop && s.stun <= 0) {
       const nr = s.rows[s.r + 1];
       let ok2 = true;
-      if (nr && nr.t === 'lane') {
+      if (nr && nr.rail) { const Q = nr.rail, ph = (((s.t + Q.ph) % Q.T) + Q.T) % Q.T; if (ph < Q.end + .1 || ph > Q.T - .5) ok2 = false; }
+      else if (nr && nr.t === 'lane') {
         for (const o of nr.objs) for (let k = 0; k <= 12; k++) {
-          const tt = s.t + k * .03 + .02;
+          const tt = s.t + k * .03 + .02 + (nr.rail ? .25 : 0);
           if (Math.abs(mjtX(nr, o, tt) - s.c) < o.hw + .55) ok2 = false;
         }
       } else if (nr && nr.t === 'safe' && nr.blk.some(b => b.c === s.c)) {
-        T.mjtHop(s, s.c < 3 ? 1 : -1, 0); ok2 = false;
+        const cur = s.rows[s.r], libre = c => !(cur.blk || []).some(b => b.c === c), d = (s.c < 3 ? [1, -1] : [-1, 1]).find(d => s.c + d >= 0 && s.c + d <= 6 && libre(s.c + d) && !nr.blk.some(b => b.c === s.c + d)) || (s.c < 3 ? 1 : -1); T.mjtHop(s, d, 0); ok2 = false;
       }
       if (ok2) T.mjtHop(s, 0, 1);
     }
