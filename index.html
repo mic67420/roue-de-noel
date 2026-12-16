@@ -278,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.190';
+const VERSION='3.191';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -4564,8 +4564,8 @@ function tgSpec(key,vi){
 function tgVeh(key,vi,lod){
   const k=key+'|'+(vi||0)+'|'+(lod?1:0);if(TG_VEH[k]!==undefined)return TG_VEH[k];
   TGQ=lod?.3:.6;const sp=tgSpec(key,vi);TGQ=lod?.3:.6;if(!sp){TGQ=1;return TG_VEH[k]=null}
-  let x0=1e9,x1=-1e9,y1=0;for(let i=0;i<sp.m.v.length;i+=10){x0=Math.min(x0,sp.m.v[i]);x1=Math.max(x1,sp.m.v[i]);y1=Math.max(y1,sp.m.v[i+1])}
-  const o={m:sp.m,wh:sp.wh,lt:sp.lt,L:x1-x0,cx:(x0+x1)/2,H:y1,up:null};
+  let x0=1e9,x1=-1e9,y1=0,z0=1e9,z1=-1e9;for(let i=0;i<sp.m.v.length;i+=10){x0=Math.min(x0,sp.m.v[i]);x1=Math.max(x1,sp.m.v[i]);y1=Math.max(y1,sp.m.v[i+1]);z0=Math.min(z0,sp.m.v[i+2]);z1=Math.max(z1,sp.m.v[i+2])}
+  const o={m:sp.m,wh:sp.wh,lt:sp.lt,L:x1-x0,cx:(x0+x1)/2,cz:(z0+z1)/2,H:y1,up:null};
   TGQ=1;return TG_VEH[k]=o;
 }
 /* ---------- DÉCOR : modèles lisses, construits une fois par niveau de détail (lod 0 = près, 1 = loin) ---------- */
@@ -4924,7 +4924,7 @@ function tgVehBuf(G,key,vi,lod){
   const k=key+'|'+(vi||0)+'|'+(lod?1:0),Z=G.tgV||(G.tgV={});if(Z[k]!==undefined)return Z[k];
   TGQ=lod?.3:.6;const v=tgVeh(key,vi,lod);if(!v){TGQ=1;return Z[k]=null}
   const gl=G.gl;if(lod)for(const w of v.wh)tgAdd(v.m,tgWheel(w[3],w[4]+.04,w[5]),w[0],w[1],w[2],1);   // véhicule lointain : roues fondues dans la carrosserie (un seul dessin)
-  const o={buf:tgUp(gl,v.m),L:v.L,cx:v.cx,H:v.H,wh:[],lt:v.lt?tgUp(gl,v.lt):null};
+  const o={buf:tgUp(gl,v.m),L:v.L,cx:v.cx,cz:v.cz||0,H:v.H,wh:[],lt:v.lt?tgUp(gl,v.lt):null};
   if(!lod)for(const w of v.wh)o.wh.push({buf:tgUp(gl,tgWheel(w[3],w[4]*1.0+.04,w[5])),x:w[0],y:w[1],z:w[2],r:w[3]});
   TGQ=1;return Z[k]=o;
 }
@@ -4998,6 +4998,7 @@ function tgGalerieDec(g,W,H,key,yaw,pitch){
   gl.deleteBuffer(gb.vb);gl.deleteBuffer(mb.vb);gl.disable(gl.DEPTH_TEST);g.drawImage(G.cv,0,0,W,H);return true;
 }
 /* dimensions d'un véhicule dans la scène : échelles x (longueur), y (hauteur), z (profondeur) */
+const TG_ZW=.72;   // les véhicules sont resserrés en largeur (z) et centrés dans leur voie
 function tgVehDim(key,f,B){const k=TV_KV*(f||1);return{hT:B.H*k,lT:B.L*k,sx:k,sy:k,sz:k}}
 /* ---------- L'IMAGE ---------- */
 function mjtDrawGL(g,s,W,H,tm){
@@ -5048,9 +5049,9 @@ function mjtDrawGL(g,s,W,H,tm){
         const B=tgVehBuf(G,o.key,o.vi,z>5);if(!B){continue}
         const kk=TV_KV*(o.f||1),sy=kk,sx=kk,hT=B.H*kk,lT=B.L*kk;
         const dir=R.dir,ry=dir<0?Math.PI:0,c=Math.cos(ry),sn=Math.sin(ry);
-        tgMat(MM,sx,sy,sy,ry,X-B.cx*sx*c,0,z+B.cx*sx*sn);gl.uniformMatrix4fv(T.U.uM,false,MM);tgBind(gl,B.buf);gl.drawArrays(gl.TRIANGLES,0,B.buf.n);
+        const sz=sy*TG_ZW,cz=B.cz||0;tgMat(MM,sx,sy,sz,ry,X-(c*B.cx*sx+sn*cz*sz),0,z-(-sn*B.cx*sx+c*cz*sz));gl.uniformMatrix4fv(T.U.uM,false,MM);tgBind(gl,B.buf);gl.drawArrays(gl.TRIANGLES,0,B.buf.n);
         const base=MM.slice();
-        for(const w of B.wh){const a=-dir*X/(w.r*sy),ca=Math.cos(a),sa=Math.sin(a),lx=(w.x-B.cx)*sx,lz=w.z*sy;   // roue : position étirée comme la carrosserie, mais forme et taille inchangées (ronde)
+        for(const w of B.wh){const a=-dir*X/(w.r*sy),ca=Math.cos(a),sa=Math.sin(a),lx=(w.x-B.cx)*sx,lz=(w.z-cz)*sz;   // roue : position étirée comme la carrosserie, mais forme et taille inchangées (ronde)
           tgMat(WM,sy,sy,sy,ry,X+lx*c+lz*sn,w.y*sy,z-lx*sn+lz*c);
           const WL=new Float32Array([ca,sa,0,0,-sa,ca,0,0,0,0,1,0,0,0,0,1]);gl.uniformMatrix4fv(T.U.uM,false,mjglMul(WM,WL));tgBind(gl,w.buf);gl.drawArrays(gl.TRIANGLES,0,w.buf.n)}
         if(B.lt){gl.uniformMatrix4fv(T.U.uM,false,base);const ph=Math.floor(tm*5+o.x0)%2;gl.uniform1f(T.U.uEm,ph?.4:-.75);tgBind(gl,B.lt);gl.drawArrays(gl.TRIANGLES,0,B.lt.n);gl.uniform1f(T.U.uEm,0);glows.push([X+(dir>0?.2:-.2)*sx,hT*1.0,z,.8,ph?[255,60,60]:[60,120,255]])}
