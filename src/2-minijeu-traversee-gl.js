@@ -72,7 +72,7 @@ function tgLathe(m,prof,col,spec,seg){        // profil [[rayon, décalage z]] t
 }
 function tgMove(m,from,dx,dy,dz,sx,sy,sz){for(let i=from*10;i<m.v.length;i+=10){m.v[i]=m.v[i]*(sx||1)+dx;m.v[i+1]=m.v[i+1]*(sy||sx||1)+dy;m.v[i+2]=m.v[i+2]*(sz||sx||1)+dz}}
 function tgRotY(m,from,a){const c=Math.cos(a),s=Math.sin(a);for(let i=from*10;i<m.v.length;i+=10){const x=m.v[i],z=m.v[i+2];m.v[i]=x*c+z*s;m.v[i+2]=-x*s+z*c;const nx=m.v[i+3],nz=m.v[i+5];m.v[i+3]=nx*c+nz*s;m.v[i+5]=-nx*s+nz*c}}
-function tgAdd(m,o,dx,dy,dz,sc,rot){const from=m.v.length/10;for(let i=0;i<o.v.length;i++)m.v.push(o.v[i]);if(rot)tgRotY(m,from,rot);tgMove(m,from,dx||0,dy||0,dz||0,sc||1)}
+function tgAdd(m,o,dx,dy,dz,sc,rot,sz){const from=m.v.length/10;for(let i=0;i<o.v.length;i++)m.v.push(o.v[i]);if(rot)tgRotY(m,from,rot);tgMove(m,from,dx||0,dy||0,dz||0,sc||1,sc||1,(sc||1)*(sz||1))}
 /* roue : pneu arrondi à flancs, jante chromée à 5 branches, moyeu, boulons — un maillage réutilisé (côté ±) */
 const TGW={};
 function tgWheel(r,w,side){
@@ -184,8 +184,8 @@ function tgTruck(o){
     tgBox(m,-1.9,1.2,-.5,.4,1.3,.5,tgC('#f2f6fb'),.3);for(let k=0;k<5;k++)tgSphere(m,-1.5+k*.45,1.32,0,.3,.14,.4,tgC('#fafcff'),.3,6);
     // lame
     const f=tgM();const bl=[[1.62,.2,-.65],[1.9,.4,-.95],[1.9,.9,-.95],[1.62,.8,-.62]];
-    tgBox(f,1.82,.18,-.9,1.98,.92,.9,tgC('#ffb300'),.7);tgBox(f,1.78,.1,-.9,2.0,.2,.9,tgC('#444b52'),.6);
-    for(let k=0;k<4;k++){tgBox(f,1.7,.3+k*.14,-.88,1.84,.36+k*.14,.88,tgC('#e8a000'),.6)}
+    tgBox(f,1.82,.18,-.6,1.98,.92,.6,tgC('#ffb300'),.7);tgBox(f,1.78,.1,-.6,2.0,.2,.6,tgC('#444b52'),.6);
+    for(let k=0;k<4;k++){tgBox(f,1.7,.3+k*.14,-.58,1.84,.36+k*.14,.58,tgC('#e8a000'),.6)}
     tgAdd(m,f,0,0,0);
   }
   let lt=null;if(kind==='pompier'||kind==='neige'){lt=tgM();const c=kind==='pompier'?tgC('#2f6bff'):tgC('#ffb300');tgBox(lt,.9,1.52,-.3,1.1,1.6,.3,c,.99);}
@@ -268,9 +268,8 @@ function tgHouse(o,lod){
   if(!lod){for(let k=0;k<12;k++){const y=.11+k*.04;tgBox(m,-W/2-.004,y,-D/2-.004,W/2+.004,y+.006,-D/2+.002,[wall[0]*.78,wall[1]*.78,wall[2]*.78],.1);tgBox(m,-W/2-.004,y,D/2-.002,W/2+.004,y+.006,D/2+.004,[wall[0]*.78,wall[1]*.78,wall[2]*.78],.1)}
     for(const x of[-W/2,W/2])tgBox(m,x-.02,.06,-D/2-.02,x+.02,WH,-D/2+.01,wd,.3);}
   // pignons (triangles) et toit à deux pans
-  const pg=[[-W/2-.07,WH,-D/2-.07],[W/2+.07,WH,-D/2-.07]],ex=W/2+.1,ez=D/2+.1;
-  tgGrid(m,[[[-ex,WH-.02,-D/2],[ex,WH-.02,-D/2]],[[0,WH+RH,-D/2],[0,WH+RH,-D/2]]].map(r=>r),wall,.15,true);
-  tgGrid(m,[[[-ex,WH-.02,D/2],[ex,WH-.02,D/2]],[[0,WH+RH,D/2],[0,WH+RH,D/2]]],wall,.15,true);
+  const ex=W/2+.1,ez=D/2+.1;
+  for(const sd of[-1,1]){const x=sd*(W/2+.005);tgGrid(m,[[[x,WH-.03,-ez+.02],[x,WH-.03,ez-.02]],[[x,WH+RH-.012,0],[x,WH+RH-.012,0]]],wall,.15,true)}   // pignons : triangles pleins sous les pentes du toit
   const rows=lod?4:12;
   for(const sd of[-1,1]){const P=[];
     for(let i=0;i<=rows;i++){const u=i/rows,z=sd*ez*(1-u),y=WH-.03+(RH+.03)*u+(lod?0:.012*(i%2)),row=[];for(let k=0;k<=(lod?1:16);k++){const x=-ex+2*ex*k/(lod?1:16);row.push([x,y+(lod?0:.01*((k+i)%2)),z])}P.push(row)}
@@ -471,11 +470,14 @@ const TG_LIGNE=['#f4f8ff','#8a6b45','#f4f4f4','#f4ead8'];
 function tgUp(gl,m){const a=new Float32Array(m.v),vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);return{vb,n:a.length/10}}
 function tgPlace(gl,m,dyn,glw,key,X,y0,h,lod,seed,fixedSc){
   const mod=tgModel(key,lod);if(!mod)return false;
-  const sc=fixedSc||TG_ABS[key]||h*.885*(TG_SC[key]||1);
+  const sc0=fixedSc||TG_ABS[key]||h*.885*(TG_SC[key]||1);
   const rot=/sapin|rocher|arbre|bosquet|bonhomme|botte|tonneau|epouvantail/.test(key)?tgH(seed,X*3.1)*6.28:0;
-  tgAdd(m,mod,X,y0,0,sc,rot);
-  if(mod.gl)for(const q of mod.gl)glw.push([X+q[0]*sc,y0+q[1]*sc,q[2]*sc,q[3]*sc,q[4]]);
-  if(mod.dyn)for(const d of mod.dyn){if(!d.buf)d.buf=tgUp(gl,d.m);dyn.push({buf:d.buf,x:X+d.p[0]*sc,y:y0+d.p[1]*sc,z:d.p[2]*sc,sc,sp:d.sp})}
+  if(mod._z===undefined){let a=1e9,b=-1e9,r=0;for(let i=0;i<mod.v.length;i+=10){const x=mod.v[i],z=mod.v[i+2];a=Math.min(a,z);b=Math.max(b,z);r=Math.max(r,Math.hypot(x,z))}mod._z=b-a;mod._r=r*2}
+  let sc=sc0,zs=1;const ext=rot?mod._r:mod._z;    // un bâtiment ne dépasse jamais la rangée (profondeur ≤ .9) : écrasé en z, puis réduit si besoin
+  if(ext*sc>.9){zs=Math.max(.62,.9/(ext*sc));if(ext*sc*zs>.9)sc=.9/(ext*zs)}
+  tgAdd(m,mod,X,y0,0,sc,rot,zs);
+  if(mod.gl)for(const q of mod.gl)glw.push([X+q[0]*sc,y0+q[1]*sc,q[2]*sc*zs,q[3]*sc,q[4]]);
+  if(mod.dyn)for(const d of mod.dyn){if(!d.buf)d.buf=tgUp(gl,d.m);dyn.push({buf:d.buf,x:X+d.p[0]*sc,y:y0+d.p[1]*sc,z:d.p[2]*sc*zs,sc,sp:d.sp})}
   return true;
 }
 function tgRowBuild(G,s,r,lod){
@@ -571,7 +573,7 @@ function mjtDrawGL(g,s,W,H,tm){
   gl.viewport(0,0,cvw,cvh);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(true);
   gl.useProgram(T.p);for(let i=0;i<4;i++)gl.enableVertexAttribArray(i);
   gl.uniformMatrix4fv(T.U.uVP,false,VP);gl.uniform3f(T.U.uEye,eye[0],eye[1],eye[2]);gl.uniform3f(T.U.uFog,fc[0]/255,fc[1]/255,fc[2]/255);gl.uniform2f(T.U.uF,8,17);gl.uniform3f(T.U.uTint,1,1,1);gl.uniform1f(T.U.uAlpha,1);gl.uniform1f(T.U.uEm,0);
-  const I4=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),MM=new Float32Array(16);
+  const I4=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),MM=new Float32Array(16),WM=new Float32Array(16);
   // lignes visibles, construites petit à petit
   const rTop=Math.min(s.N+12,Math.ceil(cam+zb+12)),rBot=Math.floor(cam-1),RW=G.tgR;
   let bud=s.tgW<4?14:3;s.tgW++;
@@ -596,12 +598,13 @@ function mjtDrawGL(g,s,W,H,tm){
       for(const o of R.objs){
         const X=mjtX(R,o,s.t)-3;if(X<-14||X>14)continue;
         const B=tgVehBuf(G,o.key,o.vi,z>5);if(!B){continue}
-        const asp=tvAsp(o.key),hT=o.h*U,lT=hT*asp,sy=hT/B.H;let sx=lT/B.L;sx=Math.max(sy*.72,Math.min(sy*1.22,sx));
+        const hT=o.h*U,lT=tvLen(o.key,o.h),sy=hT/B.H,sx=lT/B.L;
         const dir=R.dir,ry=dir<0?Math.PI:0,c=Math.cos(ry),sn=Math.sin(ry);
         tgMat(MM,sx,sy,sy,ry,X-B.cx*sx*c,0,z+B.cx*sx*sn);gl.uniformMatrix4fv(T.U.uM,false,MM);tgBind(gl,B.buf);gl.drawArrays(gl.TRIANGLES,0,B.buf.n);
         const base=MM.slice();
-        for(const w of B.wh){const a=-dir*X/(w.r*sy),ca=Math.cos(a),sa=Math.sin(a);
-          const WL=new Float32Array([ca,sa,0,0,-sa,ca,0,0,0,0,1,0,w.x,w.y,w.z,1]);gl.uniformMatrix4fv(T.U.uM,false,mjglMul(base,WL));tgBind(gl,w.buf);gl.drawArrays(gl.TRIANGLES,0,w.buf.n)}
+        for(const w of B.wh){const a=-dir*X/(w.r*sy),ca=Math.cos(a),sa=Math.sin(a),lx=(w.x-B.cx)*sx,lz=w.z*sy;   // roue : position étirée comme la carrosserie, mais forme et taille inchangées (ronde)
+          tgMat(WM,sy,sy,sy,ry,X+lx*c+lz*sn,w.y*sy,z-lx*sn+lz*c);
+          const WL=new Float32Array([ca,sa,0,0,-sa,ca,0,0,0,0,1,0,0,0,0,1]);gl.uniformMatrix4fv(T.U.uM,false,mjglMul(WM,WL));tgBind(gl,w.buf);gl.drawArrays(gl.TRIANGLES,0,w.buf.n)}
         if(B.lt){gl.uniformMatrix4fv(T.U.uM,false,base);const ph=Math.floor(tm*5+o.x0)%2;gl.uniform1f(T.U.uEm,ph?.4:-.75);tgBind(gl,B.lt);gl.drawArrays(gl.TRIANGLES,0,B.lt.n);gl.uniform1f(T.U.uEm,0);glows.push([X+(dir>0?.2:-.2)*sx,hT*1.0,z,.8,ph?[255,60,60]:[60,120,255]])}
         blobs.push([X,0,z,lT*.52,.17*hT+.22,.34]);
         if(r===rSan){}

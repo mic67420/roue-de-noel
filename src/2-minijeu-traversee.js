@@ -25,15 +25,19 @@ const TV_BIO=[
 ];
 const tvAsp=k=>{const d=TV_DIM[k];return d?d[0]/d[1]:1};
 const tvPick=a=>a[Math.floor(Math.random()*a.length)];
-const tvHW=(k,h,easy)=>{const w=h*TV_RH*tvAsp(k)/TV_CH;return w*(easy?.3:.36)+(easy?.16:.2)};   // demi-largeur de collision, en colonnes
+const TV_LF=1.6,tvLen=(k,h)=>h*.885*tvAsp(k)*TV_LF;   // longueur réelle (en colonnes) : les modèles 3D sont vus de dessus, plus longs que sur l'ancienne image de profil
+const tvHW=(k,h,easy)=>tvLen(k,h)*(easy?.3:.36)+(easy?.12:.1);   // demi-largeur de collision, en colonnes
 function mjtLane(bio,easy){
   const B=TV_BIO[bio],kinds=[],n=Math.random()<.45?2:1;
   for(let i=0;i<n;i++){const a=tvPick(B.an);if(!kinds.some(k=>k[0]===a[0]))kinds.push(a)}
   const dir=Math.random()<.5?1:-1,fac=easy?.55:MJK(),objs=[];
-  const vit=kinds.map(k=>(k[2]+Math.random()*(k[3]-k[2]))*fac);
-  
-  const gap=(easy?6.5:3.6)+Math.random()*(easy?3:2.4),cnt=Math.max(2,Math.round(TV_P/gap));
-  for(let i=0;i<cnt;i++){const ki=i%kinds.length,k=kinds[ki];objs.push({x0:i*TV_P/cnt+(Math.random()-.5)*gap*.3,key:k[0],vi:mjtVi(k[0]),h:k[1]*(easy?1.15:1),hw:tvHW(k[0],k[1]*(easy?1.15:1),easy),v:vit[ki]})}
+  const v=(kinds[0][2]+Math.random()*(kinds[0][3]-kinds[0][2]))*fac;   // UNE seule vitesse par voie : deux véhicules ne peuvent plus se rattraper ni se traverser
+  const items=[];let tot=0;
+  for(let i=0;i<12;i++){const k=kinds[i%kinds.length],h=k[1]*(easy?1.15:1),L=tvLen(k[0],h),g=(easy?4.2:2.4)+Math.random()*(easy?3:2.2);
+    if(items.length>=2&&tot+L+g>TV_P)break;items.push({k,h,L,g});tot+=L+g}
+  const extra=(TV_P-tot)/items.length;let cur=0;
+  for(const it of items){const c=cur+it.L/2;cur+=it.L+it.g+extra;
+    objs.push({x0:c,key:it.k[0],vi:mjtVi(it.k[0]),h:it.h,hw:tvHW(it.k[0],it.h,easy),v})}
   return{t:'lane',bio,dir,objs};
 }
 function mjtSafe(bio,first,easy){
