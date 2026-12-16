@@ -16,84 +16,7 @@ function mjLoad(){
     });
   });
 }
-const MJ_OBST=[                       // [image, demi-largeur de collision, hauteur à l'écran (part de la hauteur)]
-  ['B1_sapin_grand',.30,.50],['B1_sapin_petit',.20,.34],['B1_rocher',.26,.22],['B1_bonhomme',.17,.34],['B1_souche',.20,.19],['MAISON',.42,.55],['TRONC',.34,.17]
-];
-const MJ_ANIM=[                      // animaux qui traversent la piste : [images, demi-largeur, hauteur, vitesse (piste/s), images par seconde, saut, adultes seulement]
-  [['B7_renne_marche1','B7_renne_marche2'],.24,.30,.8,5,0,false],
-  [['B7_renne_galop'],.28,.27,1.5,0,.03,true],
-  [['B7_pingouin_marche1','B7_pingouin_marche2'],.16,.22,.7,4,0,false],
-  [['B7_pingouin_glisse'],.24,.17,1.6,0,0,true],
-  [['B7_bebe_pingouin'],.12,.17,.6,0,.035,false],
-  [['B7_pingouin_saute'],.17,.24,.9,0,.05,true]
-];
-const MJ_ZS=.86;                      // « profondeur » où se trouve le traîneau (0 = horizon, 1 = bas de l'écran)
-const MJ_VBTN=3.1;   // vitesse latérale (largeurs de piste par seconde) quand on tient un cercle
 function mjBtnPos(W,H){const u=H/720,r=70*u;return{r,y:H-r-26*u,xl:r+30*u,xr:W-r-30*u}}
-function mjNew(easy){
-  const e=!!easy;
-  return{
-    easy:e,t:0,D:60,lives:6,max:6,inv:0,
-    x:0,tx:0,vel:0,hw:e?.18:.22,maxV:e?3.5:2.1,   // position du traîneau (-1 = bord gauche de la piste, +1 = bord droit) ; maxV = vitesse latérale maximale
-    base:e?.30:.72*MJK(),spd:0,dist:0,
-    i0:e?1.0:.68/MJK(),i1:e?.75:.38/MJK(),nextSpawn:.6,nextScen:0,nextArch:3.5,
-    obj:[],sc:[],ev:[],score:0,stars:0,done:null,hits:0
-  };
-}
-function mjSpawn(s,prog){
-  const R=Math.random;
-  const kind=R()<(s.easy?.38:.3)?'bonus':'obst';
-  if(kind==='bonus'){
-    const star=R()<.28;
-    s.obj.push({k:star?'B1_etoile_doree':'B1_cadeau_rouge',type:star?'etoile':'cadeau',wx:(R()*2-1)*.95,hw:.24,hf:star?.15:.17,lift:star?.06:0,z:.07,done:false});
-    return;
-  }
-  if(R()<(s.easy?.22:.32)){             // un animal traverse la piste (il arrive à hauteur du traîneau à un endroit au hasard)
-    const pool=MJ_ANIM.filter(a=>!(s.easy&&a[6])),a=pool[Math.floor(R()*pool.length)];
-    const vx=(R()<.5?-1:1)*a[3]*(s.easy?.45:1)*(.85+.3*R()),tgt=(R()*2-1)*.9,Tapp=(MJ_ZS-.035-.07)/s.spd;
-    s.obj.push({k:a[0][0],frames:a[0],fps:a[4],hop:a[5],vx,type:'obst',wx:tgt-vx*Tapp,hw:a[1]*(s.easy?.9:1),hf:a[2],lift:0,z:.07,done:false});
-    return;
-  }
-  const t=MJ_OBST[Math.floor(R()*MJ_OBST.length)],wx=(R()*2-1)*.95,k=s.easy?.9:1;
-  s.obj.push({k:t[0],type:'obst',wx,hw:t[1]*k,hf:t[2],lift:0,z:.07,done:false});
-  if(!s.easy&&prog>.05&&R()<.65){        // souvent un deuxième obstacle, toujours avec un passage libre entre les deux
-    const u=MJ_OBST[Math.floor(R()*MJ_OBST.length)],hw2=u[1],d=t[1]*k+hw2+2*s.hw+.22+R()*.25,sg=R()<.5?-1:1;
-    for(const sgn of [sg,-sg]){const w2=wx+sgn*d;if(Math.abs(w2)<=1.05){s.obj.push({k:u[0],type:'obst',wx:w2,hw:hw2,hf:u[2],lift:0,z:.07,done:false});break}}
-  }
-}
-function mjUpdate(s,dt){
-  if(s.done)return;
-  s.t+=dt;const prog=Math.min(1,s.t/s.D);
-  s.spd=s.base*(1+(s.easy?.35:.5)*prog);s.dist+=s.spd*dt;
-  if(!s.easy&&s.btn){s.tx=Math.max(-1.05,Math.min(1.05,s.tx+((s.btn.r?1:0)-(s.btn.l?1:0))*MJ_VBTN*dt))}   // v3.78 : deux cercles en bas (gauche / droite)
-  const ox=s.x;s.x=s.tx;   // v3.66 : le traîneau suit le doigt instantanément (plus de lissage ni de limite de vitesse)
-  s.x=Math.max(-1.05,Math.min(1.05,s.x));
-  s.vel+=((s.x-ox)/Math.max(dt,1e-3)-s.vel)*Math.min(1,dt*10);
-  if(s.inv>0)s.inv-=dt;
-  while(s.t>=s.nextSpawn&&s.t<s.D-2.6){mjSpawn(s,prog);s.nextSpawn+=s.i0+(s.i1-s.i0)*prog}
-  while(s.t>=s.nextScen){                // décor sur les côtés (sans collision)
-    const t=MJ_OBST[Math.floor(Math.random()*(MJ_OBST.length-1))],side=Math.random()<.5?-1:1;
-    s.sc.push({k:t[0],wx:side*(1.4+Math.random()*.9),hf:t[2]*(.8+Math.random()*.4),z:.07});s.nextScen+=.28+Math.random()*.25;
-  }
-  if(s.t>=s.nextArch&&s.t<s.D-3){s.sc.push({k:'ARCHE',wx:0,hf:.5,z:.07});s.nextArch=s.t+5+Math.random()*3}
-  for(const o of s.obj){
-    o.z+=s.spd*dt;if(o.vx)o.wx+=o.vx*dt;
-    if(!o.sn&&o.frames&&o.z>.34){o.sn=1;s.ev.push({k:'anim',n:o.k})}   // v3.91 : un animal arrive sur la piste
-    if(!o.done&&o.z>=MJ_ZS-.035){
-      o.done=true;
-      if(Math.abs(o.wx-s.x)<o.hw+s.hw){
-        if(o.type==='obst'){if(s.inv<=0){s.lives--;s.hits++;s.inv=1.4;s.ev.push({k:'hit',n:o.k,wx:o.wx});o.hit=true}}
-        else if(o.type==='cadeau'){s.score++;s.ev.push({k:'cadeau'});o.got=true}
-        else{s.stars++;if(s.lives<s.max)s.lives++;s.ev.push({k:'etoile'});o.got=true}
-      }else if(o.type==='obst'&&Math.abs(o.wx-s.x)<o.hw+s.hw+.35)s.ev.push({k:'frole'});   // v3.91 : sifflement quand on frôle un obstacle
-    }
-  }
-  for(const o of s.sc){o.z+=s.spd*dt;if(o.k==='ARCHE'&&!o.sn&&o.z>=MJ_ZS-.05){o.sn=1;s.ev.push({k:'arche'})}}
-  s.gT=(s.gT||0)-dt;if(s.gT<=0){s.gT=1.25;s.ev.push({k:'glisse'})}   // v3.91 : bruit des patins sur la neige
-  s.cT=(s.cT||2)-dt;if(s.cT<=0){s.cT=3.2;s.ev.push({k:'clochettes'})}
-  s.obj=s.obj.filter(o=>o.z<1.3&&!o.got);s.sc=s.sc.filter(o=>o.z<1.6);
-  if(s.lives<=0)s.done='lose';else if(s.t>=s.D)s.done='win';
-}
 /* ---- dessin ---- */
 function mjBtnDessin(g,s,W,H){
   const B=mjBtnPos(W,H),u=H/720;
@@ -137,15 +60,6 @@ function mjHudPastille(g,W,H,y,texte,cleImg,couleur){
   const ic=cleImg&&im[cleImg];let x=c.r-w+14*u;
   if(ic&&ic.naturalWidth){const h=44*u;g.drawImage(ic,x,y+4*u,h*ic.naturalWidth/ic.naturalHeight,h);x+=h*ic.naturalWidth/ic.naturalHeight+10*u}
   g.fillStyle=couleur||'#fff';g.font=`bold ${32*u}px Georgia,serif`;g.textAlign='left';g.textBaseline='middle';g.fillText(texte,x,y+27*u);
-}
-function mjHud(g,s,W,H,me,tm){
-  const p=PLAYERS[me];
-  if(!s.easy)mjBtnDessin(g,s,W,H);
-  mjHudNom(g,p,W,H);
-  mjHudCoeurs(g,s,W,H,'B6',true);
-  mjHudBarre(g,s,W,H,s.t/s.D,'B6_etoile_score',44,true);
-  const cd=MJ.img['B1_cadeau_rouge'];
-  if(cd&&cd.naturalWidth)mjHudPastille(g,W,H,310*H/720,'× '+s.score,'B1_cadeau_rouge');
 }
 /* ---- la partie : boucle commune à tous les mini-jeux ----
    cfg = { nouveau(easy), maj(s,dt), dessin(g,s,W,H,tm), hud(g,s,W,H,me,tm), pointeur(s,fraction), cle(s,dir), evenement(e,s,fx,cv), intro:[titre,ligne1,ligne2], fin(s) } */
@@ -276,30 +190,15 @@ function mjRunner(me,cfg){
     raf=requestAnimationFrame(loop);
   });
 }
-function mjTraineau(me){
-  return mjRunner(me,{
-    son:MJ_SON.traineau,
-    nouveau:mjNew,maj:mjUpdate,dessin:mjDraw,hud:mjHud,
-    boutons:true,
-    pointeur:(s,f,W)=>{if(!s.easy)return;const wx=1.15*((f*W)-W/2)/(W*.42*MJ_ZS);   // ×1,15 : le doigt déplace un peu plus loin
-    s.tx=Math.max(-1.05,Math.min(1.05,wx))},
-    cle:(s,d)=>{s.tx=Math.max(-1.05,Math.min(1.05,s.tx+d*.35))},
-    evenement:(e,s,fx,cv)=>{
-      if(e.k==='hit'){fx.push({t:0,x:.5+s.x*.42*MJ_ZS,y:.62});cv.style.transform='translate('+(Math.random()*16-8)+'px,'+(Math.random()*10-5)+'px)'}
-    },
-    intro:['Guide le traîneau !',PLAYERS[me].name==='Alix'?'Glisse ton doigt à gauche et à droite':'Tiens un cercle en bas à gauche ou à droite','pour éviter les arbres et les rochers']
-  });
-}
 /* Liste des mini-jeux (ajouter ici chaque nouveau mini-jeu) */
 function mjListe(){return[
-  {id:'traineau',nom:'🛷 Traîneau',fn:mjTraineau,emo:'🛷'},
   {id:'cadeaux',nom:'🎁 Cadeaux qui tombent',fn:mjCadeaux,emo:'🎁'},
   {id:'catapulte',nom:'🎯 Catapulte à boules de neige',fn:mjCatapulte,emo:'🎯'},
   {id:'saut',nom:'🎅 Le grand saut',fn:mjSaut,emo:'🎅'},
   {id:'traversee',nom:'🎅 La grande traversée',fn:mjTraversee,emo:'🎅'},
   {id:'pont',nom:'🧊 Le pont de glace',fn:mjPont,emo:'🧊'},
-  {id:'luge',nom:'🛷 La descente en luge',fn:mjLuge,emo:'🛷'}
-]}
+  {id:'luge',nom:'🛷 La descente en luge',fn:mjLugeGL,emo:'🛷'}
+].filter(j=>j.id!=='luge'||(typeof mjglInit==='function'&&mjglInit()))}   // v3.186 : la luge est en WebGL seulement (sans WebGL elle n'est pas proposée)
 /* v3.150 : chaque joueur fait TOUS les mini-jeux dans un ordre aléatoire ; quand la liste est finie, nouveau cycle (nouvel ordre).
    Cycle 2 : adultes +25 % de difficulté ; cycle 3 et suivants : encore +10 % à chaque cycle (Alix reste en facile). */
 const mjDernier={};   // dernier mini-jeu joué par chaque joueur (le nouveau cycle ne commence jamais par lui)
@@ -314,7 +213,7 @@ function mjChoisir(me){
     if(ids.length>1&&ids[0]===mjDernier[me]){const j=1+Math.floor(Math.random()*(ids.length-1));[ids[0],ids[j]]=[ids[j],ids[0]]}
     E.lst[me]=ids;E.cyc[me]=(E.cyc[me]||0)+1;
   }
-  const id=E.lst[me].shift(),jeu=L.find(x=>x.id===id)||L[0];
+  const id=E.lst[me].shift(),jeu=L.find(x=>x.id===id)||L[0];   // un jeu retiré (ex. traîneau) d'une ancienne sauvegarde est remplacé par le premier de la liste
   mjDernier[me]=jeu.id;MJ.cyc=E.cyc[me];MJ.k=mjMult(MJ.cyc);
   return jeu;
 }
@@ -334,7 +233,7 @@ async function mjMenu(){
   const alix=PLAYERS.findIndex(p=>p.name==='Alix');
   let msg='Choisis un mini-jeu à essayer';
   while(true){
-    const L=mjListe().flatMap(j=>j.id==='luge'?[{id:'luge2d',nom:'🛷 Luge classique (2D)',fn:mjLugeClassique,emo:'🛷'},{id:'lugegl',nom:'🛷 Luge WebGL (nouvelle)',fn:mjLugeGL,emo:'🛷'}]:[j]).concat([{id:'clocher',nom:'🔔 Le clocher (double cadeau)',fn:mjClocher,emo:'🔔',seul:'a'},{id:'eglise',nom:'⛪ La petite église (double cadeau, Alix)',fn:mjEglise,emo:'⛪',seul:'x'},{id:'notredame',nom:'🏰 Notre-Dame (double cadeau, adultes)',fn:mjNotreDame,emo:'🏰',seul:'a'},{id:'duel',nom:'💣 Duel de la bombe (2 joueurs)',fn:p=>mjDuel(p,p===alix?0:1),emo:'💣'}]);   // v3.109 : hors tirage au hasard, réservé à la case Double cadeau
+    const L=mjListe().concat([{id:'clocher',nom:'🔔 Le clocher (double cadeau)',fn:mjClocher,emo:'🔔',seul:'a'},{id:'eglise',nom:'⛪ La petite église (double cadeau, Alix)',fn:mjEglise,emo:'⛪',seul:'x'},{id:'notredame',nom:'🏰 Notre-Dame (double cadeau, adultes)',fn:mjNotreDame,emo:'🏰',seul:'a'},{id:'duel',nom:'💣 Duel de la bombe (2 joueurs)',fn:p=>mjDuel(p,p===alix?0:1),emo:'💣'}]);   // v3.109 : hors tirage au hasard, réservé à la case Double cadeau
     const el=ov(`<h2>🎮 Tester les mini-jeux</h2><div class="sub s">${msg}</div>
       ${L.map(j=>`<div class="btnRow">${j.seul!=='x'?`<button class="btn g" data-t="${j.id}:0">${j.nom} · adultes</button>`:''}${j.seul!=='a'?`<button class="btn g" data-t="${j.id}:${alix}">${j.nom} · Alix (facile)</button>`:''}</div>`).join('')}
       <div class="btnRow"><button class="btn r" data-t="x">↩️ Retour aux réglages</button></div>`);
@@ -347,4 +246,4 @@ async function mjMenu(){
     msg=ok?'✅ Réussi ! Tu veux rejouer ?':'❌ Raté. Tu veux réessayer ?';
   }
 }
-window.MJ_TEST={mjLugeGL,mjLugeClassique,mjgNew,mjgUpdate,mjgDrawGL,mjgHz,mjgDraw,mjglInit,ICON,Roue,De,DE_G,DEM,segView,buildLayout,mjDuel,mjdNew,mjdUpdate,mjdDraw,mjdFx,mjdBg,mjClocher,mjEglise,mjNotreDame,mjnNew,mjnUpdate,mjnDrop,mjnDraw,mjnBlocs,mjnCollapse,mjeNew,mjeUpdate,mjeDrop,mjeDraw,mjqNew,mjqUpdate,mjqDrop,mjqDraw,trans,revealNum,cadeau3D,mjDraw,mjChoisir,mjNew,mjUpdate,mjTraineau,mjCadeaux,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDraw,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjLoad,MJ,mjMenu,mjPont,mjpNew,mjpUpdate,mjpLane,mjpDraw,mjLuge,mjgNew,mjgUpdate,mjgLane,mjgMove,mjgDraw,mjtHash,rrect,mjtSpr,mjBtnDessin};
+window.MJ_TEST={mjLugeGL,mjgNew,mjgUpdate,mjgDrawGL,mjgHz,mjglInit,ICON,Roue,De,DE_G,DEM,segView,buildLayout,mjDuel,mjdNew,mjdUpdate,mjdDraw,mjdFx,mjdBg,mjClocher,mjEglise,mjNotreDame,mjnNew,mjnUpdate,mjnDrop,mjnDraw,mjnBlocs,mjnCollapse,mjeNew,mjeUpdate,mjeDrop,mjeDraw,mjqNew,mjqUpdate,mjqDrop,mjqDraw,trans,revealNum,cadeau3D,mjChoisir,mjCadeaux,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDraw,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjLoad,MJ,mjMenu,mjPont,mjpNew,mjpUpdate,mjpLane,mjpDraw,mjgNew,mjgUpdate,mjgLane,mjgMove,mjtHash,rrect,mjtSpr,mjBtnDessin};

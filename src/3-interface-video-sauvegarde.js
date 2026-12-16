@@ -93,7 +93,7 @@ async function testMenu(){
     const el=ov(`<h2>🧪 Tester un élément</h2><div class="sub s">${msg}</div>
       <div class="btnRow"><button class="btn g" data-t="de">🎲 Le dé</button><button class="btn g" data-t="roue">🎡 La roue</button></div>
       <div class="btnRow"><button class="btn g" data-t="cadeau">🎁 Le cadeau qui s’ouvre</button><button class="btn g" data-t="mj">🎮 Les mini-jeux</button></div>
-      <div class="btnRow"><button class="btn g" data-t="fps">📊 Compteur d’images/s : ${MJ.fps?'OUI':'non'}</button><button class="btn g" data-t="gl">🛷 Luge en partie : ${localStorage.getItem('roue_lugegl')==='0'?'classique':'WebGL'}</button></div>
+      <div class="btnRow"><button class="btn g" data-t="fps">📊 Compteur d’images/s : ${MJ.fps?'OUI':'non'}</button></div>
       <div class="sub s">Écrans de résultat (touche pour passer) :</div>
       <div class="btnRow">${Object.keys(TR).map(k=>`<button class="btn g sm2" data-t="tr:${k}">${TR[k].t}</button>`).join('')}</div>
       <div class="btnRow"><button class="btn r" data-t="x">↩️ Retour aux réglages</button></div>`);
@@ -102,7 +102,6 @@ async function testMenu(){
     if(t==='x')return;
     if(t==='de'||t==='roue'){testStart(t);return}
     if(t==='fps'){MJ.fps=!MJ.fps;localStorage.setItem('roue_fps',MJ.fps?'1':'0');continue}
-    if(t==='gl'){localStorage.setItem('roue_lugegl',localStorage.getItem('roue_lugegl')==='0'?'1':'0');continue}
     if(t==='mj'){await mjMenu();continue}
     if(t==='cadeau'){await revealNum(1,'Test du cadeau');clearUI();continue}
     if(t.startsWith('tr:')){await trans(t.slice(3),0);clearUI()}

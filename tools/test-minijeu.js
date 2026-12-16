@@ -1,34 +1,8 @@
-// Teste les règles du mini-jeu du traîneau sans écran : un joueur qui esquive doit gagner, un joueur immobile doit perdre.
+// Teste les règles des mini-jeux sans écran : un joueur qui esquive doit gagner, un joueur immobile doit perdre.
 const { charger } = require('./_faux-navigateur.js');
-const T = charger(null, 'mjdNew,mjdUpdate,mjNew,mjUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjqNew,mjqUpdate,mjqDrop,mjeNew,mjeUpdate,mjeDrop');
+const T = charger(null, 'mjdNew,mjdUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjqNew,mjqUpdate,mjqDrop,mjeNew,mjeUpdate,mjeDrop');
 let ok = true;
-const dt = 1 / 60, MJ_ZS = .86;
-function jouer(easy, bot) {
-  const s = T.mjNew(easy);
-  let n = 0;
-  while (!s.done && n++ < 60 * 80) {
-    if (bot) {          // robot : va vers la zone libre la plus proche, en regardant les obstacles qui arrivent
-      let best = 0, bs = 1e9;
-      for (let c = -1; c <= 1.001; c += .05) {
-        let danger = 0;
-        for (const o of s.obj) if (o.type === 'obst' && o.z > MJ_ZS - .5 && o.z < MJ_ZS + .05) { const ta = Math.max(0, (MJ_ZS - .035 - o.z) / s.spd), pos = o.wx + (o.vx || 0) * ta; if (Math.abs(pos - c) < o.hw + s.hw + .12) danger += 1000; }
-        const sc = danger + Math.abs(c - s.x);
-        if (sc < bs) { bs = sc; best = c; }
-      }
-      s.tx = best;
-    }
-    T.mjUpdate(s, dt);
-  }
-  return s;
-}
-for (const easy of [false, true]) {
-  let gagnes = 0, N = 60, perdusIdle = 0;
-  for (let i = 0; i < N; i++) { if (jouer(easy, true).done === 'win') gagnes++; if (jouer(easy, false).done === 'lose') perdusIdle++; }
-  const bon = gagnes >= N * (easy ? .95 : .35) && perdusIdle >= N * (easy ? .3 : .95);
-  console.log(`${easy ? 'Alix (facile)' : 'Adultes     '} : un joueur qui esquive gagne ${gagnes}/${N} fois ; un joueur immobile perd ${perdusIdle}/${N} fois`, bon ? 'OK' : 'ÉCHEC');
-  if (!bon) ok = false;
-}
-
+const dt = 1 / 60;
 // --- mini-jeu 2 : les cadeaux qui tombent ---
 function jouerC(easy, bot) {
   const s = T.mjcNew(easy); let n = 0; const CATCH = .76;
@@ -123,8 +97,6 @@ for (const easy of [false, true]) {
   console.log(`Catapulte, ${easy ? 'Alix (facile)' : 'adultes     '} : un joueur précis gagne ${g}/${N} fois, un joueur approximatif ${bruit}/${N} ; un joueur qui ne tire pas perd ${idle}/${N}`, bon ? 'OK' : 'ÉCHEC');
   if (!bon) ok = false;
 }
-const s = jouer(false, true);
-console.log('Durée adultes', s.D, 's, cœurs', s.max, '| Alix durée 30 s, cœurs 3');
 if (!ok) { console.error('ÉCHEC mini-jeu'); process.exit(1); }
 
 

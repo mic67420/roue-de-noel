@@ -461,7 +461,7 @@ const mjglYK=s=>(s.easy?.09:.15)/.34*1.7;
 const mjglBump=r=>Math.sin(r*4.9)*.5+Math.sin(r*11.3+1)*.3+Math.sin(r*23.1+2)*.2;
 function mjgDrawGL(g,s,W,H,tm){
   const G=mjglInit();
-  if(!G){return mjgDraw(g,s,W,H,tm)}
+  if(!G)return;
   const gl=G.gl,M=mjglMeshes(),pos=s.pos,easy=s.easy,yK=mjglYK(s);
   if(!s.glTrack){if(G.track)gl.deleteBuffer(G.track.vb);G.track=mjglTerrain(s);s.glTrack=true;
     if(G.tunM)for(const q of G.tunM)gl.deleteBuffer(q.m.vb);G.tunM=mjglTunnel(s);
@@ -685,7 +685,6 @@ function mjgOverlay(g,s,W,H,tm,vit){
 function mjglLibere(){try{if(MJGL.on&&MJGL.track){MJGL.gl.deleteBuffer(MJGL.track.vb);MJGL.track=null}}catch(e){}}
 /* ---------- la partie ---------- */
 function mjLugeGL(me){
-  if(!mjglInit())return mjLugeClassique(me);
   return mjRunner(me,{
     son:{voie:[['whoosh_swipe',1.4,.2]],porte:[['chime',1.2,.5]],rate:[['thud_snow',.8,.35]],saut:[['whoosh_deep',1.1,.55],['sleigh_bells',1,.5,.05]],atterri:[['thud_snow',1,.5]],etoile:[['twinkle',1.2,.5]],coeur:[['bells_hit',1.1,.6]],
       'choc.rock':[['hit_crate',1,.8]],'choc.stal':[['ice_crack',1,.8],['hit_crate',1.2,.5]],'choc.trunk':[['ob_treefall',1,.6],['hit_crate',.8,.6]],'choc.snow':[['snowball_hit2',.8,.8]],'choc.deer':[['reindeer',1,.6],['thud_snow',.9,.6]],'choc.fox':[['thud_snow',1.3,.7],['hit_crate',1.5,.4]],

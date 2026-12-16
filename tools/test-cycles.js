@@ -1,6 +1,6 @@
 // v3.150 : chaque joueur fait tous les mini-jeux dans un ordre aléatoire (cycles), difficulté adultes +25 % au cycle 2 puis +10 % par cycle.
 const { charger } = require('./_faux-navigateur.js');
-const T = charger(null, 'mjChoisir,mjMult,mjLocal,MJ,mjNew,mjcNew,mjkNew,mjtNew,mjsNew,mjsVit,mjpV,mjgV,mjqNew,mjListe');
+const T = charger(null, 'mjChoisir,mjMult,mjLocal,MJ,mjcNew,mjkNew,mjtNew,mjsNew,mjsVit,mjpV,mjgV,mjqNew,mjListe');
 let ok = true;
 const nb = T.mjListe().length, vus = [];
 for (let c = 1; c <= 4; c++) {
@@ -19,10 +19,10 @@ if (c1 !== 1 || T.mjLocal.cyc[1] !== 1 || T.mjLocal.cyc[2] !== 1) { ok = false; 
 const m = [1, 2, 3, 4].map(T.mjMult), att = [1, 1.25, 1.375, 1.5125];
 if (m.some((x, i) => Math.abs(x - att[i]) > 1e-9)) { ok = false; console.log('multiplicateurs', m); }
 // effet sur les jeux : adultes plus durs, Alix inchangé
-const mesure = k => { T.MJ.k = k; return { tr: T.mjNew(false).base, ca: T.mcNew ? 0 : T.mjcNew(false).vy0, pont: T.mjpV(30, false), luge: T.mjgV(30, false), saut: T.mjsVit({ t: 30, D: 60, easy: false }), alixTr: T.mjNew(true).base, alixLuge: T.mjgV(30, true) }; };
+const mesure = k => { T.MJ.k = k; return { ca: T.mcNew ? 0 : T.mjcNew(false).vy0, pont: T.mjpV(30, false), luge: T.mjgV(30, false), saut: T.mjsVit({ t: 30, D: 60, easy: false }), alixLuge: T.mjgV(30, true) }; };
 const a = mesure(1), b = mesure(1.25);
-for (const k of ['tr', 'ca', 'pont', 'luge', 'saut']) if (Math.abs(b[k] / a[k] - 1.25) > 1e-6) { ok = false; console.log('jeu', k, a[k], b[k]); }
-if (a.alixTr !== b.alixTr || a.alixLuge !== b.alixLuge) { ok = false; console.log('Alix a changé'); }
+for (const k of ['ca', 'pont', 'luge', 'saut']) if (Math.abs(b[k] / a[k] - 1.25) > 1e-6) { ok = false; console.log('jeu', k, a[k], b[k]); }
+if (a.alixLuge !== b.alixLuge) { ok = false; console.log('Alix a changé'); }
 T.MJ.k = 1.25; const kb = T.mjkNew(false), tv = T.mjtNew(false); T.MJ.k = 1;
 if (!(kb.balls < 9 && kb.D === 60 && tv.D === 60)) { ok = false; console.log('catapulte/traversée', kb.balls, kb.D, tv.D); }
 // clocher : 15 étages au cycle 1, 25 au cycle 2, puis +10 %
