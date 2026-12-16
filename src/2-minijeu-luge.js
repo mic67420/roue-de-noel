@@ -528,8 +528,9 @@ function mjgDraw(g,s,W,H,tm){
   if(s.fin&&s.fin.lose){g.save();g.textAlign='center';g.textBaseline='middle';g.font=`bold ${H*.07}px Georgia,serif`;g.lineWidth=7;g.strokeStyle='#0a2250';const m='Pas assez de portes !';g.strokeText(m,W/2,H*.4);g.fillStyle='#ffb0a0';g.fillText(m,W/2,H*.4);g.restore()}
 }
 function mjgHud(g,s,W,H,me,tm){mjtHud(g,s,W,H,me,tm);mjBtnDessin(g,s,W,H)}   // adultes : les deux flèches rondes du traîneau
-function mjLuge(me){
+function mjLugeClassique(me){
   return mjRunner(me,{
+    mode:'2D',
     son:{voie:[['whoosh_swipe',1.4,.2]],porte:[['chime',1.2,.5]],rate:[['thud_snow',.8,.35]],saut:[['whoosh_deep',1.1,.55],['sleigh_bells',1,.5,.05]],atterri:[['thud_snow',1,.5]],etoile:[['twinkle',1.2,.5]],coeur:[['bells_hit',1.1,.6]],
       'choc.rock':[['hit_crate',1,.8]],'choc.trunk':[['ob_treefall',1,.6],['hit_crate',.8,.6]],'choc.snow':[['snowball_hit2',.8,.8]],'choc.deer':[['reindeer',1,.6],['thud_snow',.9,.6]],
       fin:[['fireworks',1,.7],['hohoho',1,.8]]},
@@ -540,3 +541,6 @@ function mjLuge(me){
     intro:['La descente en luge !','Appuie sur la flèche gauche ou droite : une voie à chaque appui','Passe entre les piquets, saute sur les tremplins, évite les obstacles !']
   });
 }
+
+/* v3.169 : dans la vraie partie, la luge utilise WebGL (réglable dans « 🧪 Tester un élément ») ; sinon la version classique */
+function mjLuge(me){return(localStorage.getItem('roue_lugegl')!=='0'&&mjglInit())?mjLugeGL(me):mjLugeClassique(me)}

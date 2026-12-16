@@ -3,7 +3,7 @@
    Les cadeaux rouges font des points, les étoiles redonnent un cœur. Arrivé au bout sans perdre tous ses cœurs = cadeau gagné.
    Alix (5 ans) a une version lente et facile : plus de cœurs, plus court, obstacles plus petits.
    Le code est séparé en : mjNew/mjUpdate (règles, testables sans écran) et mjDraw (dessin). */
-const MJ={img:{},loaded:false,active:false,bg:null};
+const MJ={fps:(()=>{try{return localStorage.getItem('roue_fps')==='1'}catch(e){return false}})(),img:{},loaded:false,active:false,bg:null};
 function mjLoad(){
   return new Promise(res=>{
     if(MJ.loaded)return res();
@@ -197,7 +197,7 @@ function mjRunner(me,cfg){
     const el=ov('<canvas class="mjc"></canvas>','mj'),cv=el.querySelector('canvas'),g=cv.getContext('2d');
     const H=720,W=Math.round(H*Math.max(1.5,BW/BH));
     /* v3.115 : résolution adaptative. Le jeu se dessine toujours en W×H « logiques » ; seule la toile (pixels réels) rétrécit si le téléphone n'arrive pas à tenir ~45 images/s. */
-    let rs=MJ.rsMem||1,accDt=0,nDt=0,calme=40;const applyRes=()=>{cv.width=Math.round(W*rs);cv.height=Math.round(H*rs)};applyRes();
+    let fpsN=0,fpsT=0,fpsMax=0,fpsTxt='…';let rs=MJ.rsMem||1,accDt=0,nDt=0,calme=40;const applyRes=()=>{cv.width=Math.round(W*rs);cv.height=Math.round(H*rs)};applyRes();
     const pa=mjPauseBtn(el,'left:1.2%;top:3%');   /* v3.133 */
     ['pointerdown','pointermove'].forEach(t=>cv.addEventListener(t,e=>{if(pa.paused)e.stopImmediatePropagation()},true));
     const s=cfg.nouveau(easy);
@@ -268,6 +268,8 @@ function mjRunner(me,cfg){
         if(flash>0){g.fillStyle='rgba(255,255,255,'+flash*.8+')';g.fillRect(0,0,W,H);flash=Math.max(0,flash-dt*3.5)}
         if(s.done!=='win')txt(s.done==='temps'?'Trop tard…':'Oh non…',H*.45,H*.16,'#ffb0a0');
       }
+      if(MJ.fps){fpsN++;fpsT+=raw;if(raw>fpsMax)fpsMax=raw;if(fpsT>=.5){fpsTxt=Math.round(fpsN/fpsT)+' img/s · pire '+Math.round(fpsMax*1000)+' ms · '+(cfg.mode||'2D');fpsN=0;fpsT=0;fpsMax=0}
+        g.save();g.font='bold '+H*.034+'px monospace';g.textAlign='left';g.textBaseline='top';const tw=g.measureText(fpsTxt).width;g.fillStyle='rgba(0,0,0,.65)';g.fillRect(W*.2,H*.012,tw+16,H*.05);g.fillStyle='#7dff7d';g.fillText(fpsTxt,W*.2+8,H*.02);g.restore()}
       if(pa.paused)mjPauseTexte(g,W,H);
       raf=requestAnimationFrame(loop);
     }
@@ -332,7 +334,7 @@ async function mjMenu(){
   const alix=PLAYERS.findIndex(p=>p.name==='Alix');
   let msg='Choisis un mini-jeu à essayer';
   while(true){
-    const L=mjListe().concat([{id:'clocher',nom:'🔔 Le clocher (double cadeau)',fn:mjClocher,emo:'🔔',seul:'a'},{id:'eglise',nom:'⛪ La petite église (double cadeau, Alix)',fn:mjEglise,emo:'⛪',seul:'x'},{id:'notredame',nom:'🏰 Notre-Dame (double cadeau, adultes)',fn:mjNotreDame,emo:'🏰',seul:'a'},{id:'duel',nom:'💣 Duel de la bombe (2 joueurs)',fn:p=>mjDuel(p,p===alix?0:1),emo:'💣'}]);   // v3.109 : hors tirage au hasard, réservé à la case Double cadeau
+    const L=mjListe().flatMap(j=>j.id==='luge'?[{id:'luge2d',nom:'🛷 Luge classique (2D)',fn:mjLugeClassique,emo:'🛷'},{id:'lugegl',nom:'🛷 Luge WebGL (nouvelle)',fn:mjLugeGL,emo:'🛷'}]:[j]).concat([{id:'clocher',nom:'🔔 Le clocher (double cadeau)',fn:mjClocher,emo:'🔔',seul:'a'},{id:'eglise',nom:'⛪ La petite église (double cadeau, Alix)',fn:mjEglise,emo:'⛪',seul:'x'},{id:'notredame',nom:'🏰 Notre-Dame (double cadeau, adultes)',fn:mjNotreDame,emo:'🏰',seul:'a'},{id:'duel',nom:'💣 Duel de la bombe (2 joueurs)',fn:p=>mjDuel(p,p===alix?0:1),emo:'💣'}]);   // v3.109 : hors tirage au hasard, réservé à la case Double cadeau
     const el=ov(`<h2>🎮 Tester les mini-jeux</h2><div class="sub s">${msg}</div>
       ${L.map(j=>`<div class="btnRow">${j.seul!=='x'?`<button class="btn g" data-t="${j.id}:0">${j.nom} · adultes</button>`:''}${j.seul!=='a'?`<button class="btn g" data-t="${j.id}:${alix}">${j.nom} · Alix (facile)</button>`:''}</div>`).join('')}
       <div class="btnRow"><button class="btn r" data-t="x">↩️ Retour aux réglages</button></div>`);
@@ -345,4 +347,4 @@ async function mjMenu(){
     msg=ok?'✅ Réussi ! Tu veux rejouer ?':'❌ Raté. Tu veux réessayer ?';
   }
 }
-window.MJ_TEST={ICON,Roue,De,DE_G,DEM,segView,buildLayout,mjDuel,mjdNew,mjdUpdate,mjdDraw,mjdFx,mjdBg,mjClocher,mjEglise,mjNotreDame,mjnNew,mjnUpdate,mjnDrop,mjnDraw,mjnBlocs,mjnCollapse,mjeNew,mjeUpdate,mjeDrop,mjeDraw,mjqNew,mjqUpdate,mjqDrop,mjqDraw,trans,revealNum,cadeau3D,mjDraw,mjChoisir,mjNew,mjUpdate,mjTraineau,mjCadeaux,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDraw,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjLoad,MJ,mjMenu,mjPont,mjpNew,mjpUpdate,mjpLane,mjpDraw,mjLuge,mjgNew,mjgUpdate,mjgLane,mjgMove,mjgDraw,mjtHash,rrect,mjtSpr,mjBtnDessin};
+window.MJ_TEST={mjLugeGL,mjLugeClassique,mjgNew,mjgUpdate,mjgDrawGL,mjgDraw,mjglInit,ICON,Roue,De,DE_G,DEM,segView,buildLayout,mjDuel,mjdNew,mjdUpdate,mjdDraw,mjdFx,mjdBg,mjClocher,mjEglise,mjNotreDame,mjnNew,mjnUpdate,mjnDrop,mjnDraw,mjnBlocs,mjnCollapse,mjeNew,mjeUpdate,mjeDrop,mjeDraw,mjqNew,mjqUpdate,mjqDrop,mjqDraw,trans,revealNum,cadeau3D,mjDraw,mjChoisir,mjNew,mjUpdate,mjTraineau,mjCadeaux,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDraw,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjLoad,MJ,mjMenu,mjPont,mjpNew,mjpUpdate,mjpLane,mjpDraw,mjLuge,mjgNew,mjgUpdate,mjgLane,mjgMove,mjgDraw,mjtHash,rrect,mjtSpr,mjBtnDessin};
