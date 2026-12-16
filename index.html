@@ -278,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.175';
+const VERSION='3.176';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -2617,8 +2617,9 @@ function gbBox(b,cx,cy,cz,w,h,d,col,colTop){
   gbQuad(b,[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],col);gbQuad(b,[x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0],col);
   gbQuad(b,[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1],ct);b.ctr=o;
 }
+const MJGL_DET=2;   /* v3.176 : niveau de détail des formes rondes (1 = v3.175, 2 = polygones doublés) */
 function gbCone(b,cx,cy,cz,r,h,seg,cBase,cTop,r2){
-  const o=b.ctr;b.ctr=[cx,cy+h*.3,cz];r2=r2||0;
+  seg=Math.round(seg*MJGL_DET);const o=b.ctr;b.ctr=[cx,cy+h*.3,cz];r2=r2||0;
   for(let i=0;i<seg;i++){const a0=i/seg*6.2832,a1=(i+1)/seg*6.2832,A=[cx+Math.cos(a0)*r,cy,cz+Math.sin(a0)*r],B=[cx+Math.cos(a1)*r,cy,cz+Math.sin(a1)*r];
     if(r2>0){const C=[cx+Math.cos(a1)*r2,cy+h,cz+Math.sin(a1)*r2],D=[cx+Math.cos(a0)*r2,cy+h,cz+Math.sin(a0)*r2];gbQuad(b,A,B,C,D,cBase,cBase,cTop,cTop)}
     else gbTri(b,A,B,[cx,cy+h,cz],cBase,cBase,cTop)}
@@ -2626,7 +2627,7 @@ function gbCone(b,cx,cy,cz,r,h,seg,cBase,cTop,r2){
 }
 function gbCyl(b,cx,cy,cz,r,h,seg,col,colTop,r2){gbCone(b,cx,cy,cz,r,h,seg,col,colTop||col,r2==null?r:r2)}
 function gbSphere(b,cx,cy,cz,rx,ry,rz,seg,col,colTop){
-  const o=b.ctr;b.ctr=[cx,cy,cz];const rows=Math.max(3,seg>>1);
+  seg=Math.round(seg*Math.sqrt(MJGL_DET));const o=b.ctr;b.ctr=[cx,cy,cz];const rows=Math.max(3,seg>>1);
   const P=(i,j)=>{const th=i/rows*Math.PI,ph=j/seg*6.2832;return[cx+Math.sin(th)*Math.cos(ph)*rx,cy+Math.cos(th)*ry,cz+Math.sin(th)*Math.sin(ph)*rz]};
   for(let i=0;i<rows;i++)for(let j=0;j<seg;j++){const cc=colTop&&i<rows/2?colTop:col;gbQuad(b,P(i,j),P(i,j+1),P(i+1,j+1),P(i+1,j),cc)}
   b.ctr=o;
@@ -2643,7 +2644,7 @@ function gbLimb(b,P0,P1,r0,r1,seg,c0,c1){
   const dx=P1[0]-P0[0],dy=P1[1]-P0[1],dz=P1[2]-P0[2],L=Math.hypot(dx,dy,dz)||1,ax=[dx/L,dy/L,dz/L];
   let u=Math.abs(ax[1])<.9?[0,1,0]:[1,0,0];let v=[ax[1]*u[2]-ax[2]*u[1],ax[2]*u[0]-ax[0]*u[2],ax[0]*u[1]-ax[1]*u[0]];const lv=Math.hypot(...v)||1;v=v.map(q=>q/lv);
   u=[v[1]*ax[2]-v[2]*ax[1],v[2]*ax[0]-v[0]*ax[2],v[0]*ax[1]-v[1]*ax[0]];
-  const o=b.ctr;b.ctr=[(P0[0]+P1[0])/2,(P0[1]+P1[1])/2,(P0[2]+P1[2])/2];
+  seg=Math.round(seg*MJGL_DET);const o=b.ctr;b.ctr=[(P0[0]+P1[0])/2,(P0[1]+P1[1])/2,(P0[2]+P1[2])/2];
   const R=(P,r,a)=>[P[0]+(u[0]*Math.cos(a)+v[0]*Math.sin(a))*r,P[1]+(u[1]*Math.cos(a)+v[1]*Math.sin(a))*r,P[2]+(u[2]*Math.cos(a)+v[2]*Math.sin(a))*r];
   for(let i=0;i<seg;i++){const a0=i/seg*6.2832,a1=(i+1)/seg*6.2832;gbQuad(b,R(P0,r0,a0),R(P0,r0,a1),R(P1,r1,a1),R(P1,r1,a0),c0,c0,c1||c0,c1||c0)}
   b.ctr=o;
