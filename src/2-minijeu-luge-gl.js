@@ -91,11 +91,19 @@ function mjglInit(){
     const gl=cv.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true,depth:true,powerPreference:'high-performance'});if(!gl)return null;
     const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s};
     const prog=(vs,fs)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));return p};
-    const p1=prog(`attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;uniform mat4 uVP;uniform mat4 uM;varying vec3 vN;varying vec4 vC;varying float vD;
-      void main(){vec4 w=uM*vec4(aP,1.);gl_Position=uVP*w;vN=mat3(uM)*aN;vC=aC;vD=length(w.xyz-vec3(0.,1.,-2.5));}`,
-     `precision mediump float;varying vec3 vN;varying vec4 vC;varying float vD;uniform vec3 uTint;uniform vec3 uFog;uniform float uAlpha;uniform vec2 uF;
+    const p1=prog(`attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;uniform mat4 uVP;uniform mat4 uM;varying vec3 vN;varying vec4 vC;varying float vD;varying vec3 vW;
+      void main(){vec4 w=uM*vec4(aP,1.);gl_Position=uVP*w;vN=mat3(uM)*aN;vC=aC;vW=w.xyz;vD=length(w.xyz-vec3(0.,1.,-2.5));}`,
+     `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec3 vN;varying vec4 vC;varying float vD;varying vec3 vW;uniform vec3 uTint;uniform vec3 uFog;uniform float uAlpha;uniform vec2 uF;uniform float uDark;uniform int uNL;uniform vec4 uL[8];uniform vec3 uLC[8];
       void main(){vec3 n=normalize(vN);float d=max(dot(n,normalize(vec3(-.35,.8,-.5))),0.);
-        vec3 lit=vC.rgb*uTint*(vec3(.50,.56,.70)+vec3(1.,.95,.86)*d*.70);vec3 col=mix(lit,vC.rgb*uTint,vC.a);
+        vec3 lit=vC.rgb*uTint*(vec3(.50,.56,.70)+vec3(1.,.95,.86)*d*.70)*uDark;
+        if(uNL>0){vec3 add=vec3(0.);for(int i=0;i<8;i++){if(i>=uNL)break;vec3 dv=uL[i].xyz-vW;float dd=length(dv);float a=clamp(1.-dd/uL[i].w,0.,1.);a*=a;add+=uLC[i]*a*(.35+.65*max(dot(n,dv/max(dd,.001)),0.));}
+          lit+=vC.rgb*uTint*add;}
+        vec3 col=mix(lit,vC.rgb*uTint*mix(.55,1.,uDark),vC.a);
         float f=clamp((vD-uF.x)/(uF.y-uF.x),0.,1.);col=mix(col,uFog,f*f*(3.-2.*f));gl_FragColor=vec4(col*uAlpha,uAlpha);}`);
     const p2=prog(`attribute vec2 aQ;uniform mat4 uVP;uniform vec3 uC;uniform vec2 uS;uniform float uRot;uniform float uFl;varying vec2 vU;
       void main(){float x=aQ.x*uFl;vec2 q=vec2(x*uS.x,aQ.y*uS.y);float c=cos(uRot),s=sin(uRot);q=vec2(q.x*c-q.y*s,q.x*s+q.y*c);gl_Position=uVP*vec4(uC+vec3(q,0.),1.);vU=vec2(aQ.x+.5,1.-aQ.y);}`,
@@ -108,7 +116,7 @@ function mjglInit(){
         float f=clamp((vD-uF.x)/(uF.y-uF.x),0.,1.);col=mix(col,uFog,f*f*(3.-2.*f));gl_FragColor=vec4(col*a,a);}`);
     const U=(p,names)=>{const o={};for(const n of names)o[n]=gl.getUniformLocation(p,n);return o};
     const qb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,qb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-.5,0,.5,0,.5,1,-.5,0,.5,1,-.5,1]),gl.STATIC_DRAW);
-    Object.assign(MJGL,{on:true,cv,gl,p1,p2,p3,u3:U(p3,['uVP','uM','uTint','uFog','uAlpha','uF','uEye']),u1:U(p1,['uVP','uM','uTint','uFog','uAlpha','uF']),u2:U(p2,['uVP','uC','uS','uRot','uFl','uT','uAlpha','uTint']),qb,tex:{},mesh:null,track:null,cur:null});
+    Object.assign(MJGL,{on:true,cv,gl,p1,p2,p3,u3:U(p3,['uVP','uM','uTint','uFog','uAlpha','uF','uEye']),u1:U(p1,['uVP','uM','uTint','uFog','uAlpha','uF','uDark','uNL','uL','uLC']),u2:U(p2,['uVP','uC','uS','uRot','uFl','uT','uAlpha','uTint']),qb,tex:{},mesh:null,track:null,cur:null});
     cv.addEventListener('webglcontextlost',e=>{e.preventDefault();MJGL.on=false});
     return MJGL;
   }catch(e){MJGL.on=false;return null}
@@ -446,7 +454,7 @@ function mjglSignTex(){
   return mjglSignT=mjglTex('sign',c);
 }
 const MJGL_CRC=[[40,225,255],[255,70,200],[255,190,50],[70,255,150],[155,95,255]];
-const MJGL_TINT=[[1,1,1],[1.04,.92,.88],[.62,.70,.92],[.86,1,1.12],[.8,.8,1.02]],MJGL_FOG=[[226,238,252],[250,232,238],[150,168,214],[176,214,244],[52,38,104]];
+const MJGL_TINT=[[1,1,1],[1.04,.92,.88],[.62,.70,.92],[.86,1,1.12],[.8,.8,1.02]],MJGL_FOG=[[226,238,252],[250,232,238],[150,168,214],[176,214,244],[12,9,28]];
 function mjgDrawGL(g,s,W,H,tm){
   const G=mjglInit();
   if(!G){return mjgDraw(g,s,W,H,tm)}
@@ -475,6 +483,19 @@ function mjgDrawGL(g,s,W,H,tm){
   // couleur de brume = mélange des décors
   const fc0=MJGL_FOG[s.thPrev],fc1=MJGL_FOG[s.thCur],fog=[0,1,2].map(i=>((fc0[i]+(fc1[i]-fc0[i])*(fa>0?fa:1))*(1-.5*tk)+[70,78,120][i]*.5*tk)/255);
   const gl1=gl.useProgram(G.p1),U=G.u1;gl.uniformMatrix4fv(U.uVP,false,VP);gl.uniform3f(U.uFog,fog[0],fog[1],fog[2]);gl.uniform2f(U.uF,10,40);gl.uniform1f(U.uAlpha,1);
+  // grotte : obscurité + lumières ponctuelles portées par les cristaux proches
+  {const kc=(s.thCur===4?(fa>0?fa:1):0)+(s.thPrev===4&&s.thCur!==4?1-(fa>0?fa:1):0),cK=Math.max(0,Math.min(1,kc));
+    gl.uniform1f(U.uDark,1-.8*cK);let nl=0;
+    if(cK>0){const c=[],hh=mjtHash,r0c=Math.floor(pos)-1,r1c=Math.floor(pos)+30;
+      for(let r=r0c;r<=r1c;r++){if(r<0||mjgTheme(s,r)!==4)continue;const z=r-pos,yy=mjgHz(s,r)*yK,ox=mjgOff(s,r);
+        for(const sd of[-1,1]){const wp=Math.abs(mjglCaveP(s,r,sd>0?.02:Math.PI-.02)[0]);
+          if(r%2===(sd>0?0:1)){const k=(r+(sd>0?1:2))%3,sc=.9+hh(r,86)*.9;c.push({x:sd*Math.max(2.9,Math.min(wp-1.1,3.2+hh(r,85)*2.4))+ox,y:yy+.7*sc,z,R:6+sc*1.6,k:(r+k)%MJGL_CRC.length,w:1})}
+          if(r%13===(sd>0?4:10)){const sc=2.4+hh(r,90)*.8,k=(r+3)%3;c.push({x:sd*(wp-1.6)+ox,y:yy+1.4*sc,z,R:10,k:(r*2+k)%MJGL_CRC.length,w:1.5})}}}
+      c.sort((a,b)=>Math.abs(a.z-4)-Math.abs(b.z-4));
+      const LP=new Float32Array(32),LC=new Float32Array(24);nl=Math.min(8,c.length);
+      for(let i=0;i<nl;i++){const o=c[i],col=MJGL_CRC[o.k];LP.set([o.x,o.y,o.z,o.R],i*4);LC.set([col[0]/255*.85*o.w*cK,col[1]/255*.85*o.w*cK,col[2]/255*.85*o.w*cK],i*3)}
+      gl.uniform4fv(U.uL,LP);gl.uniform3fv(U.uLC,LC)}
+    gl.uniform1i(U.uNL,nl)}
   const A=G.p1;if(!G.loc){G.loc={p:gl.getAttribLocation(A,'aP'),n:gl.getAttribLocation(A,'aN'),c:gl.getAttribLocation(A,'aC')};}
   let bound=null;const L=G.loc;
   const bind=m=>{if(bound===m)return;bound=m;gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.enableVertexAttribArray(L.p);gl.enableVertexAttribArray(L.n);gl.enableVertexAttribArray(L.c);
@@ -500,7 +521,7 @@ function mjgDrawGL(g,s,W,H,tm){
     if(q.b-pos<40&&q.b-pos>-8)draw(q.m,0,0,-pos,1,1,1,0,tunTint,1,fb+fc,fc);
   }
   if(G.caveM){const q=G.caveM,ra=Math.max(q.a,Math.floor(pos)-3),rb=Math.min(q.b-1,Math.floor(pos)+40);
-    if(rb>=ra){const i0=Math.floor((ra-q.a)*MJGL_CS),i1=Math.min(q.rows-1,Math.ceil((rb+1-q.a)*MJGL_CS));draw(q,0,0,-pos,1,1,1,0,[1.9,1.8,2.15],1,i0*q.perRow,(i1-i0+1)*q.perRow)}}
+    if(rb>=ra){const i0=Math.floor((ra-q.a)*MJGL_CS),i1=Math.min(q.rows-1,Math.ceil((rb+1-q.a)*MJGL_CS));draw(q,0,0,-pos,1,1,1,0,[1.3,1.25,1.45],1,i0*q.perRow,(i1-i0+1)*q.perRow)}}
   const r0=Math.floor(pos)-2,r1=Math.floor(pos)+34;
   const shadows=[],glows=[],glass=[];
   // décor des bords + obstacles (profondeur gérée par le tampon de profondeur)
@@ -530,10 +551,10 @@ function mjgDrawGL(g,s,W,H,tm){
         for(const sd of[-1,1]){const ox=mjgOff(s,r);
           // cristaux posés contre la paroi (près du bord de la grotte)
           if(r%2===(sd>0?0:1)){const k=(r+(sd>0?1:2))%3,wp=Math.abs(mjglCaveP(s,r,sd>0?.02:Math.PI-.02)[0]),x=sd*Math.max(2.9,Math.min(wp-1.1,3.2+h1(r,85)*2.4))+ox,sc=.9+h1(r,86)*.9;
-            glass.push([M['cry'+k],x,y+.02,z,sc,sc,sc,h1(r,87)*6,tn]);if(r<pos+24)glows.push([x,y+.7*sc,z,2.3*sc,MJGL_CRC[(r+k)%MJGL_CRC.length]])}
+            glass.push([M['cry'+k],x,y+.02,z,sc,sc,sc,h1(r,87)*6,tn]);if(r<pos+24)glows.push([x,y+.7*sc,z,1.2*sc,MJGL_CRC[(r+k)%MJGL_CRC.length].map(v=>v*.55)])}
           // gros cristal géant dans une alcôve
           if(r%13===(sd>0?4:10)){const wp=Math.abs(mjglCaveP(s,r,sd>0?.02:Math.PI-.02)[0]),x=sd*(wp-1.6)+ox,sc=2.4+h1(r,90)*.8,k=(r+3)%3;
-            glass.push([M['cry'+k],x,y-.1,z,sc,sc,sc,h1(r,91)*6,tn]);glows.push([x,y+1.4*sc,z,5.2*sc,MJGL_CRC[(r*2+k)%MJGL_CRC.length]])}
+            glass.push([M['cry'+k],x,y-.1,z,sc,sc,sc,h1(r,91)*6,tn]);glows.push([x,y+1.4*sc,z,2.4*sc,MJGL_CRC[(r*2+k)%MJGL_CRC.length].map(v=>v*.6)])}
           // grappes de stalactites accrochées à la voûte
           if(r%3===(sd>0?1:2)){const a=Math.PI/2+sd*(.12+h1(r,88)*.55),d=mjglCaveP(s,r,a);
             draw(M.stalC,ox+d[0]*.96,y+d[1]+.15,z,1.7+h1(r,92)*.9,1.7+h1(r,93)*.9,1.7+h1(r,92)*.9,h1(r,89)*6,tn)}}
