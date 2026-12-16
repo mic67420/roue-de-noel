@@ -278,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.179';
+const VERSION='3.180';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -3033,7 +3033,7 @@ function mjglMeshes(){
     for(let v=0;v<3;v++){M['cry'+v]=up(C.mkCrystals(v+2,v===0?7:9,v===1?1.5:1.1,null))}
     for(let v=0;v<2;v++)M['stal'+v]=up(C.mkStalactite(v+3,1.45,.2));
     M.stalC=up(C.mkStalCluster(5));M.shards=up(C.mkShards(4));M.ring=up(C.mkRing(.4,.55,[255,70,60]));
-    for(let v=0;v<3;v++)M['crock'+v]=up(C.mkCaveRock(v+7,[1.5,1.9,1.4],[56,46,98]))}
+  }
   // luge Davos en bois (patins cintrés, volute à l'avant, assise tressée rouge / crème / noir)
   {const b=gbNew(),V=mjglV,W=V(184,116,58),W2=V(122,74,34),L=V(222,180,118),Rr=V(196,40,48),Cr=V(240,228,205),Bk=V(30,24,26);
     const tube=(p,q,r,c,c2)=>gbLimb(b,p,q,r,r,6,c,c2||c);
@@ -3111,6 +3111,46 @@ function mjglTunnel(s){
   }
   return res;
 }
+/* ---------- v3.180 : la grotte = un vrai boyau creusé dans la roche (maillage lisse, bosselé, normales lissées) ---------- */
+const MJGL_CJ=40,MJGL_CS=2;   // 40 segments autour de la section, 2 échantillons par rangée
+// décalage (x,y) d'un point de la paroi par rapport à l'axe de la piste, rangée r (réelle), angle a (0 = droite, π/2 = plafond, π = gauche)
+function mjglCaveP(s,r,a){
+  const cv=mjgCaveRange(s),vn=CRL.vn,ca=Math.cos(a),sa=Math.sin(a);
+  const m=CRL.sstep(0,12,Math.min(r-cv.a,cv.b-r));                       // 0 = bouche de la grotte (très évasée), 1 = plein boyau
+  const bx=6.1+1.0*Math.sin(r*.043+s.ph[1])+.6*Math.sin(r*.11+s.ph[0]*2),by=5.9+.9*Math.sin(r*.06+s.ph[2])+.6*Math.sin(r*.17+s.ph[3]);
+  const n1=vn(ca*1.6+s.ph[0],sa*1.6,r*.13,3),n2=vn(ca*3.4,sa*3.4+s.ph[1],r*.31,5),n3=vn(ca*8,sa*8,r*.7,9);
+  const k=1+.14*n1+.07*n2+.03*n3;
+  const alc=Math.max(0,vn(ca*1.2+4,sa*1.2,r*.07,11)-.38)*1.9;              // alcôves : renfoncements plus profonds
+  const rx=(bx*k+alc*2.2)*(1+(1-m)*1.8),ry=(by*k+alc*1.4)*(1+(1-m)*1.1);
+  return[rx*ca,ry*sa-.15*by]
+}
+function mjglCave(s){
+  const gl=MJGL.gl,yK=(s.easy?.09:.15)/.34,cv=mjgCaveRange(s),J=MJGL_CJ,SS=MJGL_CS,rows=Math.max(1,Math.round((cv.b-cv.a)*SS)),hz=r=>mjgHz(s,r)*yK;
+  const vn=CRL.vn,ss=CRL.sstep,A0=-.13*Math.PI,A1=1.13*Math.PI;
+  const P=[],C=[];
+  for(let i=0;i<=rows;i++){const r=cv.a+i/SS,ox=mjgOff(s,r),oy=hz(r);
+    for(let j=0;j<=J;j++){const a=A0+(A1-A0)*j/J,d=mjglCaveP(s,r,a),x=ox+d[0],y=oy+d[1];
+      P.push([x,y,r]);
+      // couleur : roche violette, strates, taches ; veines minérales lumineuses (émissives)
+      const ca=Math.cos(a),sa=Math.sin(a),n=vn(ca*2+s.ph[2],sa*2,r*.17,21),n2=vn(ca*6,sa*6,r*.5,22),st=.5+.5*Math.sin(y*2.6+n*3);
+      let q=.7+.32*n+.14*n2+.1*st,col=[74*q,62*q,118*q];
+      if(sa>.55)col=[col[0]*1.0,col[1]*.95,col[2]*1.06];
+      const vv=vn(ca*2.4+7,sa*2.4+s.ph[3],r*.2,31),w=1-ss(0,.1,Math.abs(vv)),hue=vn(ca+2,sa,r*.05,33)>0;
+      const e=w*(1-.5*ss(.3,1,Math.abs(sa)));
+      if(w>0){const vc=hue?[60,230,255]:[255,80,210];col=[col[0]+(vc[0]-col[0])*w,col[1]+(vc[1]-col[1])*w,col[2]+(vc[2]-col[2])*w]}
+      C.push(mjglV(col[0],col[1],col[2],e*.9))}}
+  // normales lissées (dirigées vers l'axe)
+  const N=P.map(()=>[0,0,0]),id=(i,j)=>i*(J+1)+j;
+  const tri=(a,b,c)=>{const A=P[a],B=P[b],Cc=P[c],ux=B[0]-A[0],uy=B[1]-A[1],uz=B[2]-A[2],vx=Cc[0]-A[0],vy=Cc[1]-A[1],vz=Cc[2]-A[2];
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const ax=(A[0]+B[0]+Cc[0])/3,ay=(A[1]+B[1]+Cc[1])/3,az=(A[2]+B[2]+Cc[2])/3,r=az,cx=mjgOff(s,r),cy=hz(r)+1.2;
+    if(nx*(cx-ax)+ny*(cy-ay)<0){nx=-nx;ny=-ny;nz=-nz}
+    for(const q of[a,b,c]){N[q][0]+=nx;N[q][1]+=ny;N[q][2]+=nz}};
+  for(let i=0;i<rows;i++)for(let j=0;j<J;j++){tri(id(i,j),id(i,j+1),id(i+1,j+1));tri(id(i,j),id(i+1,j+1),id(i+1,j))}
+  for(const n of N){const l=Math.hypot(n[0],n[1],n[2])||1;n[0]/=l;n[1]/=l;n[2]/=l}
+  const b=gbNew(),push=q=>{b.p.push(P[q][0],P[q][1],P[q][2]);b.n.push(N[q][0],N[q][1],N[q][2]);b.c.push(C[q][0],C[q][1],C[q][2],C[q][3])};
+  for(let i=0;i<rows;i++)for(let j=0;j<J;j++){push(id(i,j));push(id(i,j+1));push(id(i+1,j+1));push(id(i,j));push(id(i+1,j+1));push(id(i+1,j))}
+  const m=gbUpload(gl,b);m.perRow=J*6*1;m.rows=rows;m.a=cv.a;m.b=cv.b;return m;
+}
 /* ---------- affichage ---------- */
 let mjglHaloT=null,mjglPuffT=null,mjglSignT=null,mjglVig=null;
 function mjglCircleTex(){
@@ -3132,7 +3172,8 @@ function mjgDrawGL(g,s,W,H,tm){
   if(!G){return mjgDraw(g,s,W,H,tm)}
   const gl=G.gl,M=mjglMeshes(),pos=s.pos,easy=s.easy,yK=(easy?.09:.15)/.34;
   if(!s.glTrack){if(G.track)gl.deleteBuffer(G.track.vb);G.track=mjglTerrain(s);s.glTrack=true;
-    if(G.tunM)for(const q of G.tunM)gl.deleteBuffer(q.m.vb);G.tunM=mjglTunnel(s)}
+    if(G.tunM)for(const q of G.tunM)gl.deleteBuffer(q.m.vb);G.tunM=mjglTunnel(s);
+    if(G.caveM)gl.deleteBuffer(G.caveM.vb);G.caveM=mjglCave(s)}
   // v3.171 : caméra qui bascule vers une vue basse dans un tunnel (retour doux à la sortie)
   {const dts=Math.min(.1,Math.max(0,tm-(s.tkT==null?tm:s.tkT)));s.tkT=tm;
     const inT=s.tun.some(T=>pos>=T.a-3&&pos<=T.b+.5)?1:0;s.tk+=(inT-s.tk)*(1-Math.exp(-(inT?5:2.6)*dts))}
@@ -3178,6 +3219,8 @@ function mjgDrawGL(g,s,W,H,tm){
     if(q.a-pos<40&&q.a-pos>-8)draw(q.m,0,0,-pos,1,1,1,0,tunTint,1,fb,fc);
     if(q.b-pos<40&&q.b-pos>-8)draw(q.m,0,0,-pos,1,1,1,0,tunTint,1,fb+fc,fc);
   }
+  if(G.caveM){const q=G.caveM,ra=Math.max(q.a,Math.floor(pos)-3),rb=Math.min(q.b-1,Math.floor(pos)+40);
+    if(rb>=ra){const i0=Math.floor((ra-q.a)*MJGL_CS),i1=Math.min(q.rows-1,Math.ceil((rb+1-q.a)*MJGL_CS));draw(q,0,0,-pos,1,1,1,0,[1.9,1.8,2.15],1,i0*q.perRow,(i1-i0+1)*q.perRow)}}
   const r0=Math.floor(pos)-2,r1=Math.floor(pos)+34;
   const shadows=[],glows=[],glass=[];
   // décor des bords + obstacles (profondeur gérée par le tampon de profondeur)
@@ -3204,9 +3247,16 @@ function mjgDrawGL(g,s,W,H,tm){
         if(r%4===1){draw(M.lamp,-2.7+mjgOff(s,r),y,z,1,1,1,0,tn);draw(M.lamp,2.7+mjgOff(s,r),y,z,1,1,1,0,tn);glows.push([-2.7+mjgOff(s,r),y+1.16,z,.8,[255,226,150]],[2.7+mjgOff(s,r),y+1.16,z,.8,[255,226,150]])}
         if(r%2===0)for(const sd of[-1,1]){const sc=1.3+h1(r,30)*.6;draw(M['tree'+(r%3)],sd*(7.5+h1(r,31)*3)+mjgOff(s,r),y+.3,z,sc,sc,sc,0,tn)}
       }else if(Tt===4){
-        for(const sd of[-1,1]){if(r%3===(sd>0?0:1))draw(M['crock'+(r%3)],sd*(6.2+h1(r,80)*1.2)+mjgOff(s,r),y-.3,z,1.4+h1(r,81)*.8,1.0+h1(r,82)*.7,1.3+h1(r,83)*.8,h1(r,84)*6,tn);
-          if(r%2===(sd>0?0:1)){const k=(r+(sd>0?1:2))%3,x=sd*(3.3+h1(r,85)*2.2)+mjgOff(s,r),sc=.8+h1(r,86)*.8;glass.push([M['cry'+k],x,y+.02,z,sc,sc,sc,h1(r,87)*6,tn]);if(r<pos+22)glows.push([x,y+.7*sc,z,2.1*sc,MJGL_CRC[(r+k)%MJGL_CRC.length]])}
-          if(r%4===(sd>0?1:3))draw(M.stalC,sd*(3.5+h1(r,88)*1.5)+mjgOff(s,r),y+3.2,z,1.5,1.5,1.5,h1(r,89)*6,tn)}
+        for(const sd of[-1,1]){const ox=mjgOff(s,r);
+          // cristaux posés contre la paroi (près du bord de la grotte)
+          if(r%2===(sd>0?0:1)){const k=(r+(sd>0?1:2))%3,wp=Math.abs(mjglCaveP(s,r,sd>0?.02:Math.PI-.02)[0]),x=sd*Math.max(2.9,Math.min(wp-1.1,3.2+h1(r,85)*2.4))+ox,sc=.9+h1(r,86)*.9;
+            glass.push([M['cry'+k],x,y+.02,z,sc,sc,sc,h1(r,87)*6,tn]);if(r<pos+24)glows.push([x,y+.7*sc,z,2.3*sc,MJGL_CRC[(r+k)%MJGL_CRC.length]])}
+          // gros cristal géant dans une alcôve
+          if(r%13===(sd>0?4:10)){const wp=Math.abs(mjglCaveP(s,r,sd>0?.02:Math.PI-.02)[0]),x=sd*(wp-1.6)+ox,sc=2.4+h1(r,90)*.8,k=(r+3)%3;
+            glass.push([M['cry'+k],x,y-.1,z,sc,sc,sc,h1(r,91)*6,tn]);glows.push([x,y+1.4*sc,z,5.2*sc,MJGL_CRC[(r*2+k)%MJGL_CRC.length]])}
+          // grappes de stalactites accrochées à la voûte
+          if(r%3===(sd>0?1:2)){const a=Math.PI/2+sd*(.12+h1(r,88)*.55),d=mjglCaveP(s,r,a);
+            draw(M.stalC,ox+d[0]*.96,y+d[1]+.15,z,1.7+h1(r,92)*.9,1.7+h1(r,93)*.9,1.7+h1(r,92)*.9,h1(r,89)*6,tn)}}
       }else{
         for(const sd of[-1,1]){draw(M['ice'+(r%2)],sd*(2.9+h1(r,5)*.8)+mjgOff(s,r),y+.05,z,1.6,1.5+h1(r,6),1.6,h1(r,7)*6,tn);if(r%2)draw(M['ice'+((r+1)%2)],sd*(4.4+h1(r,8)*1.5)+mjgOff(s,r),y+.1,z,2.1,2.2+h1(r,9)*1.5,2.1,h1(r,3)*6,tn)}
         if(r%3===1)for(const sd of[-1,1])draw(M['tree'+(r%3)],sd*(7+h1(r,75)*4)+mjgOff(s,r),y+.3,z,1.8,1.9,1.8,h1(r,76)*6,tn);
@@ -3341,7 +3391,9 @@ function mjgOff(s,r){return(Math.sin(r*.035+s.ph[0])+.5*Math.sin(r*.09+s.ph[1]))
 // v3.104 : relief vertical de la pente (bosses et creux) : positif = plus haut ; la piste plonge derrière une crête
 function mjgHz(s,r){return(Math.sin(r*.12+s.ph[2])+.7*Math.sin(r*.29+s.ph[3])+.5*Math.sin(r*.05+s.ph[0]))*Math.min(1,Math.max(0,(r-6)/18))}
 const MJG_NT=5;   // v3.179 : 5 décors (sapins, falaise, village, glace, grotte de cristal)
-function mjgTheme(s,r){return s.order[Math.min(MJG_NT-1,Math.floor(Math.max(0,r)/s.N*MJG_NT))]}
+const MJG_WT=[1,1,1,1,2.4],MJG_WS=6.4;   // v3.180 : la grotte (décor 4) dure 2,4 fois plus longtemps que les autres décors
+function mjgTheme(s,r){const u=Math.max(0,r)/s.N*MJG_WS;let c=0;for(let i=0;i<MJG_NT;i++){c+=MJG_WT[s.order[i]];if(u<c)return s.order[i]}return s.order[MJG_NT-1]}
+function mjgCaveRange(s){if(s.cave)return s.cave;let c=0,a=0,b=s.N;for(let i=0;i<MJG_NT;i++){const w=MJG_WT[s.order[i]]/MJG_WS*s.N;if(s.order[i]===4){a=Math.round(c);b=Math.round(c+w)}c+=w}return s.cave={a,b}}
 /* préchauffage : un sprite par tick pour ne jamais fabriquer un sprite en pleine partie */
 let MJG_WARM=false;
 function mjgWarm(){if(MJG_WARM)return;MJG_WARM=true;const q=[];for(let i=0;i<6;i++)q.push(()=>mjgSapinSpr(i));for(let i=0;i<4;i++)q.push(()=>mjgChaletSpr(i));
@@ -3354,7 +3406,9 @@ function mjgNew(easy){mjgWarm();
   for(let k=0;k<=N+2;k++)rows.push({o:[],g:-1,gs:null,r:-1,st:-1,stg:false});
   const vAt=k=>mjgV(tr[Math.min(k,tr.length-1)],easy),lib=new Array(N+3).fill(false),gateRows=[];
   // v3.171 : 2 tunnels dans la montagne (≈ 8 s chacun) ; dans un tunnel les rennes sont remplacés par des hérissons
+  const order=[0,1,2,3,4].sort(()=>Math.random()-.5);
   const tun=[];for(const [f0,f1] of[[.2,.265],[.5,.565],[.8,.865]]){let a=tr.findIndex(x=>x>=f0*P.T),b=tr.findIndex(x=>x>=f1*P.T);if(a<0)a=N-40;if(b<0||b>N-10)b=N-10;if(b-a>=8)tun.push({a,b})}
+  {const cv=mjgCaveRange({order,N});for(let i=tun.length-1;i>=0;i--)if(tun[i].b>=cv.a-6&&tun[i].a<=cv.b+6)tun.splice(i,1)}   // v3.180 : pas de tunnel dans la grotte
   const inTun=k=>tun.some(T=>k>=T.a&&k<=T.b);
   for(let i=0;i<P.gates;i++){const k=Math.round(14+(N-30)*(i+.5)/P.gates+(Math.random()-.5)*4);rows[k].g=Math.floor(Math.random()*4);gateRows.push(k)}
   for(let i=0;i<P.ramps;i++){
@@ -3365,7 +3419,7 @@ function mjgNew(easy){mjgWarm();
     const c=Math.floor(Math.random()*4);rows[k].r=c;for(let j=2;j<=4;j++)rows[k+j].st=c;
     const L=Math.ceil(vAt(k)*1.0)+3;for(let j=-2;j<=L&&k+j<=N;j++)lib[k+j]=true;
   }
-  const order=[0,1,2,3,4].sort(()=>Math.random()-.5),thK=k=>mjgTheme({order,N},k);
+  const thK=k=>mjgTheme({order,N},k);
   let k=9,sure=1;   // sure = voie de départ supposée du joueur (pour garder le parcours atteignable à une voie par appui)
   while(k<N-5){
     const p=k/N,vloc=vAt(k),gapT=P.gap0+(P.gap1-P.gap0)*p,gaps=Math.max(2,Math.ceil(gapT*vloc));
