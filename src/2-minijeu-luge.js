@@ -64,7 +64,7 @@ function mjgNew(easy){mjgWarm();
   }
   const order=[0,1,2,3].sort(()=>Math.random()-.5);
   return{tun,tk:0,D:easy?99999:P.T+8,notimer:easy,t:0,done:null,ev:[],easy,rows,N,last:N,pos:0,speed:P.v0,lane:1,lx:1,nk:1,air:null,fin:null,pop:0,inv:0,slow:0,
-    lives:easy?6:3,max:easy?6:3,best:0,gates:0,gseen:0,need:P.need,nG:P.gates,stars:0,hits:0,dead:0,ph:[Math.random()*6.28,Math.random()*6.28,Math.random()*6.28,Math.random()*6.28],order};
+    lives:easy?6:3,max:easy?6:3,best:0,gates:0,gseen:0,need:P.need,nG:P.gates,stars:0,hits:0,dead:0,pw:[],ph:[Math.random()*6.28,Math.random()*6.28,Math.random()*6.28,Math.random()*6.28],order};
 }
 function mjgLane(s,c){
   if(s.done||s.fin||s.dead>0)return false;
@@ -74,6 +74,25 @@ function mjgLane(s,c){
 function mjgMove(s,d){return mjgLane(s,s.lane+d)}   // une flèche = une voie de décalage
 function mjgKey(s,k){
   if(k==='ArrowLeft'||k==='a'||k==='q')mjgMove(s,-1);else if(k==='ArrowRight'||k==='d')mjgMove(s,1);
+}
+/* ---- gerbes de poudreuse (v3.175) : décollage et atterrissage de la luge. Positions relatives à la luge : x latéral, y hauteur, z en rangées. ---- */
+function mjgPoudre(s,grand){
+  const n=grand?90:30,R=Math.random;s.pw=s.pw||[];
+  for(let i=0;i<n;i++){
+    const f=R();
+    {const sg=R()<.5?-1:1;s.pw.push(grand?{x:sg*(.12+R()*.35),y:.03+R()*.14,z:(R()-.3)*.8+.15,vx:sg*(.6+R()*2.0),vy:1.2+R()*3.8*(1-f*.3),vz:(R()-.4)*2.4,a:0,L:.9+R()*.8,r:.16+R()*.36}
+                 :{x:(R()-.5)*.5,y:.03+R()*.08,z:-.5+(R()-.5)*.5,vx:(R()-.5)*1.8,vy:.5+R()*1.5,vz:-R()*2,a:0,L:.55+R()*.5,r:.1+R()*.2})}
+  }
+}
+function mjgPoudreMaj(s,dt){
+  const P=s.pw;if(!P||!P.length)return;
+  const dr=Math.min(s.speed||0,6)*.3,fx=Math.exp(-1.6*dt),fz=Math.exp(-1.2*dt),fy=Math.exp(-.6*dt);
+  let j=0;
+  for(let i=0;i<P.length;i++){const p=P[i];p.a+=dt;if(p.a>=p.L)continue;
+    p.vy-=6.5*dt;p.vy*=fy;p.vx*=fx;p.vz*=fz;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=(p.vz-dr)*dt;
+    if(p.y<.02){p.y=.02;p.vy*=-.15;p.vx*=.5;p.vz*=.5}
+    P[j++]=p}
+  P.length=j;
 }
 function mjgCross(s,k){
   const R=s.rows[k];
@@ -86,7 +105,7 @@ function mjgCross(s,k){
     R.stg=true;s.stars++;s.ev.push({k:'etoile'});
     if(s.stars%6===0&&s.lives<s.max){s.lives++;s.ev.push({k:'coeur'})}
   }
-  if(R.r>=0&&R.r===s.lane&&!s.air){s.air={t:0,dur:1};s.ev.push({k:'saut'})}
+  if(R.r>=0&&R.r===s.lane&&!s.air){s.air={t:0,dur:1};s.ev.push({k:'saut'});mjgPoudre(s,false)}
   if(!s.air&&s.inv<=0&&s.dead<=0&&R.o.length){
     for(const o of R.o)if(o.lane===s.lane){
       o.hit=true;s.hits++;s.slow=1;s.inv=.9;s.ev.push({k:'choc',n:o.kind});
@@ -99,7 +118,8 @@ function mjgUpdate(s,dt){
   if(s.done)return;
   s.t+=dt;s.inv=Math.max(0,s.inv-dt);s.slow=Math.max(0,s.slow-dt/1.2);s.pop=Math.max(0,s.pop-dt);
   s.lx+=(s.lane-s.lx)*(1-Math.exp(-16*dt));
-  if(s.air){s.air.t+=dt;if(s.air.t>=s.air.dur){s.air=null;s.pop=.35;s.ev.push({k:'atterri'})}}
+  if(s.air){s.air.t+=dt;if(s.air.t>=s.air.dur){s.air=null;s.pop=.35;s.ev.push({k:'atterri'});mjgPoudre(s,true)}}
+  mjgPoudreMaj(s,dt);
   if(s.fin){
     s.fin.t+=dt;s.pos+=(s.N-s.pos)*(1-Math.exp(-3*dt));
     if(s.fin.t>=MJG_FIN)s.done=s.fin.lose?'lose':'win';

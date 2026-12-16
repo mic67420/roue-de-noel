@@ -3,7 +3,7 @@
    Les cadeaux rouges font des points, les étoiles redonnent un cœur. Arrivé au bout sans perdre tous ses cœurs = cadeau gagné.
    Alix (5 ans) a une version lente et facile : plus de cœurs, plus court, obstacles plus petits.
    Le code est séparé en : mjNew/mjUpdate (règles, testables sans écran) et mjDraw (dessin). */
-const MJ={fps:(()=>{try{return localStorage.getItem('roue_fps')==='1'}catch(e){return false}})(),img:{},loaded:false,active:false,bg:null};
+const MJ={fps:(()=>{try{return localStorage.getItem('roue_fps')!=='0'}catch(e){return true}})(),img:{},loaded:false,active:false,bg:null};
 function mjLoad(){
   return new Promise(res=>{
     if(MJ.loaded)return res();

@@ -278,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.174';
+const VERSION='3.175';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -2975,9 +2975,9 @@ function mjgDrawGL(g,s,W,H,tm){
   const bind=m=>{if(bound===m)return;bound=m;gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.enableVertexAttribArray(L.p);gl.enableVertexAttribArray(L.n);gl.enableVertexAttribArray(L.c);
     gl.vertexAttribPointer(L.p,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(L.n,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(L.c,4,gl.FLOAT,false,40,24)};
   const M4=new Float32Array(16);
-  const draw=(m,x,y,z,sx,sy,sz,ry,tint,alpha,first,count)=>{
-    bind(m);const c=Math.cos(ry||0),sn=Math.sin(ry||0);
-    M4[0]=sx*c;M4[1]=0;M4[2]=-sx*sn;M4[3]=0;M4[4]=0;M4[5]=sy;M4[6]=0;M4[7]=0;M4[8]=sz*sn;M4[9]=0;M4[10]=sz*c;M4[11]=0;M4[12]=x;M4[13]=y;M4[14]=z;M4[15]=1;
+  const draw=(m,x,y,z,sx,sy,sz,ry,tint,alpha,first,count,pt)=>{
+    bind(m);const c=Math.cos(ry||0),sn=Math.sin(ry||0),cp=Math.cos(pt||0),sp=Math.sin(pt||0);   // pt = tangage (nez en l'air si > 0)
+    M4[0]=sx*c;M4[1]=0;M4[2]=-sx*sn;M4[3]=0;M4[4]=-sy*sn*sp;M4[5]=sy*cp;M4[6]=-sy*c*sp;M4[7]=0;M4[8]=sz*sn*cp;M4[9]=sz*sp;M4[10]=sz*c*cp;M4[11]=0;M4[12]=x;M4[13]=y;M4[14]=z;M4[15]=1;
     gl.uniformMatrix4fv(U.uM,false,M4);gl.uniform3f(U.uTint,tint[0],tint[1],tint[2]);gl.uniform1f(U.uAlpha,alpha==null?1:alpha);
     gl.drawArrays(gl.TRIANGLES,first||0,count||m.n);
   };
@@ -3052,8 +3052,17 @@ function mjgDrawGL(g,s,W,H,tm){
   for(const [x,y,z,rx,rz,a] of shadows)draw(M.blob,x,y,z,rx,1,rz,0,one,a);
   // luge + Père Noël (image)
   gl.depthMask(true);
-  const lift=air*.55,sz=.2,sxw=sx0,sy=syP+lift;
-  draw(M.luge,sxw,sy,sz,1,1,1,(s.lane-s.lx)*.3,TI(pos),1);
+  // rampe (v3.175) : la luge monte la pente (tangage), décolle, plane (nez qui s'abaisse), retombe et se rééquilibre
+  const RL=.52,SL=.375,hR=u=>SL*Math.max(0,Math.min(.8,u));let tang=0,lift=0;
+  if(s.air){const a=Math.min(1,s.air.t/s.air.dur);tang=.27-.5*a;lift=.165*(1-a)+.55*Math.sin(Math.PI*a)}
+  else{
+    for(let k=Math.floor(pos)-1;k<=Math.floor(pos)+2;k++){const Rk=s.rows[k];
+      if(Rk&&Rk.r===s.lane&&k<=s.N){const xc=pos+.2-(k-.4),hf=hR(xc+RL),hr=hR(xc-RL);if(xc+RL>0&&xc-RL<.8){tang=Math.atan2(hf-hr,2*RL);lift=(hf+hr)/2}}}
+    if(s.pop>0&&!lift){const tau=.35-s.pop;tang=-.23*Math.exp(-9*tau)*Math.cos(15*tau)}
+  }
+  if(tang<0)lift=Math.max(lift,RL*Math.sin(-tang));         // le nez ne s'enfonce jamais dans la neige
+  const sz=.2,sxw=sx0,sy=syP+lift,cpt=Math.cos(tang),spt=Math.sin(tang);
+  draw(M.luge,sxw,sy,sz,1,1,1,(s.lane-s.lx)*.3,TI(pos),1,undefined,undefined,tang);
   // sprites : Père Noël, poussière de neige, halos
   gl.depthMask(false);gl.useProgram(G.p2);const U2=G.u2;gl.uniformMatrix4fv(U2.uVP,false,VP);gl.uniform1i(U2.uT,0);gl.activeTexture(gl.TEXTURE0);
   const aq=gl.getAttribLocation(G.p2,'aQ');gl.bindBuffer(gl.ARRAY_BUFFER,G.qb);gl.enableVertexAttribArray(aq);gl.vertexAttribPointer(aq,2,gl.FLOAT,false,0,0);
@@ -3067,7 +3076,11 @@ function mjgDrawGL(g,s,W,H,tm){
   let al=1;if(s.inv>0&&s.inv<=.55&&Math.floor(s.t*14)%2===0)al=.5;
   let hh=.62;if(s.pop>0)hh*=1+Math.sin((1-s.pop/.35)*Math.PI)*.1;
   const shk=s.inv>.55?Math.sin(s.t*60)*.03:0;
-  const im=MJ.img[key];if(im&&im.naturalWidth){const tx=mjglTex(key),tn2=TI(pos);spr(tx,sx0+shk,sy+.1,sz-.1,hh*im.naturalWidth/im.naturalHeight,hh,dl*.16,1,al,[Math.min(1,tn2[0]),Math.min(1,tn2[1]),Math.min(1,tn2[2])])}
+  const im=MJ.img[key];if(im&&im.naturalWidth){const tx=mjglTex(key),tn2=TI(pos);spr(tx,sx0+shk,sy+.1*(cpt-spt),sz-.1*(spt+cpt),hh*im.naturalWidth/im.naturalHeight,hh,dl*.16,1,al,[Math.min(1,tn2[0]),Math.min(1,tn2[1]),Math.min(1,tn2[2])])}
+  if(s.pw&&s.pw.length){const tq=TI(pos),pt=[Math.min(1,tq[0]*.9+.12),Math.min(1,tq[1]*.9+.12),Math.min(1,tq[2]*.9+.14)];
+    for(let i=0;i<s.pw.length;i++){const p=s.pw[i],k=p.a/p.L,fa=Math.min(1,p.a*14)*Math.pow(1-k,1.2),sz2=p.r*(1+1.5*k);
+      if(p.r>.22)spr(ht,sx0+p.x+.03,syP+p.y-.04,.22+p.z,sz2*1.1,sz2*1.1,0,1,fa*.5,[.55*tq[0],.66*tq[1],.86*tq[2]]);   // ombre bleutée = volume
+      spr(ht,sx0+p.x,syP+p.y,.2+p.z,sz2,sz2,0,1,fa*(i%3?.95:.7),pt)}}
   for(const [x,y,z,r,c] of glows)spr(ht,x,y,z,r,r,0,1,.55,[c[0]/255,c[1]/255,c[2]/255]);
   if(s.fin||r1>s.N&&s.N-pos<30){const x=mjgOff(s,s.N),yF=wy(s.N);spr(mjglSignTex(),x,yF+1.0,s.N-pos-.05,1.35,.42,0,-1,1,one)}
   gl.depthMask(true);gl.disable(gl.DEPTH_TEST);
@@ -3176,7 +3189,7 @@ function mjgNew(easy){mjgWarm();
   }
   const order=[0,1,2,3].sort(()=>Math.random()-.5);
   return{tun,tk:0,D:easy?99999:P.T+8,notimer:easy,t:0,done:null,ev:[],easy,rows,N,last:N,pos:0,speed:P.v0,lane:1,lx:1,nk:1,air:null,fin:null,pop:0,inv:0,slow:0,
-    lives:easy?6:3,max:easy?6:3,best:0,gates:0,gseen:0,need:P.need,nG:P.gates,stars:0,hits:0,dead:0,ph:[Math.random()*6.28,Math.random()*6.28,Math.random()*6.28,Math.random()*6.28],order};
+    lives:easy?6:3,max:easy?6:3,best:0,gates:0,gseen:0,need:P.need,nG:P.gates,stars:0,hits:0,dead:0,pw:[],ph:[Math.random()*6.28,Math.random()*6.28,Math.random()*6.28,Math.random()*6.28],order};
 }
 function mjgLane(s,c){
   if(s.done||s.fin||s.dead>0)return false;
@@ -3186,6 +3199,25 @@ function mjgLane(s,c){
 function mjgMove(s,d){return mjgLane(s,s.lane+d)}   // une flèche = une voie de décalage
 function mjgKey(s,k){
   if(k==='ArrowLeft'||k==='a'||k==='q')mjgMove(s,-1);else if(k==='ArrowRight'||k==='d')mjgMove(s,1);
+}
+/* ---- gerbes de poudreuse (v3.175) : décollage et atterrissage de la luge. Positions relatives à la luge : x latéral, y hauteur, z en rangées. ---- */
+function mjgPoudre(s,grand){
+  const n=grand?90:30,R=Math.random;s.pw=s.pw||[];
+  for(let i=0;i<n;i++){
+    const f=R();
+    {const sg=R()<.5?-1:1;s.pw.push(grand?{x:sg*(.12+R()*.35),y:.03+R()*.14,z:(R()-.3)*.8+.15,vx:sg*(.6+R()*2.0),vy:1.2+R()*3.8*(1-f*.3),vz:(R()-.4)*2.4,a:0,L:.9+R()*.8,r:.16+R()*.36}
+                 :{x:(R()-.5)*.5,y:.03+R()*.08,z:-.5+(R()-.5)*.5,vx:(R()-.5)*1.8,vy:.5+R()*1.5,vz:-R()*2,a:0,L:.55+R()*.5,r:.1+R()*.2})}
+  }
+}
+function mjgPoudreMaj(s,dt){
+  const P=s.pw;if(!P||!P.length)return;
+  const dr=Math.min(s.speed||0,6)*.3,fx=Math.exp(-1.6*dt),fz=Math.exp(-1.2*dt),fy=Math.exp(-.6*dt);
+  let j=0;
+  for(let i=0;i<P.length;i++){const p=P[i];p.a+=dt;if(p.a>=p.L)continue;
+    p.vy-=6.5*dt;p.vy*=fy;p.vx*=fx;p.vz*=fz;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=(p.vz-dr)*dt;
+    if(p.y<.02){p.y=.02;p.vy*=-.15;p.vx*=.5;p.vz*=.5}
+    P[j++]=p}
+  P.length=j;
 }
 function mjgCross(s,k){
   const R=s.rows[k];
@@ -3198,7 +3230,7 @@ function mjgCross(s,k){
     R.stg=true;s.stars++;s.ev.push({k:'etoile'});
     if(s.stars%6===0&&s.lives<s.max){s.lives++;s.ev.push({k:'coeur'})}
   }
-  if(R.r>=0&&R.r===s.lane&&!s.air){s.air={t:0,dur:1};s.ev.push({k:'saut'})}
+  if(R.r>=0&&R.r===s.lane&&!s.air){s.air={t:0,dur:1};s.ev.push({k:'saut'});mjgPoudre(s,false)}
   if(!s.air&&s.inv<=0&&s.dead<=0&&R.o.length){
     for(const o of R.o)if(o.lane===s.lane){
       o.hit=true;s.hits++;s.slow=1;s.inv=.9;s.ev.push({k:'choc',n:o.kind});
@@ -3211,7 +3243,8 @@ function mjgUpdate(s,dt){
   if(s.done)return;
   s.t+=dt;s.inv=Math.max(0,s.inv-dt);s.slow=Math.max(0,s.slow-dt/1.2);s.pop=Math.max(0,s.pop-dt);
   s.lx+=(s.lane-s.lx)*(1-Math.exp(-16*dt));
-  if(s.air){s.air.t+=dt;if(s.air.t>=s.air.dur){s.air=null;s.pop=.35;s.ev.push({k:'atterri'})}}
+  if(s.air){s.air.t+=dt;if(s.air.t>=s.air.dur){s.air=null;s.pop=.35;s.ev.push({k:'atterri'});mjgPoudre(s,true)}}
+  mjgPoudreMaj(s,dt);
   if(s.fin){
     s.fin.t+=dt;s.pos+=(s.N-s.pos)*(1-Math.exp(-3*dt));
     if(s.fin.t>=MJG_FIN)s.done=s.fin.lose?'lose':'win';
@@ -4507,7 +4540,7 @@ function mjSaut(me){
    Les cadeaux rouges font des points, les étoiles redonnent un cœur. Arrivé au bout sans perdre tous ses cœurs = cadeau gagné.
    Alix (5 ans) a une version lente et facile : plus de cœurs, plus court, obstacles plus petits.
    Le code est séparé en : mjNew/mjUpdate (règles, testables sans écran) et mjDraw (dessin). */
-const MJ={fps:(()=>{try{return localStorage.getItem('roue_fps')==='1'}catch(e){return false}})(),img:{},loaded:false,active:false,bg:null};
+const MJ={fps:(()=>{try{return localStorage.getItem('roue_fps')!=='0'}catch(e){return true}})(),img:{},loaded:false,active:false,bg:null};
 function mjLoad(){
   return new Promise(res=>{
     if(MJ.loaded)return res();

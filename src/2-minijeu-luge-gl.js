@@ -392,9 +392,9 @@ function mjgDrawGL(g,s,W,H,tm){
   const bind=m=>{if(bound===m)return;bound=m;gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.enableVertexAttribArray(L.p);gl.enableVertexAttribArray(L.n);gl.enableVertexAttribArray(L.c);
     gl.vertexAttribPointer(L.p,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(L.n,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(L.c,4,gl.FLOAT,false,40,24)};
   const M4=new Float32Array(16);
-  const draw=(m,x,y,z,sx,sy,sz,ry,tint,alpha,first,count)=>{
-    bind(m);const c=Math.cos(ry||0),sn=Math.sin(ry||0);
-    M4[0]=sx*c;M4[1]=0;M4[2]=-sx*sn;M4[3]=0;M4[4]=0;M4[5]=sy;M4[6]=0;M4[7]=0;M4[8]=sz*sn;M4[9]=0;M4[10]=sz*c;M4[11]=0;M4[12]=x;M4[13]=y;M4[14]=z;M4[15]=1;
+  const draw=(m,x,y,z,sx,sy,sz,ry,tint,alpha,first,count,pt)=>{
+    bind(m);const c=Math.cos(ry||0),sn=Math.sin(ry||0),cp=Math.cos(pt||0),sp=Math.sin(pt||0);   // pt = tangage (nez en l'air si > 0)
+    M4[0]=sx*c;M4[1]=0;M4[2]=-sx*sn;M4[3]=0;M4[4]=-sy*sn*sp;M4[5]=sy*cp;M4[6]=-sy*c*sp;M4[7]=0;M4[8]=sz*sn*cp;M4[9]=sz*sp;M4[10]=sz*c*cp;M4[11]=0;M4[12]=x;M4[13]=y;M4[14]=z;M4[15]=1;
     gl.uniformMatrix4fv(U.uM,false,M4);gl.uniform3f(U.uTint,tint[0],tint[1],tint[2]);gl.uniform1f(U.uAlpha,alpha==null?1:alpha);
     gl.drawArrays(gl.TRIANGLES,first||0,count||m.n);
   };
@@ -469,8 +469,17 @@ function mjgDrawGL(g,s,W,H,tm){
   for(const [x,y,z,rx,rz,a] of shadows)draw(M.blob,x,y,z,rx,1,rz,0,one,a);
   // luge + Père Noël (image)
   gl.depthMask(true);
-  const lift=air*.55,sz=.2,sxw=sx0,sy=syP+lift;
-  draw(M.luge,sxw,sy,sz,1,1,1,(s.lane-s.lx)*.3,TI(pos),1);
+  // rampe (v3.175) : la luge monte la pente (tangage), décolle, plane (nez qui s'abaisse), retombe et se rééquilibre
+  const RL=.52,SL=.375,hR=u=>SL*Math.max(0,Math.min(.8,u));let tang=0,lift=0;
+  if(s.air){const a=Math.min(1,s.air.t/s.air.dur);tang=.27-.5*a;lift=.165*(1-a)+.55*Math.sin(Math.PI*a)}
+  else{
+    for(let k=Math.floor(pos)-1;k<=Math.floor(pos)+2;k++){const Rk=s.rows[k];
+      if(Rk&&Rk.r===s.lane&&k<=s.N){const xc=pos+.2-(k-.4),hf=hR(xc+RL),hr=hR(xc-RL);if(xc+RL>0&&xc-RL<.8){tang=Math.atan2(hf-hr,2*RL);lift=(hf+hr)/2}}}
+    if(s.pop>0&&!lift){const tau=.35-s.pop;tang=-.23*Math.exp(-9*tau)*Math.cos(15*tau)}
+  }
+  if(tang<0)lift=Math.max(lift,RL*Math.sin(-tang));         // le nez ne s'enfonce jamais dans la neige
+  const sz=.2,sxw=sx0,sy=syP+lift,cpt=Math.cos(tang),spt=Math.sin(tang);
+  draw(M.luge,sxw,sy,sz,1,1,1,(s.lane-s.lx)*.3,TI(pos),1,undefined,undefined,tang);
   // sprites : Père Noël, poussière de neige, halos
   gl.depthMask(false);gl.useProgram(G.p2);const U2=G.u2;gl.uniformMatrix4fv(U2.uVP,false,VP);gl.uniform1i(U2.uT,0);gl.activeTexture(gl.TEXTURE0);
   const aq=gl.getAttribLocation(G.p2,'aQ');gl.bindBuffer(gl.ARRAY_BUFFER,G.qb);gl.enableVertexAttribArray(aq);gl.vertexAttribPointer(aq,2,gl.FLOAT,false,0,0);
@@ -484,7 +493,11 @@ function mjgDrawGL(g,s,W,H,tm){
   let al=1;if(s.inv>0&&s.inv<=.55&&Math.floor(s.t*14)%2===0)al=.5;
   let hh=.62;if(s.pop>0)hh*=1+Math.sin((1-s.pop/.35)*Math.PI)*.1;
   const shk=s.inv>.55?Math.sin(s.t*60)*.03:0;
-  const im=MJ.img[key];if(im&&im.naturalWidth){const tx=mjglTex(key),tn2=TI(pos);spr(tx,sx0+shk,sy+.1,sz-.1,hh*im.naturalWidth/im.naturalHeight,hh,dl*.16,1,al,[Math.min(1,tn2[0]),Math.min(1,tn2[1]),Math.min(1,tn2[2])])}
+  const im=MJ.img[key];if(im&&im.naturalWidth){const tx=mjglTex(key),tn2=TI(pos);spr(tx,sx0+shk,sy+.1*(cpt-spt),sz-.1*(spt+cpt),hh*im.naturalWidth/im.naturalHeight,hh,dl*.16,1,al,[Math.min(1,tn2[0]),Math.min(1,tn2[1]),Math.min(1,tn2[2])])}
+  if(s.pw&&s.pw.length){const tq=TI(pos),pt=[Math.min(1,tq[0]*.9+.12),Math.min(1,tq[1]*.9+.12),Math.min(1,tq[2]*.9+.14)];
+    for(let i=0;i<s.pw.length;i++){const p=s.pw[i],k=p.a/p.L,fa=Math.min(1,p.a*14)*Math.pow(1-k,1.2),sz2=p.r*(1+1.5*k);
+      if(p.r>.22)spr(ht,sx0+p.x+.03,syP+p.y-.04,.22+p.z,sz2*1.1,sz2*1.1,0,1,fa*.5,[.55*tq[0],.66*tq[1],.86*tq[2]]);   // ombre bleutée = volume
+      spr(ht,sx0+p.x,syP+p.y,.2+p.z,sz2,sz2,0,1,fa*(i%3?.95:.7),pt)}}
   for(const [x,y,z,r,c] of glows)spr(ht,x,y,z,r,r,0,1,.55,[c[0]/255,c[1]/255,c[2]/255]);
   if(s.fin||r1>s.N&&s.N-pos<30){const x=mjgOff(s,s.N),yF=wy(s.N);spr(mjglSignTex(),x,yF+1.0,s.N-pos-.05,1.35,.42,0,-1,1,one)}
   gl.depthMask(true);gl.disable(gl.DEPTH_TEST);
