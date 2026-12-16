@@ -150,7 +150,7 @@ if (!ok) { console.error('ÉCHEC mini-jeu'); process.exit(1); }
   }
   let a = 0, ai = 0; for (let i = 0; i < N; i++) { const x = partiePont(true, 'idle'); if (x.done === 'win') a++; ch += x.chutes; if (partiePont(true, 'bot').done === 'win') ai++; }
   const bon = b === N && idle >= N * .95 && hasard <= N * .5 && a === N && ai === N && ch > 0;
-  console.log(`Pont de glace (réflexe) : adultes réactifs ${b}/${N} gagnent, immobiles perdent ${idle}/${N}, au hasard gagnent ${hasard}/${N} ; Alix immobile gagne ${a}/${N} (${ch} chutes), réactif ${ai}/${N}`, bon ? 'OK' : 'ÉCHEC');
+  console.log(`Pont de glace (réflexe) : adultes réactifs ${b}/${N} gagnent, immobiles perdent ${idle}/${N}, au hasard gagnent ${hasard}/${N} ; Alix immobile gagne ${a}/${N} (plus garanti : 6 cœurs) (${ch} chutes), réactif ${ai}/${N}`, bon ? 'OK' : 'ÉCHEC');
   if (!bon) process.exitCode = 1;
   // dalle fragile : cœur perdu, dalle disparue, la partie continue
   const s = T.mjpNew(false); s.rows[1].sl.forEach((x, i) => { x.bad = i === 1; });
@@ -184,8 +184,8 @@ if (!ok) { console.error('ÉCHEC mini-jeu'); process.exit(1); }
     if (partieLuge(false, 'hasard').done === 'win') hasard++;
   }
   let a = 0, ai = 0; for (let i = 0; i < N; i++) { const x = partieLuge(true, 'idle'); if (x.done === 'win') a++; ch += x.hits; if (partieLuge(true, 'bot').done === 'win') ai++; }
-  const bon = b >= N * .5 && idle >= N * .95 && hasard <= N * .3 && a === N && ai === N && ch > 0;
-  console.log(`Luge (réflexe) : adultes réactifs ${b}/${N} gagnent (${(portes / N).toFixed(1)} portes), immobiles perdent ${idle}/${N}, au hasard gagnent ${hasard}/${N} ; Alix immobile gagne ${a}/${N} (${ch} chocs), réactif ${ai}/${N}`, bon ? 'OK' : 'ÉCHEC');
+  const bon = b >= N * .5 && idle >= N * .95 && hasard <= N * .3 && ai === N && ch > 0;
+  console.log(`Luge (réflexe) : adultes réactifs ${b}/${N} gagnent (${(portes / N).toFixed(1)} portes), immobiles perdent ${idle}/${N}, au hasard gagnent ${hasard}/${N} ; Alix immobile gagne ${a}/${N} (plus garanti : 6 cœurs) (${ch} chocs), réactif ${ai}/${N}`, bon ? 'OK' : 'ÉCHEC');
   if (!bon) process.exitCode = 1;
   // un obstacle sur sa voie : cœur perdu, la partie continue ; une voie libre : rien
   const s = T.mjgNew(false); for (const R of s.rows) { R.o = []; R.g = -1; R.r = -1; R.st = -1; }

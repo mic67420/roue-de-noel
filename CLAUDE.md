@@ -510,3 +510,6 @@ Les arches de glace (« portiques », vue bouchée) sont supprimées. **2 tunnel
 
 ## v3.172 : renne « C » et hérisson à gros piquants (choisis par Mic sur planches de comparaison)
 `mjglMeshes` (`2-minijeu-luge-gl.js`) : **renne** aux proportions « C » (corps long .76, jambes cuisse .31 + canon .36, cou moyen avec collerette claire, tête fine, bois à perche et 3 andouillers, queue claire), 6 poses de marche inchangées. **Hérisson** : 73 gros piquants (boucle de Fibonacci `n=95`, piquants épais couchés un peu vers l'arrière, pointes claires) au lieu de plus de 500, **grosse tête** (rayon .11, museau .15), grands yeux, oreilles roses ; 2 poses de pattes. Planches de comparaison (hors dépôt) : `/tmp/prop/prop.js`. Capture de contrôle : `/tmp/de/lg4.js`.
+
+## v3.173 : luge d'Alix = parcours complet de 1 min 30, vitesse constante +50 %, 6 cœurs (demande de Mic)
+`MJG_ALIX` : `v0=v1=3,5` rangées/s (constante jusqu'au bout, ≈ +50 % de la vitesse moyenne d'avant), `T` 90 s. 6 cœurs (`lives:easy?6:3`) : un choc coûte un cœur chez Alix aussi (avant : seulement le ralentissement) ; 0 cœur = perdu ; 6 étoiles ramassées = +1 cœur (aussi pour Alix). Adultes inchangés. Test `test-minijeu.js` : « Alix immobile gagne » n'est plus garanti, seul le robot réactif doit toujours gagner.
