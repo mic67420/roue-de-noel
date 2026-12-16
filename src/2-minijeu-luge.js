@@ -9,7 +9,7 @@
    Adultes : 3 cœurs, ≈ 60 s, 12 portes, il en faut 9 pour gagner, vitesse 3,6 → 16 rangées/s (courbe convexe, v3.104), obstacles de plus en plus serrés (jamais impossibles à atteindre à une voie par appui).
    Alix : vitesse 1,8 → 3,2, pas de chrono ni de cœurs (un choc ne fait que ralentir), 3 portes larges (bonus), il gagne en arrivant en bas.
    Règles : mjgNew / mjgUpdate / mjgLane (testables sans écran) ; dessin : mjgDraw. Tout est dessiné en code (sauf le Père Noël, images déjà embarquées). */
-const MJG_ADU={v0:3.6,v1:16,e:2.2,T:60,gap0:.8,gap1:.33,gates:12,need:9,ramps:5},MJG_ALIX={v0:3.5,v1:3.5,e:1,T:90,gap0:1.6,gap1:1.2,gates:3,need:0,ramps:4};   // v3.104 : adultes 3,6 → 16 rangées/s, courbe très convexe
+const MJG_ADU={v0:3.6,v1:16,e:2.2,T:120,gap0:.8,gap1:.33,gates:24,need:18,ramps:10},MJG_ALIX={v0:3.5,v1:3.5,e:1,T:120,gap0:1.6,gap1:1.2,gates:4,need:0,ramps:5};   // v3.104 : adultes 3,6 → 16 rangées/s, courbe très convexe
 const MJG_D0=2.6,MJG_FIN=2;
 function mjgV(t,easy){const P=easy?MJG_ALIX:MJG_ADU,p=Math.min(1,t/P.T);return(P.v0+(P.v1-P.v0)*Math.pow(p,P.e))*(easy?1:MJK())}
 function mjgOff(s,r){return(Math.sin(r*.035+s.ph[0])+.5*Math.sin(r*.09+s.ph[1]))*Math.min(1,Math.max(0,(r-8)/25))}   // décalage latéral de la piste (virages), en voies
@@ -28,7 +28,7 @@ function mjgNew(easy){mjgWarm();
   for(let k=0;k<=N+2;k++)rows.push({o:[],g:-1,gs:null,r:-1,st:-1,stg:false});
   const vAt=k=>mjgV(tr[Math.min(k,tr.length-1)],easy),lib=new Array(N+3).fill(false),gateRows=[];
   // v3.171 : 2 tunnels dans la montagne (≈ 8 s chacun) ; dans un tunnel les rennes sont remplacés par des hérissons
-  const tun=[];for(const [f0,f1] of[[.37,.50],[.72,.85]]){let a=tr.findIndex(x=>x>=f0*P.T),b=tr.findIndex(x=>x>=f1*P.T);if(a<0)a=N-40;if(b<0||b>N-10)b=N-10;if(b-a>=8)tun.push({a,b})}
+  const tun=[];for(const [f0,f1] of[[.2,.265],[.5,.565],[.8,.865]]){let a=tr.findIndex(x=>x>=f0*P.T),b=tr.findIndex(x=>x>=f1*P.T);if(a<0)a=N-40;if(b<0||b>N-10)b=N-10;if(b-a>=8)tun.push({a,b})}
   const inTun=k=>tun.some(T=>k>=T.a&&k<=T.b);
   for(let i=0;i<P.gates;i++){const k=Math.round(14+(N-30)*(i+.5)/P.gates+(Math.random()-.5)*4);rows[k].g=Math.floor(Math.random()*4);gateRows.push(k)}
   for(let i=0;i<P.ramps;i++){
