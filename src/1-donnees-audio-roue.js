@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.167';
+const VERSION='3.168';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -300,8 +300,8 @@ class Roue{
   zoomTo(z){this.zt=z}
   resize(){
     const r=this.cv.getBoundingClientRect();if(r.width<10)return;
-    const S=Math.round(r.width*Math.min(window.devicePixelRatio||1,2.5));   // v3.129 : roues toujours nettes (la baisse de qualité auto ne touche plus leur résolution)
-    if(S===this.S)return;this.S=S;this.cv.width=S;this.cv.height=S;this.R=S*this.o.rf;this.build();
+    const k=Math.min(window.devicePixelRatio||1,2.5),S=Math.round((r.height||r.width)*k),Wc=Math.round(r.width*k);   // v3.129 : roues toujours nettes ; v3.168 : la toile peut être plus LARGE que haute (S = côté de la roue, Wc = largeur de la toile)
+    if(S===this.S&&Wc===this.Wc)return;this.S=S;this.Wc=Wc;this.cv.width=Wc;this.cv.height=S;this.R=S*this.o.rf;this.build();
   }
   setSegs(a){this.segs=a;this.n=a.length;this.s=360/this.n;this.w=Math.min(3.2,this.s*.45);this.lastK=null;this.rest();this.build()}
   dc(){const P=this.P;return Math.asin(Math.min(1,(P.pr+P.rt)/P.rp))/RAD+.3}   // demi-largeur (°) de la zone où un picot touche l'aiguille
@@ -390,9 +390,9 @@ class Roue{
     this.fa=clamp(this.fa,-.5,1.3);this.th=this.fa*.45;
   }
   draw(t){
-    const g=this.g,S=this.S;if(!S)return;g.clearRect(0,0,S,S);
+    const g=this.g,S=this.S;if(!S)return;const Wc=this.Wc||S;g.clearRect(0,0,Wc,S);
     const c=S/2,R=this.R,z=this.zoom;
-    g.save();
+    g.save();g.translate(Math.round((Wc-S)/2),0);   // v3.168 : la roue est centrée dans une toile aussi large que l'écran : le zoom n'est plus rogné sur les côtés
     if(z>1.001){const k=Math.min(1,(z-1)/(this.Zmax-1)),px=c,py=c-R*.97,qy=c*.74;g.translate(px,py+(qy-py)*k);g.scale(z,z);g.translate(-px,-py)}
     // ombre portée
     const sh=g.createRadialGradient(c,c,R*1.05,c,c,R*1.32);sh.addColorStop(0,'rgba(0,0,0,.6)');sh.addColorStop(1,'rgba(0,0,0,0)');

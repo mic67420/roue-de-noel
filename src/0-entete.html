@@ -70,7 +70,7 @@ body:has(#intro.on){background:radial-gradient(ellipse at 50% 0%,#0a1240 0%,#050
 .chip.on{transform:scale(1.07);box-shadow:0 0 3vh var(--c),inset 0 0 1.2vh var(--c);background:rgba(40,50,120,.92)}
 .starT{animation:pulseTxt 1.6s infinite;transform-origin:100px 20px}
 #wheelBox{width:min(96vh,58vw);height:min(96vh,58vw);position:relative}
-#wheelBox canvas{width:100%;height:100%}
+#wheelBox canvas{pointer-events:none;position:absolute;top:0;left:50%;width:100vw;height:100%;transform:translateX(-50%)}   /* v3.168 : toile aussi large que l'écran (zoom sans rognage) */
 #wheelBox.pulse{animation:wpulse .6s}
 #deStage{position:fixed;inset:0;width:100%;height:100%;z-index:6;display:none;pointer-events:none}
 #game.deMode~#deStage{display:block}

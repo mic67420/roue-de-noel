@@ -260,7 +260,7 @@ $('game').addEventListener('pointerdown',e=>{
   if(w===small&&!small.hit(e.clientX,e.clientY)){toast('Attrape le dé avec le doigt !');return}   // v3.166 : on saisit le dé, on fait le geste, le dé part quand on relève le doigt
   if(w===small)small.grab(e.clientX,e.clientY);
   const r=w.cv.getBoundingClientRect();
-  GST={id:e.pointerId,w,cx:r.left+r.width/2,cy:r.top+r.height/2,Rpx:Math.max(40,w.R*r.width/Math.max(1,w.S)),x0:e.clientX,y0:e.clientY,moved:false,a:null,pts:[],px:[[performance.now(),e.clientX,e.clientY]],len:0,lx:e.clientX,ly:e.clientY};
+  GST={id:e.pointerId,w,cx:r.left+r.width/2,cy:r.top+r.height/2,Rpx:Math.max(40,w.R*(r.height||r.width)/Math.max(1,w.S)),x0:e.clientX,y0:e.clientY,moved:false,a:null,pts:[],px:[[performance.now(),e.clientX,e.clientY]],len:0,lx:e.clientX,ly:e.clientY};
   GST.a=Math.atan2(e.clientY-GST.cy,e.clientX-GST.cx);GST.tot=0;
   trlStart(e.clientX,e.clientY);
 });
