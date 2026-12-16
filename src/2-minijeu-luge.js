@@ -60,8 +60,8 @@ function mjgNew(easy){mjgWarm();
     }
     if(!bloques)bloques=[[0,1,2,3].filter(c=>c!==sure&&!gz.includes(c))[0]].filter(c=>c!=null);
     for(const c of bloques){
-      const dedans=inTun(k),kind=(dedans?['rock','trunk','hog','hog']:thK(k)===4?['rock','stal','stal','hog']:['rock','trunk','snow','deer'])[Math.floor(Math.random()*4)],o={kind,lane:c,seed:Math.random()*100,hit:false};
-      if(kind==='deer'||kind==='hog'){const autres=[0,1,2,3].filter(x=>x!==c);o.from=autres[Math.floor(Math.random()*autres.length)]}
+      const dedans=inTun(k),kind=(dedans?['rock','trunk','hog','hog']:thK(k)===4?['rock','stal','stal','hog']:['rock','trunk','snow',Math.random()<.5?'fox':'deer'])[Math.floor(Math.random()*4)],o={kind,lane:c,seed:Math.random()*100,hit:false};
+      if(kind==='deer'||kind==='hog'||kind==='fox'){const autres=[0,1,2,3].filter(x=>x!==c);o.from=autres[Math.floor(Math.random()*autres.length)]}
       rows[k].o.push(o);
     }
     const libres=[0,1,2,3].filter(c=>!bloques.includes(c)).sort((x,y)=>Math.abs(x-sure)-Math.abs(y-sure));
@@ -528,9 +528,9 @@ function mjgDraw(g,s,W,H,tm){
     if(R.st>=0&&!R.stg){const q=P(R.st,r);mjgStar(g,q[0],q[1]-cw*.55*f+Math.sin(tm*4+r)*cw*.03*f,cw*.13*f,tm*2+r,tm)}
     // obstacles
     if(R&&R.o.length)for(const o of R.o){
-      if(o.hit&&o.kind!=='deer'&&o.kind!=='hog'&&r<pos+1)g.globalAlpha=.55;
+      if(o.hit&&o.kind!=='deer'&&o.kind!=='hog'&&o.kind!=='fox'&&r<pos+1)g.globalAlpha=.55;
       let c=o.lane,mv=false,dir=1;
-      if(o.kind==='deer'||o.kind==='hog'){const q=Math.max(0,Math.min(1,(8-(r-pos))/6));c=o.from+(o.lane-o.from)*q;mv=q>0&&q<1;dir=o.lane>=o.from?1:-1;if(o.lane===o.from)dir=1}
+      if(o.kind==='deer'||o.kind==='hog'||o.kind==='fox'){const q=Math.max(0,Math.min(1,(8-(r-pos))/6));c=o.from+(o.lane-o.from)*q;mv=q>0&&q<1;dir=o.lane>=o.from?1:-1;if(o.lane===o.from)dir=1}
       const q=P(c,r),sz=cw*f*(easy?1.25:1);
       if(o.kind==='rock'||o.kind==='stal')mjgRock(g,q[0],q[1],sz,o.seed);else if(o.kind==='trunk')mjgTrunk(g,q[0],q[1],sz);
       else if(o.kind==='snow')mjgSnowman(g,q[0],q[1],sz);else mjgDeer(g,q[0],q[1],sz,tm,dir,mv);
@@ -565,7 +565,7 @@ function mjLugeClassique(me){
   return mjRunner(me,{
     mode:'2D',
     son:{voie:[['whoosh_swipe',1.4,.2]],porte:[['chime',1.2,.5]],rate:[['thud_snow',.8,.35]],saut:[['whoosh_deep',1.1,.55],['sleigh_bells',1,.5,.05]],atterri:[['thud_snow',1,.5]],etoile:[['twinkle',1.2,.5]],coeur:[['bells_hit',1.1,.6]],
-      'choc.rock':[['hit_crate',1,.8]],'choc.stal':[['ice_crack',1,.8],['hit_crate',1.2,.5]],'choc.trunk':[['ob_treefall',1,.6],['hit_crate',.8,.6]],'choc.snow':[['snowball_hit2',.8,.8]],'choc.deer':[['reindeer',1,.6],['thud_snow',.9,.6]],
+      'choc.rock':[['hit_crate',1,.8]],'choc.stal':[['ice_crack',1,.8],['hit_crate',1.2,.5]],'choc.trunk':[['ob_treefall',1,.6],['hit_crate',.8,.6]],'choc.snow':[['snowball_hit2',.8,.8]],'choc.deer':[['reindeer',1,.6],['thud_snow',.9,.6]],'choc.fox':[['thud_snow',1.3,.7],['hit_crate',1.5,.4]],
       fin:[['fireworks',1,.7],['hohoho',1,.8]]},
     nouveau:mjgNew,maj:mjgUpdate,dessin:mjgDraw,hud:mjgHud,
     boutons:true,boutonsAlix:true,moitie:true,bouton:(s,c)=>mjgMove(s,c==='l'?-1:1),   // adultes : moitié gauche / droite de l'écran = une voie

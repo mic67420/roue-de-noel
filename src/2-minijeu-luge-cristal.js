@@ -210,5 +210,42 @@ function mkLamp(){
   gl.push([.28,2.3,0,1.6,[255,200,115]]);gbAppend(b,smOut(m));return{mesh:b,glows:gl};
 }
 
-return{SMnew,smv,smf,smq,smOut,chain,smLoft,smBall,mulb,vn,sstep,V3,mkBirch,mkStall,mkXmasTree,mkLamp,mkCrystals,mkStalactite,mkStalCluster,mkShards,mkRing,mkCaveRock,CRY_PAL};
+/* ===== v3.184 : RENARD (trot, 2 segments par patte) ===== */
+const rgb=(r,g,b,e)=>mjglV(r,g,b,e);
+/* ===== RENARD ===== (regarde vers +x, pieds à y=0) */
+const furN=(p,s,a)=>1+vn(p[0]*13+s,p[1]*13,p[2]*13,4)*(a||.07);
+function mkFox(phase){
+  const m=SMnew(),RU=[206,92,34],RD=[176,70,24],WH=[247,242,232],BK=[36,30,30];
+  const C=(c,p,k)=>{const f=furN(p,0)*(k||1);return rgb(c[0]*f,c[1]*f,c[2]*f)};
+  const mixc=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+  // corps
+  smLoft(m,chain([{c:[-.38,.37,0],rx:.03,ry:.04},{c:[-.31,.40,0],rx:.075,ry:.10},{c:[-.15,.42,0],rx:.10,ry:.125},{c:[.06,.43,0],rx:.105,ry:.13},{c:[.22,.45,0],rx:.10,ry:.14},{c:[.33,.47,0],rx:.07,ry:.11},{c:[.39,.50,0],rx:.04,ry:.07}],26),24,
+    (i,j,ph,p)=>{const dn=Math.sin(ph),ch=sstep(.18,.3,p[0]);let c=mixc(RD,RU,sstep(.5,-.3,dn));c=mixc(c,WH,Math.max(sstep(-.1,-.55,dn)*.9,ch*sstep(.1,-.6,dn)));return C(c,p)},
+    {disp:(p)=>vn(p[0]*11,p[1]*11,p[2]*11,7)*.007});
+  // cou + tête
+  smLoft(m,chain([{c:[.30,.49,0],rx:.062,ry:.085},{c:[.40,.57,0],rx:.052,ry:.07},{c:[.49,.605,0],rx:.06,ry:.064},{c:[.56,.59,0],rx:.054,ry:.054},{c:[.66,.558,0],rx:.027,ry:.029},{c:[.72,.547,0],rx:.015,ry:.017},{c:[.745,.545,0],rx:.004,ry:.005}],22),20,
+    (i,j,ph,p)=>{const dn=Math.sin(ph),t=i/22;let c=mixc(RU,WH,sstep(.1,-.45,dn));if(t>.8)c=mixc(c,[RU[0],RU[1],RU[2]],0);c=mixc(c,WH,sstep(.62,.78,p[0])*sstep(.3,-.3,dn)*.6);
+      if(p[0]>.72)c=mixc(c,BK,sstep(.72,.735,p[0]));return C(c,p)});
+  // yeux, nez
+  for(const s of[-1,1]){smBall(m,[.585,.607,s*.047],.012,.013,.008,10,rgb(20,16,14));smBall(m,[.592,.612,s*.05],.004,.004,.003,6,rgb(250,250,250))}
+  smBall(m,[.742,.545,0],.014,.012,.014,10,rgb(16,14,14));
+  // oreilles (noires au dos, rousses à l'intérieur)
+  for(const s of[-1,1]){const b=[.46,.645,s*.043],d=V3.norm([-.25,1,s*.3]);
+    smLoft(m,chain([{c:b,rx:.033,ry:.012},{c:V3.add(b,V3.mul(d,.05)),rx:.028,ry:.011},{c:V3.add(b,V3.mul(d,.11)),rx:.004,ry:.003}],8),12,(i,j,ph,p)=>{const f=Math.cos(ph)*s>0?1:0;return f?rgb(210,120,70):rgb(44,30,26)})}
+  // queue (le « balai ») avec le bout blanc
+  smLoft(m,chain([{c:[-.32,.40,0],rx:.04,ry:.05},{c:[-.47,.43,0],rx:.055,ry:.06},{c:[-.68,.43,0],rx:.088,ry:.092},{c:[-.88,.385,0],rx:.088,ry:.092},{c:[-1.03,.32,0],rx:.055,ry:.058},{c:[-1.13,.27,0],rx:.012,ry:.012}],30),20,
+    (i,j,ph,p)=>{const t=i/30,dn=Math.sin(ph);let c=mixc(RU,RD,sstep(.0,.5,dn)*.5);c=mixc(c,[240,130,64],sstep(-.2,-.9,dn)*.5);c=mixc(c,[70,50,44],sstep(.5,.7,t)*sstep(.62,.7,t)*.0);c=mixc(c,WH,sstep(.74,.82,t));return C(c,p)},
+    {disp:(p)=>vn(p[0]*9,p[1]*9,p[2]*9,8)*.008});
+  // pattes (2 segments), trot en 4 phases
+  const A=(ph)=>.62*Math.sin(ph*TAU),Cs=ph=>Math.cos(ph*TAU);
+  const legs=[[.24,.065,phase],[.24,-.065,phase+.5],[-.25,.07,phase+.5],[-.25,-.07,phase]];
+  legs.forEach(([hx,z,ph],li)=>{const rear=hx<0,a=A(ph),lift=Math.max(0,Cs(ph)),H=[hx,.35,z],M=[hx+Math.sin(a)*.17+(rear?-.02:0),.35-Math.cos(a)*.17,z],b=a*.5-.85*lift*(rear?-.6:1)*1+(rear?.3:0),F=[M[0]+Math.sin(b)*.17,M[1]-Math.cos(b)*.17,z];
+    if(rear)smBall(m,[hx+.02,.39,z*.9],.085,.105,.06,14,(p)=>C(RU,p));
+    limb(m,H,M,F,rear?.05:.04,.026,.02,10,(i,j,ph2,p)=>{const t=i/10;return C(mixc(RU,BK,sstep(.35,.55,t)),p)});
+    smBall(m,[F[0]+.018,F[1]-.006,z],.04,.022,.026,10,rgb(30,26,26))});
+  // pose au sol
+  let mn=1e9;for(const p of m.V)mn=Math.min(mn,p[1]);smMove(m,0,-mn,0);
+  return smOut(m);
+}
+return{SMnew,smv,smf,smq,smOut,chain,smLoft,smBall,mulb,vn,sstep,V3,mkBirch,mkFox,mkStall,mkXmasTree,mkLamp,mkCrystals,mkStalactite,mkStalCluster,mkShards,mkRing,mkCaveRock,CRY_PAL};
 })();

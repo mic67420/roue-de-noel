@@ -278,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.183';
+const VERSION='3.184';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -2793,7 +2793,44 @@ function mkLamp(){
   gl.push([.28,2.3,0,1.6,[255,200,115]]);gbAppend(b,smOut(m));return{mesh:b,glows:gl};
 }
 
-return{SMnew,smv,smf,smq,smOut,chain,smLoft,smBall,mulb,vn,sstep,V3,mkBirch,mkStall,mkXmasTree,mkLamp,mkCrystals,mkStalactite,mkStalCluster,mkShards,mkRing,mkCaveRock,CRY_PAL};
+/* ===== v3.184 : RENARD (trot, 2 segments par patte) ===== */
+const rgb=(r,g,b,e)=>mjglV(r,g,b,e);
+/* ===== RENARD ===== (regarde vers +x, pieds à y=0) */
+const furN=(p,s,a)=>1+vn(p[0]*13+s,p[1]*13,p[2]*13,4)*(a||.07);
+function mkFox(phase){
+  const m=SMnew(),RU=[206,92,34],RD=[176,70,24],WH=[247,242,232],BK=[36,30,30];
+  const C=(c,p,k)=>{const f=furN(p,0)*(k||1);return rgb(c[0]*f,c[1]*f,c[2]*f)};
+  const mixc=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+  // corps
+  smLoft(m,chain([{c:[-.38,.37,0],rx:.03,ry:.04},{c:[-.31,.40,0],rx:.075,ry:.10},{c:[-.15,.42,0],rx:.10,ry:.125},{c:[.06,.43,0],rx:.105,ry:.13},{c:[.22,.45,0],rx:.10,ry:.14},{c:[.33,.47,0],rx:.07,ry:.11},{c:[.39,.50,0],rx:.04,ry:.07}],26),24,
+    (i,j,ph,p)=>{const dn=Math.sin(ph),ch=sstep(.18,.3,p[0]);let c=mixc(RD,RU,sstep(.5,-.3,dn));c=mixc(c,WH,Math.max(sstep(-.1,-.55,dn)*.9,ch*sstep(.1,-.6,dn)));return C(c,p)},
+    {disp:(p)=>vn(p[0]*11,p[1]*11,p[2]*11,7)*.007});
+  // cou + tête
+  smLoft(m,chain([{c:[.30,.49,0],rx:.062,ry:.085},{c:[.40,.57,0],rx:.052,ry:.07},{c:[.49,.605,0],rx:.06,ry:.064},{c:[.56,.59,0],rx:.054,ry:.054},{c:[.66,.558,0],rx:.027,ry:.029},{c:[.72,.547,0],rx:.015,ry:.017},{c:[.745,.545,0],rx:.004,ry:.005}],22),20,
+    (i,j,ph,p)=>{const dn=Math.sin(ph),t=i/22;let c=mixc(RU,WH,sstep(.1,-.45,dn));if(t>.8)c=mixc(c,[RU[0],RU[1],RU[2]],0);c=mixc(c,WH,sstep(.62,.78,p[0])*sstep(.3,-.3,dn)*.6);
+      if(p[0]>.72)c=mixc(c,BK,sstep(.72,.735,p[0]));return C(c,p)});
+  // yeux, nez
+  for(const s of[-1,1]){smBall(m,[.585,.607,s*.047],.012,.013,.008,10,rgb(20,16,14));smBall(m,[.592,.612,s*.05],.004,.004,.003,6,rgb(250,250,250))}
+  smBall(m,[.742,.545,0],.014,.012,.014,10,rgb(16,14,14));
+  // oreilles (noires au dos, rousses à l'intérieur)
+  for(const s of[-1,1]){const b=[.46,.645,s*.043],d=V3.norm([-.25,1,s*.3]);
+    smLoft(m,chain([{c:b,rx:.033,ry:.012},{c:V3.add(b,V3.mul(d,.05)),rx:.028,ry:.011},{c:V3.add(b,V3.mul(d,.11)),rx:.004,ry:.003}],8),12,(i,j,ph,p)=>{const f=Math.cos(ph)*s>0?1:0;return f?rgb(210,120,70):rgb(44,30,26)})}
+  // queue (le « balai ») avec le bout blanc
+  smLoft(m,chain([{c:[-.32,.40,0],rx:.04,ry:.05},{c:[-.47,.43,0],rx:.055,ry:.06},{c:[-.68,.43,0],rx:.088,ry:.092},{c:[-.88,.385,0],rx:.088,ry:.092},{c:[-1.03,.32,0],rx:.055,ry:.058},{c:[-1.13,.27,0],rx:.012,ry:.012}],30),20,
+    (i,j,ph,p)=>{const t=i/30,dn=Math.sin(ph);let c=mixc(RU,RD,sstep(.0,.5,dn)*.5);c=mixc(c,[240,130,64],sstep(-.2,-.9,dn)*.5);c=mixc(c,[70,50,44],sstep(.5,.7,t)*sstep(.62,.7,t)*.0);c=mixc(c,WH,sstep(.74,.82,t));return C(c,p)},
+    {disp:(p)=>vn(p[0]*9,p[1]*9,p[2]*9,8)*.008});
+  // pattes (2 segments), trot en 4 phases
+  const A=(ph)=>.62*Math.sin(ph*TAU),Cs=ph=>Math.cos(ph*TAU);
+  const legs=[[.24,.065,phase],[.24,-.065,phase+.5],[-.25,.07,phase+.5],[-.25,-.07,phase]];
+  legs.forEach(([hx,z,ph],li)=>{const rear=hx<0,a=A(ph),lift=Math.max(0,Cs(ph)),H=[hx,.35,z],M=[hx+Math.sin(a)*.17+(rear?-.02:0),.35-Math.cos(a)*.17,z],b=a*.5-.85*lift*(rear?-.6:1)*1+(rear?.3:0),F=[M[0]+Math.sin(b)*.17,M[1]-Math.cos(b)*.17,z];
+    if(rear)smBall(m,[hx+.02,.39,z*.9],.085,.105,.06,14,(p)=>C(RU,p));
+    limb(m,H,M,F,rear?.05:.04,.026,.02,10,(i,j,ph2,p)=>{const t=i/10;return C(mixc(RU,BK,sstep(.35,.55,t)),p)});
+    smBall(m,[F[0]+.018,F[1]-.006,z],.04,.022,.026,10,rgb(30,26,26))});
+  // pose au sol
+  let mn=1e9;for(const p of m.V)mn=Math.min(mn,p[1]);smMove(m,0,-mn,0);
+  return smOut(m);
+}
+return{SMnew,smv,smf,smq,smOut,chain,smLoft,smBall,mulb,vn,sstep,V3,mkBirch,mkFox,mkStall,mkXmasTree,mkLamp,mkCrystals,mkStalactite,mkStalCluster,mkShards,mkRing,mkCaveRock,CRY_PAL};
 })();
 /* ============ LUGE : version WEBGL (v3.169) ============
    Mêmes règles que la luge classique (mjgNew / mjgUpdate / mjgCross du fichier 2-minijeu-luge.js) ; seul le DESSIN change :
@@ -3117,7 +3154,7 @@ function mjglMeshes(){
   {const C=CRL;
     for(let v=0;v<3;v++){M['cry'+v]=up(C.mkCrystals(v+2,v===0?7:9,v===1?1.5:1.1,null))}
     for(let v=0;v<2;v++)M['stal'+v]=up(C.mkStalactite(v+3,1.45,.2));
-    M.stalC=up(C.mkStalCluster(5));M.shards=up(C.mkShards(4));M.bir=[1,2,3,4].map(v=>up(C.mkBirch(v)));{const stl=[0,1].map(v=>{const o=C.mkStall(v);return{m:up(o.mesh),gl:o.glows}}),tre=C.mkXmasTree(1),lmp=C.mkLamp();
+    M.stalC=up(C.mkStalCluster(5));M.shards=up(C.mkShards(4));M.bir=[1,2,3,4].map(v=>up(C.mkBirch(v)));M.fox=[0,1,2,3,4,5].map(p=>up(C.mkFox(p/6)));{const stl=[0,1].map(v=>{const o=C.mkStall(v);return{m:up(o.mesh),gl:o.glows}}),tre=C.mkXmasTree(1),lmp=C.mkLamp();
       const lt=[0,1].map(v=>up(C.mkStall(v,true).mesh));M.stallLite=lt;M.stall=stl;M.xtree=up(tre.mesh);M.xtreeG=tre.glows;M.xlamp=up(lmp.mesh);M.xlampG=lmp.glows;M.mkInfo={stall:stl.map(s=>s.m.n),lite:lt.map(s=>s.n),tree:M.xtree.n,lamp:M.xlamp.n,g:[stl[0].gl.length,tre.glows.length,lmp.glows.length]}}M.ring=up(C.mkRing(.4,.55,[255,70,60]));
   }
   // luge Davos en bois (patins cintrés, volute à l'avant, assise tressée rouge / crème / noir)
@@ -3384,8 +3421,8 @@ function mjgDrawGL(g,s,W,H,tm){
     if(Rw.st>=0&&!Rw.stg){const x=wx(r,Rw.st-1.5),yy=y+.95+Math.sin(tm*4+r)*.07;draw(M.star,x,yy,z,.3,.3,.3,tm*2+r,one);glows.push([x,yy+.1,z,.9,[255,210,60]])}
     for(const o of Rw.o){
       let c=o.lane,mv=false,dir=1;
-      if(o.kind==='deer'||o.kind==='hog'){const q=Math.max(0,Math.min(1,(8-(r-pos))/6));c=o.from+(o.lane-o.from)*q;mv=q>0&&q<1;dir=o.lane>=o.from?1:-1;if(o.lane===o.from)dir=1}
-      const x=wx(r,c-1.5),sc=easy?1.25:1,al=(o.hit&&o.kind!=='deer'&&o.kind!=='hog'&&r<pos+1)?.55:1;
+      if(o.kind==='deer'||o.kind==='hog'||o.kind==='fox'){const q=Math.max(0,Math.min(1,(8-(r-pos))/6));c=o.from+(o.lane-o.from)*q;mv=q>0&&q<1;dir=o.lane>=o.from?1:-1;if(o.lane===o.from)dir=1}
+      const x=wx(r,c-1.5),sc=easy?1.25:1,al=(o.hit&&o.kind!=='deer'&&o.kind!=='hog'&&o.kind!=='fox'&&r<pos+1)?.55:1;
       if(o.kind==='rock')draw(M['rock'+(Math.floor(o.seed)%3)],x,y,z,sc*(1+o.seed%.2),sc,sc*(1+o.seed%.2),o.seed,tn,al);
       else if(o.kind==='trunk')draw(M.trunk,x,y,z,sc,sc,sc,0,tn,al);
       else if(o.kind==='snow')draw(M.snow,x,y,z,sc,sc,sc,0,tn,al);
@@ -3394,6 +3431,7 @@ function mjgDrawGL(g,s,W,H,tm){
           const hf=dd>9?6:dd>5.5?(dd-5.5)/3.5*6:0;
           if(dd<=9){draw(M['stal'+(Math.floor(o.seed)%2)],x,y+1.42*sc+hf,z,sc,sc,sc,o.seed,tn,al);if(dd<=5.5){draw(M.shards,x,y,z,sc*1.2,sc,sc*1.2,o.seed,tn,al)}}}}
       else if(o.kind==='hog')draw(M['hog'+(mv&&Math.floor(tm*9)%2?1:0)],x,y,z,dir*sc*.69,sc*.69,sc*.69,0,tn);
+      else if(o.kind==='fox')draw(M.fox[mv?Math.floor(tm*12+o.seed)%6:0],x,y,z,dir*sc*.88,sc*.88,sc*.88,0,tn);
       else draw(M['deer'+(mv?Math.floor(tm*7+o.seed)%6:0)],x,y,z,dir*sc*1.05,sc*1.05,sc,0,tn);
       shadows.push([x,y+.01,z,.42*sc,.3*sc,.28]);
     }
@@ -3475,7 +3513,7 @@ function mjLugeGL(me){
   if(!mjglInit())return mjLugeClassique(me);
   return mjRunner(me,{
     son:{voie:[['whoosh_swipe',1.4,.2]],porte:[['chime',1.2,.5]],rate:[['thud_snow',.8,.35]],saut:[['whoosh_deep',1.1,.55],['sleigh_bells',1,.5,.05]],atterri:[['thud_snow',1,.5]],etoile:[['twinkle',1.2,.5]],coeur:[['bells_hit',1.1,.6]],
-      'choc.rock':[['hit_crate',1,.8]],'choc.stal':[['ice_crack',1,.8],['hit_crate',1.2,.5]],'choc.trunk':[['ob_treefall',1,.6],['hit_crate',.8,.6]],'choc.snow':[['snowball_hit2',.8,.8]],'choc.deer':[['reindeer',1,.6],['thud_snow',.9,.6]],
+      'choc.rock':[['hit_crate',1,.8]],'choc.stal':[['ice_crack',1,.8],['hit_crate',1.2,.5]],'choc.trunk':[['ob_treefall',1,.6],['hit_crate',.8,.6]],'choc.snow':[['snowball_hit2',.8,.8]],'choc.deer':[['reindeer',1,.6],['thud_snow',.9,.6]],'choc.fox':[['thud_snow',1.3,.7],['hit_crate',1.5,.4]],
       fin:[['fireworks',1,.7],['hohoho',1,.8]]},
     nouveau:mjgNew,maj:mjgUpdate,dessin:mjgDrawGL,hud:mjgHud,mode:'WebGL',
     boutons:true,boutonsAlix:true,moitie:true,bouton:(s,c)=>mjgMove(s,c==='l'?-1:1),
@@ -3546,8 +3584,8 @@ function mjgNew(easy){mjgWarm();
     }
     if(!bloques)bloques=[[0,1,2,3].filter(c=>c!==sure&&!gz.includes(c))[0]].filter(c=>c!=null);
     for(const c of bloques){
-      const dedans=inTun(k),kind=(dedans?['rock','trunk','hog','hog']:thK(k)===4?['rock','stal','stal','hog']:['rock','trunk','snow','deer'])[Math.floor(Math.random()*4)],o={kind,lane:c,seed:Math.random()*100,hit:false};
-      if(kind==='deer'||kind==='hog'){const autres=[0,1,2,3].filter(x=>x!==c);o.from=autres[Math.floor(Math.random()*autres.length)]}
+      const dedans=inTun(k),kind=(dedans?['rock','trunk','hog','hog']:thK(k)===4?['rock','stal','stal','hog']:['rock','trunk','snow',Math.random()<.5?'fox':'deer'])[Math.floor(Math.random()*4)],o={kind,lane:c,seed:Math.random()*100,hit:false};
+      if(kind==='deer'||kind==='hog'||kind==='fox'){const autres=[0,1,2,3].filter(x=>x!==c);o.from=autres[Math.floor(Math.random()*autres.length)]}
       rows[k].o.push(o);
     }
     const libres=[0,1,2,3].filter(c=>!bloques.includes(c)).sort((x,y)=>Math.abs(x-sure)-Math.abs(y-sure));
@@ -4014,9 +4052,9 @@ function mjgDraw(g,s,W,H,tm){
     if(R.st>=0&&!R.stg){const q=P(R.st,r);mjgStar(g,q[0],q[1]-cw*.55*f+Math.sin(tm*4+r)*cw*.03*f,cw*.13*f,tm*2+r,tm)}
     // obstacles
     if(R&&R.o.length)for(const o of R.o){
-      if(o.hit&&o.kind!=='deer'&&o.kind!=='hog'&&r<pos+1)g.globalAlpha=.55;
+      if(o.hit&&o.kind!=='deer'&&o.kind!=='hog'&&o.kind!=='fox'&&r<pos+1)g.globalAlpha=.55;
       let c=o.lane,mv=false,dir=1;
-      if(o.kind==='deer'||o.kind==='hog'){const q=Math.max(0,Math.min(1,(8-(r-pos))/6));c=o.from+(o.lane-o.from)*q;mv=q>0&&q<1;dir=o.lane>=o.from?1:-1;if(o.lane===o.from)dir=1}
+      if(o.kind==='deer'||o.kind==='hog'||o.kind==='fox'){const q=Math.max(0,Math.min(1,(8-(r-pos))/6));c=o.from+(o.lane-o.from)*q;mv=q>0&&q<1;dir=o.lane>=o.from?1:-1;if(o.lane===o.from)dir=1}
       const q=P(c,r),sz=cw*f*(easy?1.25:1);
       if(o.kind==='rock'||o.kind==='stal')mjgRock(g,q[0],q[1],sz,o.seed);else if(o.kind==='trunk')mjgTrunk(g,q[0],q[1],sz);
       else if(o.kind==='snow')mjgSnowman(g,q[0],q[1],sz);else mjgDeer(g,q[0],q[1],sz,tm,dir,mv);
@@ -4051,7 +4089,7 @@ function mjLugeClassique(me){
   return mjRunner(me,{
     mode:'2D',
     son:{voie:[['whoosh_swipe',1.4,.2]],porte:[['chime',1.2,.5]],rate:[['thud_snow',.8,.35]],saut:[['whoosh_deep',1.1,.55],['sleigh_bells',1,.5,.05]],atterri:[['thud_snow',1,.5]],etoile:[['twinkle',1.2,.5]],coeur:[['bells_hit',1.1,.6]],
-      'choc.rock':[['hit_crate',1,.8]],'choc.stal':[['ice_crack',1,.8],['hit_crate',1.2,.5]],'choc.trunk':[['ob_treefall',1,.6],['hit_crate',.8,.6]],'choc.snow':[['snowball_hit2',.8,.8]],'choc.deer':[['reindeer',1,.6],['thud_snow',.9,.6]],
+      'choc.rock':[['hit_crate',1,.8]],'choc.stal':[['ice_crack',1,.8],['hit_crate',1.2,.5]],'choc.trunk':[['ob_treefall',1,.6],['hit_crate',.8,.6]],'choc.snow':[['snowball_hit2',.8,.8]],'choc.deer':[['reindeer',1,.6],['thud_snow',.9,.6]],'choc.fox':[['thud_snow',1.3,.7],['hit_crate',1.5,.4]],
       fin:[['fireworks',1,.7],['hohoho',1,.8]]},
     nouveau:mjgNew,maj:mjgUpdate,dessin:mjgDraw,hud:mjgHud,
     boutons:true,boutonsAlix:true,moitie:true,bouton:(s,c)=>mjgMove(s,c==='l'?-1:1),   // adultes : moitié gauche / droite de l'écran = une voie
