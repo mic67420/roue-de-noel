@@ -78,19 +78,19 @@ const W=(r,g,bl,e)=>mjglV(r,g,bl,e);
 
 /* ===== BOULEAU enneigé ===== */
 function mkBirch(v){
-  const m=SMnew(),r=mulb(v*17+3),H=3.1+r()*.9,lean=[(r()-.5)*.4,(r()-.5)*.4],ph=r()*6,N=70,rings=[];
+  const m=SMnew(),r=mulb(v*17+3),H=3.1+r()*.9,lean=[(r()-.5)*.4,(r()-.5)*.4],ph=r()*6,N=48,rings=[];
   for(let i=0;i<=N;i++){const t=i/N,fl=1+Math.max(0,.14-t)*6;rings.push({c:[Math.sin(t*2.6+ph)*.09*t+lean[0]*t*t,t*H,Math.cos(t*2.1+ph)*.08*t+lean[1]*t*t],rx:(.085*(1-.68*t)+.016)*fl,ry:(.085*(1-.68*t)+.016)*fl,t})}
-  smLoft(m,rings,24,(i,j,ph2,p,rg)=>{const t=rg.t,n=vn(Math.cos(ph2)*1.7+v*5,Math.sin(ph2)*1.7,i*.75,1),mk=sstep(.18,.34,n),
+  smLoft(m,rings,16,(i,j,ph2,p,rg)=>{const t=rg.t,n=vn(Math.cos(ph2)*1.7+v*5,Math.sin(ph2)*1.7,i*.75,1),mk=sstep(.18,.34,n),
       n2=vn(Math.cos(ph2)*5+v,Math.sin(ph2)*5,i*.35,2);let c=mixc3([240,237,228],[212,210,206],sstep(.2,.8,n2)*.5);
       c=mixc3(c,[34,30,32],mk*(1-sstep(.04,.1,t)*0));const rough=1-sstep(.03,.15,t);c=mixc3(c,[62,56,54],rough*(1-sstep(-.2,.5,n2)*.5));return W(c[0],c[1],c[2])},
     {disp:(p,i,j)=>vn(p[0]*30,p[1]*9,p[2]*30,4)*.004});
   const at=t=>rings[Math.round(Math.max(0,Math.min(1,t))*N)].c;
-  const nb=16;
+  const nb=12;
   for(let k=0;k<nb;k++){const t0=.14+r()*.82,P0=at(t0),az=r()*TAU,L=(.55+(1-t0)*1.0)*(.8+r()*.5),dir=[Math.cos(az),0,Math.sin(az)],
       P1=V3.add(P0,[dir[0]*L*.30,L*.26,dir[2]*L*.30]),P2=V3.add(P1,[dir[0]*L*.34,L*.10,dir[2]*L*.34]),P3=V3.add(P2,[dir[0]*L*.30,-L*.06,dir[2]*L*.30]);
     const rr=.028*(1-t0*.4);const br=chain([{c:P0,rx:rr,ry:rr},{c:P1,rx:rr*.7,ry:rr*.7},{c:P2,rx:rr*.42,ry:rr*.42},{c:P3,rx:.006,ry:.006}],14);
     smLoft(m,br,8,(i,j,ph2,p,rg)=>{const c=mixc3([232,228,220],[86,64,56],sstep(.0,.35,rg.t));return W(c[0],c[1],c[2])});
-    for(let q=0;q<4;q++){const s=.3+q*.2,Pq=br[Math.round(s*14)].c,a2=az+(r()-.5)*1.6,l2=.28+r()*.34,D2=[Math.cos(a2),.55+r()*.3,Math.sin(a2)];
+    for(let q=0;q<3;q++){const s=.3+q*.25,Pq=br[Math.round(s*14)].c,a2=az+(r()-.5)*1.6,l2=.28+r()*.34,D2=[Math.cos(a2),.55+r()*.3,Math.sin(a2)];
       const T1=V3.add(Pq,V3.mul(V3.norm(D2),l2*.5)),T2=V3.add(T1,[D2[0]*l2*.5,-.03,D2[2]*l2*.5]);
       smLoft(m,chain([{c:Pq,rx:.009,ry:.009},{c:T1,rx:.0055,ry:.0055},{c:T2,rx:.0015,ry:.0015}],6),5,()=>W(70,54,48))}
     for(let q=1;q<=3;q++){const Pq=br[Math.round((.28+q*.2)*14)].c;smBall(m,[Pq[0],Pq[1]+.03,Pq[2]],.1+r()*.05,.03,.08+r()*.03,10,(p)=>{const k=1+vn(p[0]*30,p[1]*30,p[2]*30,3)*.02;return W(246*k,249*k,255)})}}
