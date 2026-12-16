@@ -55,6 +55,27 @@ function gbRot(b,from,ax,ang){
 }
 function gbMove(b,from,dx,dy,dz){for(let i=from*3;i<b.p.length;i+=3){b.p[i]+=dx;b.p[i+1]+=dy;b.p[i+2]+=dz}}
 function gbN(b){return b.p.length/3}
+/* v3.171 : membre = cylindre effilé entre deux points (pattes à 2 segments, épines), normales vers l'extérieur */
+function gbLimb(b,P0,P1,r0,r1,seg,c0,c1){
+  const dx=P1[0]-P0[0],dy=P1[1]-P0[1],dz=P1[2]-P0[2],L=Math.hypot(dx,dy,dz)||1,ax=[dx/L,dy/L,dz/L];
+  let u=Math.abs(ax[1])<.9?[0,1,0]:[1,0,0];let v=[ax[1]*u[2]-ax[2]*u[1],ax[2]*u[0]-ax[0]*u[2],ax[0]*u[1]-ax[1]*u[0]];const lv=Math.hypot(...v)||1;v=v.map(q=>q/lv);
+  u=[v[1]*ax[2]-v[2]*ax[1],v[2]*ax[0]-v[0]*ax[2],v[0]*ax[1]-v[1]*ax[0]];
+  const o=b.ctr;b.ctr=[(P0[0]+P1[0])/2,(P0[1]+P1[1])/2,(P0[2]+P1[2])/2];
+  const R=(P,r,a)=>[P[0]+(u[0]*Math.cos(a)+v[0]*Math.sin(a))*r,P[1]+(u[1]*Math.cos(a)+v[1]*Math.sin(a))*r,P[2]+(u[2]*Math.cos(a)+v[2]*Math.sin(a))*r];
+  for(let i=0;i<seg;i++){const a0=i/seg*6.2832,a1=(i+1)/seg*6.2832;gbQuad(b,R(P0,r0,a0),R(P0,r0,a1),R(P1,r1,a1),R(P1,r1,a0),c0,c0,c1||c0,c1||c0)}
+  b.ctr=o;
+}
+/* quadrilatère dont la normale est orientée vers l'axe (inward) ou à l'opposé de ctr */
+function gbQuadO(b,p0,p1,p2,p3,ctr,inward,c0,c1,c2,c3){
+  for(const [A,B,C,ca,cb,cc] of[[p0,p1,p2,c0,c1||c0,c2||c0],[p0,p2,p3,c0,c2||c0,c3||c0]]){
+    const ux=B[0]-A[0],uy=B[1]-A[1],uz=B[2]-A[2],vx=C[0]-A[0],vy=C[1]-A[1],vz=C[2]-A[2];
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+    const d=((A[0]+B[0]+C[0])/3-ctr[0])*nx+((A[1]+B[1]+C[1])/3-ctr[1])*ny+((A[2]+B[2]+C[2])/3-ctr[2])*nz;
+    if((inward?-1:1)*d<0){nx=-nx;ny=-ny;nz=-nz}
+    b.p.push(A[0],A[1],A[2],B[0],B[1],B[2],C[0],C[1],C[2]);b.n.push(nx,ny,nz,nx,ny,nz,nx,ny,nz);
+    b.c.push(ca[0],ca[1],ca[2],ca[3],cb[0],cb[1],cb[2],cb[3],cc[0],cc[1],cc[2],cc[3]);
+  }
+}
 function gbUpload(gl,b){
   const n=b.p.length/3,a=new Float32Array(n*10);
   for(let i=0;i<n;i++){a[i*10]=b.p[i*3];a[i*10+1]=b.p[i*3+1];a[i*10+2]=b.p[i*3+2];a[i*10+3]=b.n[i*3];a[i*10+4]=b.n[i*3+1];a[i*10+5]=b.n[i*3+2];a[i*10+6]=b.c[i*4];a[i*10+7]=b.c[i*4+1];a[i*10+8]=b.c[i*4+2];a[i*10+9]=b.c[i*4+3]}
@@ -133,8 +154,9 @@ function mjglMeshes(){
     for(const y of[.76,.66,.57])gbSphere(b,0,y,-.215,.025,.025,.025,6,mjglV(20,20,24));
     for(const sx of[-1,1]){const j=gbN(b);gbCyl(b,0,0,0,.016,.38,5,mjglV(100,64,36));gbRot(b,j,'z',sx*1.15);gbMove(b,j,sx*.2,.72,0)}
     M.snow=up(b)}
-  // renne réaliste (regarde vers +x) : corps, cou, tête, bois, queue courte, 4 pattes fines à sabots
-  for(let pose=0;pose<2;pose++){const b=gbNew(),B=mjglV(128,88,54),B2=mjglV(96,64,40),CR=mjglV(224,206,176),DK=mjglV(40,30,26);
+  // renne réaliste (regarde vers +x) : v3.171 pattes à 2 segments (cuisse + canon) avec genou/jarret, 6 poses d'un cycle de marche
+  for(let pose=0;pose<6;pose++){const b=gbNew(),B=mjglV(128,88,54),B2=mjglV(96,64,40),CR=mjglV(224,206,176),DK=mjglV(40,30,26);
+    const ph=pose/6*6.2832;
     gbSphere(b,0,.6,0,.34,.16,.14,12,CR,B);gbSphere(b,-.2,.6,0,.2,.17,.15,10,CR,B);gbSphere(b,.2,.63,0,.18,.17,.15,10,CR,B);      // tronc, croupe, poitrail
     gbSphere(b,.3,.66,0,.12,.1,.1,8,CR,CR);                                                                                     // plastron clair
     let i0=gbN(b);gbCyl(b,0,0,0,.1,.38,8,B,B,.065);gbRot(b,i0,'z',-.62);gbMove(b,i0,.3,.62,0);                                   // cou
@@ -144,11 +166,53 @@ function mjglMeshes(){
       const an=(x0,y0,len,az,r0,r1)=>{const j=gbN(b);gbCyl(b,0,0,0,r0,len,5,CR,CR,r1);gbRot(b,j,'z',az);gbMove(b,j,x0,y0,sz*.05);};
       an(.47,1.03,.3,.5,.014,.009);an(.55,1.2,.2,-.35,.01,.006);an(.51,1.13,.12,-1.0,.009,.006);an(.62,1.21,.14,-.3,.008,.005);an(.44,1.28,.12,.45,.008,.005)}   // bois ramifiés
     i0=gbN(b);gbCone(b,0,0,0,.045,.11,6,CR,CR,.012);gbRot(b,i0,'z',1.1);gbMove(b,i0,-.38,.68,0);                                  // petite queue claire
-    const legs=[[-.24,-.085,0],[-.24,.085,1],[.24,-.085,1],[.24,.085,0]];
-    for(const [lx,lz,ph] of legs){const sw=(ph===pose)?.38:-.38,j=gbN(b);
-      gbCyl(b,0,-.5,0,.02,.36,6,B2,B2,.034);gbCyl(b,0,-.52,0,.027,.04,6,DK,DK);gbCyl(b,0,-.14,0,.034,.14,6,B2,B2,.04);      // canon, sabot, haut de patte
-      gbRot(b,j,'z',sw);gbMove(b,j,lx,.5,lz)}
+    // pattes : hanche → genou (cuisse L1) → pied (canon L2) ; angle compté depuis la verticale, + = vers l'avant (+x)
+    const L1=.3,L2=.3,feet=[],legs=[[.24,-.085,0,false],[-.24,.085,0,true],[.24,.085,Math.PI,false],[-.24,-.085,Math.PI,true]],list=[];
+    for(const [lx,lz,pp,hind] of legs){
+      const s=Math.sin(ph+pp),c=Math.cos(ph+pp),lift=Math.max(0,c);
+      const ta=(hind?.32:.06)+(hind?.42:.5)*s,sa=(hind?-.38:.04)+(hind?.42:.5)*s-(hind?.95:1.15)*lift;      // le pied se plie en l'air (phase d'avancée)
+      const hip=[lx,hind?.58:.56,lz],kn=[hip[0]+L1*Math.sin(ta),hip[1]-L1*Math.cos(ta),lz],ft=[kn[0]+L2*Math.sin(sa),kn[1]-L2*Math.cos(sa),lz];
+      list.push([hip,kn,ft,hind]);feet.push(ft[1])}
+    const dy=-Math.min(...feet)+.02;
+    for(const [hip,kn,ft,hind] of list){
+      gbLimb(b,hip,kn,hind?.05:.042,.03,6,B2,B2);                       // cuisse
+      gbSphere(b,kn[0],kn[1],kn[2],.034,.034,.034,6,B2);                  // genou (rotule)
+      gbLimb(b,kn,ft,.027,.016,6,B2,B2);                                 // canon
+      const dx=ft[0]-kn[0],dz=ft[2]-kn[2],dl=Math.hypot(dx,ft[1]-kn[1],dz)||1;
+      gbLimb(b,ft,[ft[0]+dx/dl*.03+.018,ft[1]-.03,ft[2]],.026,.022,6,DK,DK)}   // sabot
+    // tout le renne est remonté pour que le pied le plus bas touche le sol
+    gbMove(b,0,0,dy,0);
     M['deer'+pose]=up(b)}
+  // hérisson (regarde vers +x) : corps ovale couvert d'épines, museau clair, petites pattes ; 2 poses de marche
+  for(let pose=0;pose<2;pose++){const b=gbNew(),SP=mjglV(86,62,44),SP2=mjglV(176,146,104),FC=mjglV(222,194,158),DK=mjglV(36,28,26);
+    gbSphere(b,-.02,.2,0,.3,.17,.19,12,SP,SP);
+    for(let i=0;i<46;i++){const th=rnd(i,31)*6.2832,u=rnd(i,32)*1.5-.35,ex=.3,ey=.17,ez=.19;      // points sur le dos et les flancs
+      const cu=Math.cos(u),px=Math.cos(th)*cu*ex*.95-.04,py=Math.sin(u)*ey+.2,pz=Math.sin(th)*cu*ez;
+      if(px>.17&&py<.3)continue;
+      const nx=px+.02,ny=(py-.2)*1.6,nz=pz*1.4,nl=Math.hypot(nx,ny,nz)||1,len=.13+rnd(i,33)*.06;
+      gbLimb(b,[px,py,pz],[px+nx/nl*len-.02,py+ny/nl*len,pz+nz/nl*len],.022,.002,4,SP,SP2)}
+    gbLimb(b,[.2,.17,0],[.44,.12,0],.095,.018,8,FC,FC);gbSphere(b,.45,.12,0,.03,.028,.028,6,DK);                  // museau, truffe
+    for(const sz of[-1,1]){gbSphere(b,.3,.2,sz*.075,.018,.018,.018,5,DK);gbSphere(b,.19,.27,sz*.09,.04,.035,.02,5,FC)}   // yeux, oreilles
+    for(const [fx,fz,k] of[[.18,.1,0],[.18,-.1,1],[-.2,.1,1],[-.2,-.1,0]]){const d=(k===pose?.05:-.05);gbLimb(b,[fx+d,.06,fz],[fx+d*1.3,0,fz],.03,.026,5,FC,FC)}
+    M['hog'+pose]=up(b)}
+  // lampe de tunnel (sphère lumineuse + support)
+  {const b=gbNew();gbBox(b,0,-.06,0,.1,.22,.1,mjglV(60,52,50));gbSphere(b,0,.1,0,.13,.13,.13,8,mjglV(255,214,140,1));M.tlamp=up(b)}
+  // arbre nu (2 variantes) : tronc fin, branches avec neige
+  for(let v=0;v<2;v++){const b=gbNew(),T=mjglV(84,66,56),S=mjglV(238,244,252);
+    gbLimb(b,[0,0,0],[0,1.5+v*.3,0],.09,.04,6,T,T);
+    for(let i=0;i<7;i++){const a=rnd(i+v*9,41)*6.2832,y0=.55+i*.2,len=.55-i*.04+rnd(i,42)*.2,up2=.4+rnd(i,43)*.4,e=[Math.cos(a)*len,y0+up2*len*.8,Math.sin(a)*len];
+      gbLimb(b,[0,y0,0],e,.035,.012,5,T,T);gbSphere(b,e[0]*.55,y0+(e[1]-y0)*.55+.04,e[2]*.55,.1,.025,.1,5,S)}
+    M['bare'+v]=up(b)}
+  // igloo (dôme de blocs de neige + entrée)
+  {const b=gbNew(),W1=mjglV(232,242,252),W2=mjglV(196,216,238),DK=mjglV(34,48,76);
+    gbSphere(b,0,0,0,1.05,.85,1.05,14,W2,W1);gbBox(b,0,0,-.88,.5,.42,.5,W1,W1);gbQuad(b,[-.18,0,-1.14],[.18,0,-1.14],[.18,.3,-1.14],[-.18,.3,-1.14],DK);
+    M.igloo=up(b)}
+  // clôture (le long de la piste, 1 rangée de long)
+  {const b=gbNew(),Wd=mjglV(150,106,64),S=mjglV(240,246,253);
+    for(const z of[-.45,.45]){gbBox(b,0,0,z,.09,.62,.09,Wd,S)}
+    for(const y of[.2,.42])gbBox(b,0,y,0,.06,.07,1,Wd,S);M.fence=up(b)}
+  // souche enneigée
+  {const b=gbNew(),T=mjglV(112,76,46);gbCyl(b,0,0,0,.26,.3,10,T,mjglV(190,150,100));gbSphere(b,0,.3,0,.27,.05,.27,8,mjglV(244,248,255));M.stump=up(b)}
   // poteau rayé (porte de slalom / borne) : 4 variantes
   const pole=(c1,c2,hc)=>{const b=gbNew(),n=6;for(let i=0;i<n;i++)gbCyl(b,0,i/n*.8,0,.045,.8/n,8,i%2?c1:c2);gbSphere(b,0,.84,0,.07,.07,.07,8,hc);return up(b)};
   M.poleR=pole(mjglV(226,52,56),mjglV(250,250,252),mjglV(226,52,56));M.poleG=pole(mjglV(36,176,82),mjglV(250,250,252),mjglV(36,176,82));
@@ -237,6 +301,38 @@ function mjglTerrain(s){
   }
   const t=gbUpload(gl,b);t.perRow=(MJGL_X.length-1)*6;t.r0=R0;t.r1=R1;return t;
 }
+/* ---------- v3.171 : tunnels dans la montagne (un maillage par tunnel, construit une fois par partie) ---------- */
+const MJGL_TJ=16;
+function mjglTunnel(s){
+  const gl=MJGL.gl,yK=(s.easy?.09:.15)/.34,J=MJGL_TJ,RI=3.15,HI=3.05,res=[],hz=r=>mjgHz(s,r)*yK;
+  const SN=mjglV(238,245,253),SN2=mjglV(206,220,240);
+  for(const T of s.tun){
+    const b=gbNew(),perRow=J*12;
+    const inn=(r,j)=>{const a=j/J*Math.PI;return[mjgOff(s,r)+RI*Math.cos(a),hz(r)-.05+HI*Math.sin(a),r]};
+    const fr=(r,j)=>{const a=j/J*Math.PI;return[mjgOff(s,r)+(RI+.55)*Math.cos(a),hz(r)-.05+(HI+.5)*Math.sin(a),r]};
+    const hull=(r,j)=>{const a=j/J*Math.PI,k=1+.13*Math.sin(r*.31+j*1.7)+(mjtHash(r,j+60)-.5)*.2,w=1+.1*Math.sin(r*.19);
+      return[mjgOff(s,r)+(RI+3.5*k*w)*Math.cos(a),hz(r)-.45+(HI+3.1*k)*Math.sin(a),r]};
+    const rock=(r,j,k)=>{const q=.82+mjtHash(r*3+j,k)*.3;return mjglV(112*q,102*q,124*q)};
+    const top=(j)=>Math.sin((j+.5)/J*Math.PI)>.6;
+    for(let r=T.a;r<T.b;r++){
+      const ax=[mjgOff(s,r+.5),hz(r+.5)+1.2,r+.5];
+      for(let j=0;j<J;j++){
+        const wood=r%4===0,c=wood?mjglV(66,50,44):rock(r,j,5),c2=wood?mjglV(66,50,44):rock(r+1,j,5);
+        gbQuadO(b,inn(r,j),inn(r,j+1),inn(r+1,j+1),inn(r+1,j),ax,true,mjglV(c[0]*255*.62,c[1]*255*.62,c[2]*255*.7),mjglV(c[0]*255*.62,c[1]*255*.62,c[2]*255*.7),mjglV(c2[0]*255*.62,c2[1]*255*.62,c2[2]*255*.7),mjglV(c2[0]*255*.62,c2[1]*255*.62,c2[2]*255*.7))}
+      for(let j=0;j<J;j++){
+        const cc=top(j)?(mjtHash(r,j+90)<.3?SN2:SN):rock(r,j,6);
+        gbQuadO(b,hull(r,j),hull(r,j+1),hull(r+1,j+1),hull(r+1,j),ax,false,cc)}
+    }
+    for(const [r,sg] of[[T.a,-1],[T.b,1]]){
+      const ctr=[mjgOff(s,r),hz(r)+1.5,r-sg*6];
+      for(let j=0;j<J;j++){
+        gbQuadO(b,inn(r,j),inn(r,j+1),fr(r,j+1),fr(r,j),ctr,false,mjglV(176,170,190));
+        const cc=top(j)?SN:rock(r,j,7);gbQuadO(b,fr(r,j),fr(r,j+1),hull(r,j+1),hull(r,j),ctr,false,cc,cc,cc,cc)}
+    }
+    res.push({m:gbUpload(gl,b),a:T.a,b:T.b,perRow});
+  }
+  return res;
+}
 /* ---------- affichage ---------- */
 let mjglHaloT=null,mjglPuffT=null,mjglSignT=null,mjglVig=null;
 function mjglCircleTex(){
@@ -256,7 +352,12 @@ function mjgDrawGL(g,s,W,H,tm){
   const G=mjglInit();
   if(!G){return mjgDraw(g,s,W,H,tm)}
   const gl=G.gl,M=mjglMeshes(),pos=s.pos,easy=s.easy,yK=(easy?.09:.15)/.34;
-  if(!s.glTrack){if(G.track)gl.deleteBuffer(G.track.vb);G.track=mjglTerrain(s);s.glTrack=true}
+  if(!s.glTrack){if(G.track)gl.deleteBuffer(G.track.vb);G.track=mjglTerrain(s);s.glTrack=true;
+    if(G.tunM)for(const q of G.tunM)gl.deleteBuffer(q.m.vb);G.tunM=mjglTunnel(s)}
+  // v3.171 : caméra qui bascule vers une vue basse dans un tunnel (retour doux à la sortie)
+  {const dts=Math.min(.1,Math.max(0,tm-(s.tkT==null?tm:s.tkT)));s.tkT=tm;
+    const inT=s.tun.some(T=>pos>=T.a-3&&pos<=T.b+.5)?1:0;s.tk+=(inT-s.tk)*(1-Math.exp(-(inT?5:2.6)*dts))}
+  const tk=s.tk;
   const vit=easy?0:Math.min(1,Math.max(0,(s.speed-4)/12));
   // fond (ciel) en 2D, avec fondu quand le décor change
   const th=mjgTheme(s,pos+10);
@@ -267,12 +368,12 @@ function mjgDrawGL(g,s,W,H,tm){
   // caméra
   const cvw=g.canvas.width,cvh=g.canvas.height;if(G.cv.width!==cvw||G.cv.height!==cvh){G.cv.width=cvw;G.cv.height=cvh}
   const offP=mjgOff(s,pos),hzP=mjgHz(s,pos)*yK,bob=Math.sin(tm*17)*.012*vit+(Math.random()-.5)*.03*vit*vit;
-  const fov=(58+9*vit)*Math.PI/180,pitch=Math.atan(.6*Math.tan(fov/2)),yaw=Math.max(-.12,Math.min(.12,(mjgOff(s,pos+8)-offP)*.05)),roll=-Math.max(-.05,Math.min(.05,(mjgOff(s,pos+5)-offP)*.06));
-  const eye=[offP,hzP+MJGL_CAMH+bob,-2.55],VP=mjglVP(eye,yaw,pitch,roll,fov,cvw/cvh);
+  const fov=(58+9*vit)*Math.PI/180,pitch=Math.atan((.6-.17*tk)*Math.tan(fov/2)),yaw=Math.max(-.12,Math.min(.12,(mjgOff(s,pos+8)-offP)*.05)),roll=-Math.max(-.05,Math.min(.05,(mjgOff(s,pos+5)-offP)*.06));
+  const eye=[offP,hzP+MJGL_CAMH-.85*tk+bob,-2.55],VP=mjglVP(eye,yaw,pitch,roll,fov,cvw/cvh);
   gl.viewport(0,0,cvw,cvh);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   // couleur de brume = mélange des décors
-  const fc0=MJGL_FOG[s.thPrev],fc1=MJGL_FOG[s.thCur],fog=[0,1,2].map(i=>(fc0[i]+(fc1[i]-fc0[i])*(fa>0?fa:1))/255);
+  const fc0=MJGL_FOG[s.thPrev],fc1=MJGL_FOG[s.thCur],fog=[0,1,2].map(i=>((fc0[i]+(fc1[i]-fc0[i])*(fa>0?fa:1))*(1-.5*tk)+[70,78,120][i]*.5*tk)/255);
   const gl1=gl.useProgram(G.p1),U=G.u1;gl.uniformMatrix4fv(U.uVP,false,VP);gl.uniform3f(U.uFog,fog[0],fog[1],fog[2]);gl.uniform2f(U.uF,10,40);gl.uniform1f(U.uAlpha,1);
   const A=G.p1;if(!G.loc){G.loc={p:gl.getAttribLocation(A,'aP'),n:gl.getAttribLocation(A,'aN'),c:gl.getAttribLocation(A,'aC')};}
   let bound=null;const L=G.loc;
@@ -289,25 +390,44 @@ function mjgDrawGL(g,s,W,H,tm){
   const TI=r=>MJGL_TINT[mjgTheme(s,Math.max(0,r))],one=[1,1,1];
   // terrain
   const T=G.track,rA=Math.max(T.r0,Math.floor(pos)-3),rB=Math.min(T.r1-1,Math.floor(pos)+44);
-  draw(T,0,0,-pos,1,1,1,0,TI(pos+8),1,(rA-T.r0)*T.perRow,(rB-rA+1)*T.perRow);
+  {const tt=TI(pos+8),k2=1-.4*tk;draw(T,0,0,-pos,1,1,1,0,[tt[0]*k2,tt[1]*k2,tt[2]*k2],1,(rA-T.r0)*T.perRow,(rB-rA+1)*T.perRow)}
+  const tunTint=[.82,.86,1.0],tunOf=r=>{for(const q of s.tun)if(r>=q.a-1&&r<=q.b+1)return q;return null};
+  if(G.tunM)for(const q of G.tunM){
+    const ra=Math.max(q.a,Math.floor(pos)-3),rb=Math.min(q.b-1,Math.floor(pos)+38);
+    if(rb>=ra)draw(q.m,0,0,-pos,1,1,1,0,tunTint,1,(ra-q.a)*q.perRow,(rb-ra+1)*q.perRow);
+    const fb=(q.b-q.a)*q.perRow,fc=MJGL_TJ*12;
+    if(q.a-pos<40&&q.a-pos>-8)draw(q.m,0,0,-pos,1,1,1,0,tunTint,1,fb,fc);
+    if(q.b-pos<40&&q.b-pos>-8)draw(q.m,0,0,-pos,1,1,1,0,tunTint,1,fb+fc,fc);
+  }
   const r0=Math.floor(pos)-2,r1=Math.floor(pos)+34;
   const shadows=[],glows=[];
   // décor des bords + obstacles (profondeur gérée par le tampon de profondeur)
   for(let r=r1;r>=r0;r--){
-    const z=r-pos,Rw=s.rows[r],y=wy(r),tn=TI(r),Tt=mjgTheme(s,Math.max(0,r)),h1=mjtHash;
-    if(r>2){
+    const z=r-pos,Rw=s.rows[r],y=wy(r),Tt=mjgTheme(s,Math.max(0,r)),h1=mjtHash,tq=tunOf(r),dansT=tq&&r>=tq.a&&r<=tq.b,tn=dansT?tunTint:TI(r);
+    if(dansT&&r%4===2){for(const sd of[-1,1]){const lx=sd*2.4+mjgOff(s,r);draw(M.tlamp,lx,y+1.75,z,1,1,1,0,one);glows.push([lx,y+1.9,z,1.5,[255,206,130]])}}
+    if(dansT&&r===tq.b)glows.push([mjgOff(s,r),y+1.4,z,7,[255,255,255]]);
+    if(r>2&&!tq){
       if(Tt===0){
+        for(const sd of[-1,1]){if(r%5===(sd>0?1:3)&&h1(r,50+sd)<.8)draw(M['bare'+(r%2)],sd*(3.3+h1(r,51)*1.2)+mjgOff(s,r),y+.1,z,1.1+h1(r,52)*.5,1.1+h1(r,53)*.5,1.1,h1(r,54)*6,tn);
+          if(r%7===(sd>0?2:5))draw(M.stump,sd*(2.9+h1(r,55)*.8)+mjgOff(s,r),y+.05,z,1,1,1,0,tn);
+          if(h1(Math.floor(r/5),56+sd)<.42)draw(M.fence,sd*2.85+mjgOff(s,r),y+.02,z,1,1,1,0,tn)}
         for(const sd of[-1,1]){if(h1(r,sd>0?4:3)<.72){const sc=1.2+h1(r,sd>0?6:5)*.8,x=sd*(2.6+h1(r,sd>0?2:1)*1.5)+mjgOff(s,r);draw(M['tree'+Math.floor(h1(r,15+sd)*3)],x,y+Math.sin(r*.37+x*.8)*.22,z,sc*.9,sc,sc*.9,h1(r,9)*6,tn)}
           if(r%2===0&&h1(r,20+sd)<.85){const sc=1.6+h1(r,22)*.9,x=sd*(6+h1(r,23)*5)+mjgOff(s,r);draw(M['tree'+Math.floor(h1(r,24)*3)],x,y+.3,z,sc,sc*1.05,sc,h1(r,25)*6,tn)}}
       }else if(Tt===1){
+        for(const sd of[-1,1]){if(r%3===(sd>0?0:1))draw(M['rock'+(r%3)],sd*(2.8+h1(r,60)*.9)+mjgOff(s,r),y+.05,z,1+h1(r,61),1+h1(r,62)*.6,1+h1(r,63),h1(r,64)*6,tn);
+          if(r%6===(sd>0?2:4))draw(M['bare'+(r%2)],sd*(8.5+h1(r,65)*3)+mjgOff(s,r),y+.6,z,1.4,1.5,1.4,h1(r,66)*6,tn)}
         for(const sd of[-1,1]){const hh=1.8+h1(r,7+(sd>0?1:0))*1.4;draw(M['cliff'+(r%3)],sd*(3.4+1.2)+mjgOff(s,r),y+.1,z,3.2,hh*1.5,1.05,0,tn)}
       }else if(Tt===2){
+        if(r%11===5)draw(M.igloo,(h1(r,70)<.5?-1:1)*(3.6+h1(r,71)*.6)+mjgOff(s,r),y+.05,z,1,1,1,0,tn);
+        if(r%9===4)for(const sd of[-1,1])draw(M.snow,sd*(2.9+h1(r,72)*.5)+mjgOff(s,r),y,z,.85,.85,.85,sd*.5,tn);
+        if(h1(Math.floor(r/4),73)<.4)for(const sd of[-1,1])draw(M.fence,sd*2.85+mjgOff(s,r),y+.02,z,1,1,1,0,tn);
         if(r%3===0)for(const sd of[-1,1])draw(M['chalet'+Math.floor(h1(r,10+(sd>0?1:0))*4)],sd*(3.7+h1(r,40)*.4)+mjgOff(s,r),y+.1,z,1,1,1,sd>0?Math.PI/2*0:0,tn);
         if(r%4===1){draw(M.lamp,-2.7+mjgOff(s,r),y,z,1,1,1,0,tn);draw(M.lamp,2.7+mjgOff(s,r),y,z,1,1,1,0,tn);glows.push([-2.7+mjgOff(s,r),y+1.16,z,.8,[255,226,150]],[2.7+mjgOff(s,r),y+1.16,z,.8,[255,226,150]])}
         if(r%2===0)for(const sd of[-1,1]){const sc=1.3+h1(r,30)*.6;draw(M['tree'+(r%3)],sd*(7.5+h1(r,31)*3)+mjgOff(s,r),y+.3,z,sc,sc,sc,0,tn)}
       }else{
         for(const sd of[-1,1]){draw(M['ice'+(r%2)],sd*(2.9+h1(r,5)*.8)+mjgOff(s,r),y+.05,z,1.6,1.5+h1(r,6),1.6,h1(r,7)*6,tn);if(r%2)draw(M['ice'+((r+1)%2)],sd*(4.4+h1(r,8)*1.5)+mjgOff(s,r),y+.1,z,2.1,2.2+h1(r,9)*1.5,2.1,h1(r,3)*6,tn)}
-        if(r%3===0)draw(M.arche,mjgOff(s,r),y,z,1,1.15,1,0,tn);
+        if(r%3===1)for(const sd of[-1,1])draw(M['tree'+(r%3)],sd*(7+h1(r,75)*4)+mjgOff(s,r),y+.3,z,1.8,1.9,1.8,h1(r,76)*6,tn);
+        if(r%7===2)draw(M['bare'+(r%2)],(h1(r,77)<.5?-1:1)*(3.3+h1(r,78))+mjgOff(s,r),y+.1,z,1.2,1.2,1.2,h1(r,79)*6,tn);
       }
       if(r%4===0)for(const sx of[-2.25,2.25])draw(M.borne,sx+mjgOff(s,r),y,z,1,.8,1,0,tn);
     }
@@ -320,12 +440,13 @@ function mjgDrawGL(g,s,W,H,tm){
     if(Rw.st>=0&&!Rw.stg){const x=wx(r,Rw.st-1.5),yy=y+.95+Math.sin(tm*4+r)*.07;draw(M.star,x,yy,z,.3,.3,.3,tm*2+r,one);glows.push([x,yy+.1,z,.9,[255,210,60]])}
     for(const o of Rw.o){
       let c=o.lane,mv=false,dir=1;
-      if(o.kind==='deer'){const q=Math.max(0,Math.min(1,(8-(r-pos))/6));c=o.from+(o.lane-o.from)*q;mv=q>0&&q<1;dir=o.lane>=o.from?1:-1;if(o.lane===o.from)dir=1}
-      const x=wx(r,c-1.5),sc=easy?1.25:1,al=(o.hit&&o.kind!=='deer'&&r<pos+1)?.55:1;
+      if(o.kind==='deer'||o.kind==='hog'){const q=Math.max(0,Math.min(1,(8-(r-pos))/6));c=o.from+(o.lane-o.from)*q;mv=q>0&&q<1;dir=o.lane>=o.from?1:-1;if(o.lane===o.from)dir=1}
+      const x=wx(r,c-1.5),sc=easy?1.25:1,al=(o.hit&&o.kind!=='deer'&&o.kind!=='hog'&&r<pos+1)?.55:1;
       if(o.kind==='rock')draw(M['rock'+(Math.floor(o.seed)%3)],x,y,z,sc*(1+o.seed%.2),sc,sc*(1+o.seed%.2),o.seed,tn,al);
       else if(o.kind==='trunk')draw(M.trunk,x,y,z,sc,sc,sc,0,tn,al);
       else if(o.kind==='snow')draw(M.snow,x,y,z,sc,sc,sc,0,tn,al);
-      else draw(M['deer'+(mv&&Math.floor(tm*5)%2?1:0)],x,y,z,dir*sc*1.05,sc*1.05,sc,0,tn);
+      else if(o.kind==='hog')draw(M['hog'+(mv&&Math.floor(tm*9)%2?1:0)],x,y,z,dir*sc*1.25,sc*1.25,sc*1.25,0,tn);
+      else draw(M['deer'+(mv?Math.floor(tm*7+o.seed)%6:0)],x,y,z,dir*sc*1.05,sc*1.05,sc,0,tn);
       shadows.push([x,y+.01,z,.42*sc,.3*sc,.28]);
     }
   }

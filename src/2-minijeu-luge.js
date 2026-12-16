@@ -27,10 +27,15 @@ function mjgNew(easy){mjgWarm();
   const N=Math.floor(posT)-4,rows=[];
   for(let k=0;k<=N+2;k++)rows.push({o:[],g:-1,gs:null,r:-1,st:-1,stg:false});
   const vAt=k=>mjgV(tr[Math.min(k,tr.length-1)],easy),lib=new Array(N+3).fill(false),gateRows=[];
+  // v3.171 : 2 tunnels dans la montagne (≈ 8 s chacun) ; dans un tunnel les rennes sont remplacés par des hérissons
+  const tun=[];for(const [f0,f1] of[[.37,.50],[.72,.85]]){let a=tr.findIndex(x=>x>=f0*P.T),b=tr.findIndex(x=>x>=f1*P.T);if(a<0)a=N-40;if(b<0||b>N-10)b=N-10;if(b-a>=8)tun.push({a,b})}
+  const inTun=k=>tun.some(T=>k>=T.a&&k<=T.b);
   for(let i=0;i<P.gates;i++){const k=Math.round(14+(N-30)*(i+.5)/P.gates+(Math.random()-.5)*4);rows[k].g=Math.floor(Math.random()*4);gateRows.push(k)}
   for(let i=0;i<P.ramps;i++){
     let k=Math.round(20+(N-44)*(i+.5)/P.ramps+(Math.random()-.5)*6);
     if(gateRows.some(q=>Math.abs(q-k)<4))k+=5;
+    for(const T of tun)if(k>=T.a-7&&k<=T.b+1)k=(k-T.a<T.b-k)?Math.max(12,T.a-9):T.b+5;
+    k=Math.min(k,N-8);
     const c=Math.floor(Math.random()*4);rows[k].r=c;for(let j=2;j<=4;j++)rows[k+j].st=c;
     const L=Math.ceil(vAt(k)*1.0)+3;for(let j=-2;j<=L&&k+j<=N;j++)lib[k+j]=true;
   }
@@ -49,8 +54,8 @@ function mjgNew(easy){mjgWarm();
     }
     if(!bloques)bloques=[[0,1,2,3].filter(c=>c!==sure&&!gz.includes(c))[0]].filter(c=>c!=null);
     for(const c of bloques){
-      const kind=['rock','trunk','snow','deer'][Math.floor(Math.random()*4)],o={kind,lane:c,seed:Math.random()*100,hit:false};
-      if(kind==='deer'){const autres=[0,1,2,3].filter(x=>x!==c);o.from=autres[Math.floor(Math.random()*autres.length)]}
+      const dedans=inTun(k),kind=(dedans?['rock','trunk','hog','hog']:['rock','trunk','snow','deer'])[Math.floor(Math.random()*4)],o={kind,lane:c,seed:Math.random()*100,hit:false};
+      if(kind==='deer'||kind==='hog'){const autres=[0,1,2,3].filter(x=>x!==c);o.from=autres[Math.floor(Math.random()*autres.length)]}
       rows[k].o.push(o);
     }
     const libres=[0,1,2,3].filter(c=>!bloques.includes(c)).sort((x,y)=>Math.abs(x-sure)-Math.abs(y-sure));
@@ -58,7 +63,7 @@ function mjgNew(easy){mjgWarm();
     k+=gaps;
   }
   const order=[0,1,2,3].sort(()=>Math.random()-.5);
-  return{D:easy?99999:P.T+8,notimer:easy,t:0,done:null,ev:[],easy,rows,N,last:N,pos:0,speed:P.v0,lane:1,lx:1,nk:1,air:null,fin:null,pop:0,inv:0,slow:0,
+  return{tun,tk:0,D:easy?99999:P.T+8,notimer:easy,t:0,done:null,ev:[],easy,rows,N,last:N,pos:0,speed:P.v0,lane:1,lx:1,nk:1,air:null,fin:null,pop:0,inv:0,slow:0,
     lives:3,max:3,best:0,gates:0,gseen:0,need:P.need,nG:P.gates,stars:0,hits:0,dead:0,ph:[Math.random()*6.28,Math.random()*6.28,Math.random()*6.28,Math.random()*6.28],order};
 }
 function mjgLane(s,c){
@@ -495,9 +500,9 @@ function mjgDraw(g,s,W,H,tm){
     if(R.st>=0&&!R.stg){const q=P(R.st,r);mjgStar(g,q[0],q[1]-cw*.55*f+Math.sin(tm*4+r)*cw*.03*f,cw*.13*f,tm*2+r,tm)}
     // obstacles
     if(R&&R.o.length)for(const o of R.o){
-      if(o.hit&&o.kind!=='deer'&&r<pos+1)g.globalAlpha=.55;
+      if(o.hit&&o.kind!=='deer'&&o.kind!=='hog'&&r<pos+1)g.globalAlpha=.55;
       let c=o.lane,mv=false,dir=1;
-      if(o.kind==='deer'){const q=Math.max(0,Math.min(1,(8-(r-pos))/6));c=o.from+(o.lane-o.from)*q;mv=q>0&&q<1;dir=o.lane>=o.from?1:-1;if(o.lane===o.from)dir=1}
+      if(o.kind==='deer'||o.kind==='hog'){const q=Math.max(0,Math.min(1,(8-(r-pos))/6));c=o.from+(o.lane-o.from)*q;mv=q>0&&q<1;dir=o.lane>=o.from?1:-1;if(o.lane===o.from)dir=1}
       const q=P(c,r),sz=cw*f*(easy?1.25:1);
       if(o.kind==='rock')mjgRock(g,q[0],q[1],sz,o.seed);else if(o.kind==='trunk')mjgTrunk(g,q[0],q[1],sz);
       else if(o.kind==='snow')mjgSnowman(g,q[0],q[1],sz);else mjgDeer(g,q[0],q[1],sz,tm,dir,mv);
