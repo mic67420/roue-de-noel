@@ -268,10 +268,16 @@ function mjglMeshes(){
       if(i%2&&i<n-1)gbCone(b,x0*.9,y0*.9-.28,0,.05,.28,4,mjglV(200,236,255,.5),mjglV(240,252,255,.7),.0);
       if(i%3===1)gbSphere(b,x0*.92,y0*.92-.07,-.1,.05,.05,.05,6,mjglV(255,232,150,1))}
     M.arche=up(b)}
-  // luge
-  {const b=gbNew(),R=mjglV(206,52,56),R2=mjglV(142,30,40),G=mjglV(232,193,74),M1=mjglV(110,120,134),M2=mjglV(210,218,228);
-    gbBox(b,0,.1,0,.36,.09,.62,R,R2);gbBox(b,0,.17,-.0,.38,.012,.5,G);
-    for(const sx of[-1,1]){gbBox(b,sx*.14,.0,0,.03,.07,.74,M1,M2);gbBox(b,sx*.14,.03,-.4,.03,.07,.12,M1,M2);gbBox(b,sx*.14,.07,.37,.02,.1,.03,M1,M2);gbBox(b,sx*.14,.07,-.37,.02,.1,.03,M1,M2)}
+  // luge Davos en bois (patins cintrés, volute à l'avant, assise tressée rouge / crème / noir)
+  {const b=gbNew(),V=mjglV,W=V(184,116,58),W2=V(122,74,34),L=V(222,180,118),Rr=V(196,40,48),Cr=V(240,228,205),Bk=V(30,24,26);
+    const tube=(p,q,r,c,c2)=>gbLimb(b,p,q,r,r,6,c,c2||c);
+    for(const sx of[-1,1]){const x=sx*.17;
+      tube([x,.045,-.52],[x,.045,.4],.032,W,W2);
+      let pp=null;for(let i=0;i<=10;i++){const a=-Math.PI/2+Math.PI*1.45*i/10,p=[x,.18+.135*Math.sin(a),.4+.135*Math.cos(a)];if(pp)tube(pp,p,.028,W,W2);pp=p}
+      for(const z of[-.28,.18])tube([x,.05,z],[x*.95,.2,z],.022,L,W);
+      tube([x*1.02,.225,-.42],[x*1.02,.225,.3],.02,L,W2)}
+    const SC=[Rr,Cr,Bk,Cr,Rr,Cr,Bk];for(let i=0;i<7;i++)gbBox(b,0,.205,-.3+i*.062,.34,.022,.05,SC[i],SC[i]);
+    gbBox(b,0,.18,-.3,.36,.03,.03,W2,W);gbBox(b,0,.18,.14,.36,.03,.03,W2,W);
     M.luge=up(b)}
   // ombre ronde (disque à plat) et disque lumineux
   {const b=gbNew(),D=mjglV(8,26,60,1);b.up=true;for(let i=0;i<14;i++){const a0=i/14*6.2832,a1=(i+1)/14*6.2832;gbTri(b,[0,0,0],[Math.cos(a0),0,Math.sin(a0)],[Math.cos(a1),0,Math.sin(a1)],D)}M.blob=up(b)}
@@ -451,7 +457,7 @@ function mjgDrawGL(g,s,W,H,tm){
       if(o.kind==='rock')draw(M['rock'+(Math.floor(o.seed)%3)],x,y,z,sc*(1+o.seed%.2),sc,sc*(1+o.seed%.2),o.seed,tn,al);
       else if(o.kind==='trunk')draw(M.trunk,x,y,z,sc,sc,sc,0,tn,al);
       else if(o.kind==='snow')draw(M.snow,x,y,z,sc,sc,sc,0,tn,al);
-      else if(o.kind==='hog')draw(M['hog'+(mv&&Math.floor(tm*9)%2?1:0)],x,y,z,dir*sc*1.25,sc*1.25,sc*1.25,0,tn);
+      else if(o.kind==='hog')draw(M['hog'+(mv&&Math.floor(tm*9)%2?1:0)],x,y,z,dir*sc*.69,sc*.69,sc*.69,0,tn);
       else draw(M['deer'+(mv?Math.floor(tm*7+o.seed)%6:0)],x,y,z,dir*sc*1.05,sc*1.05,sc,0,tn);
       shadows.push([x,y+.01,z,.42*sc,.3*sc,.28]);
     }
@@ -473,11 +479,12 @@ function mjgDrawGL(g,s,W,H,tm){
   const ht=mjglCircleTex();
   // poussière de neige derrière la luge
   if(!s.air)for(let i=0;i<7;i++){const age=(tm*2.6+i/7)%1;spr(ht,sx0+(mjtHash(i,3)-.5)*.5*(.3+age),syP+.1+age*.35,.2-age*.55,.28+.55*age,.28+.55*age,0,1,.55*(1-age),[1,1,1])}
-  const moving=Math.abs(s.lane-s.lx)>.12;let key='B11_santa_dos',flip=1;
-  if(s.air)key='B11_santa_saut';else if(s.inv>.55)key=Math.floor(s.t*8)%2?'B11_santa_etourdi1':'B11_santa_etourdi2';else if(moving){key='B11_santa_droite';flip=s.lane<s.lx?-1:1}else if(s.fin&&!s.fin.lose)key='B11_santa_content';
+  const dl=s.lane-s.lx;let key='B47_santa_luge_droit';
+  if(s.fin&&!s.fin.lose)key='B47_santa_luge_victoire';else if(!s.air&&dl>.12)key='B47_santa_luge_droite';else if(!s.air&&dl<-.12)key='B47_santa_luge_gauche';
   let al=1;if(s.inv>0&&s.inv<=.55&&Math.floor(s.t*14)%2===0)al=.5;
   let hh=.62;if(s.pop>0)hh*=1+Math.sin((1-s.pop/.35)*Math.PI)*.1;
-  const im=MJ.img[key];if(im&&im.naturalWidth){const tx=mjglTex(key),tn2=TI(pos);spr(tx,sx0,sy+.05,sz,hh*im.naturalWidth/im.naturalHeight,hh,(s.lane-s.lx)*.16,-flip,al,[Math.min(1,tn2[0]),Math.min(1,tn2[1]),Math.min(1,tn2[2])])}
+  const shk=s.inv>.55?Math.sin(s.t*60)*.03:0;
+  const im=MJ.img[key];if(im&&im.naturalWidth){const tx=mjglTex(key),tn2=TI(pos);spr(tx,sx0+shk,sy+.1,sz-.1,hh*im.naturalWidth/im.naturalHeight,hh,dl*.16,1,al,[Math.min(1,tn2[0]),Math.min(1,tn2[1]),Math.min(1,tn2[2])])}
   for(const [x,y,z,r,c] of glows)spr(ht,x,y,z,r,r,0,1,.55,[c[0]/255,c[1]/255,c[2]/255]);
   if(s.fin||r1>s.N&&s.N-pos<30){const x=mjgOff(s,s.N),yF=wy(s.N);spr(mjglSignTex(),x,yF+1.0,s.N-pos-.05,1.35,.42,0,-1,1,one)}
   gl.depthMask(true);gl.disable(gl.DEPTH_TEST);
