@@ -154,46 +154,52 @@ function mjglMeshes(){
     for(const y of[.76,.66,.57])gbSphere(b,0,y,-.215,.025,.025,.025,6,mjglV(20,20,24));
     for(const sx of[-1,1]){const j=gbN(b);gbCyl(b,0,0,0,.016,.38,5,mjglV(100,64,36));gbRot(b,j,'z',sx*1.15);gbMove(b,j,sx*.2,.72,0)}
     M.snow=up(b)}
-  // renne réaliste (regarde vers +x) : v3.171 pattes à 2 segments (cuisse + canon) avec genou/jarret, 6 poses d'un cycle de marche
+  // renne (regarde vers +x) : v3.172 proportions « C » (corps long, cou moyen, collerette claire, bois à andouillers), pattes à 2 segments, 6 poses de marche
   for(let pose=0;pose<6;pose++){const b=gbNew(),B=mjglV(128,88,54),B2=mjglV(96,64,40),CR=mjglV(224,206,176),DK=mjglV(40,30,26);
-    const ph=pose/6*6.2832;
-    gbSphere(b,0,.6,0,.34,.16,.14,12,CR,B);gbSphere(b,-.2,.6,0,.2,.17,.15,10,CR,B);gbSphere(b,.2,.63,0,.18,.17,.15,10,CR,B);      // tronc, croupe, poitrail
-    gbSphere(b,.3,.66,0,.12,.1,.1,8,CR,CR);                                                                                     // plastron clair
-    let i0=gbN(b);gbCyl(b,0,0,0,.1,.38,8,B,B,.065);gbRot(b,i0,'z',-.62);gbMove(b,i0,.3,.62,0);                                   // cou
-    gbSphere(b,.5,.97,0,.11,.075,.065,10,B,B2);gbSphere(b,.6,.93,0,.065,.05,.045,8,CR,B);gbSphere(b,.665,.925,0,.025,.022,.022,6,DK);// tête, museau, truffe
-    for(const sz of[-1,1]){gbSphere(b,.56,.99,sz*.058,.012,.012,.012,4,DK);                                                       // yeux
-      i0=gbN(b);gbCone(b,0,0,0,.025,.1,5,B2,B2);gbRot(b,i0,'x',sz*.9);gbRot(b,i0,'z',.25);gbMove(b,i0,.44,1.01,sz*.06);           // oreilles
-      const an=(x0,y0,len,az,r0,r1)=>{const j=gbN(b);gbCyl(b,0,0,0,r0,len,5,CR,CR,r1);gbRot(b,j,'z',az);gbMove(b,j,x0,y0,sz*.05);};
-      an(.47,1.03,.3,.5,.014,.009);an(.55,1.2,.2,-.35,.01,.006);an(.51,1.13,.12,-1.0,.009,.006);an(.62,1.21,.14,-.3,.008,.005);an(.44,1.28,.12,.45,.008,.005)}   // bois ramifiés
-    i0=gbN(b);gbCone(b,0,0,0,.045,.11,6,CR,CR,.012);gbRot(b,i0,'z',1.1);gbMove(b,i0,-.38,.68,0);                                  // petite queue claire
-    // pattes : hanche → genou (cuisse L1) → pied (canon L2) ; angle compté depuis la verticale, + = vers l'avant (+x)
-    const L1=.3,L2=.3,feet=[],legs=[[.24,-.085,0,false],[-.24,.085,0,true],[.24,.085,Math.PI,false],[-.24,-.085,Math.PI,true]],list=[];
-    for(const [lx,lz,pp,hind] of legs){
+    const by=.74,bl=.38,bry=.17,brz=.15,L1=.31,L2=.36,th=.038,ph=pose/6*6.2832;
+    gbSphere(b,0,by,0,bl,bry,brz,14,CR,B);gbSphere(b,-bl*.62,by+.01,0,bl*.55,bry*1.02,brz*1.02,10,B,B);gbSphere(b,bl*.6,by+.03,0,bl*.5,bry*1.05,brz*1.02,10,B,B);
+    gbSphere(b,bl*.75,by-.03,0,bl*.4,bry*.8,brz*.8,8,CR,CR);                                                          // plastron clair
+    const sh=[bl*.8,by+bry*.5,0],hb=[sh[0]+.38*Math.sin(.62),sh[1]+.38*Math.cos(.62),0];
+    gbLimb(b,[bl*.55,by+bry*.2,0],hb,.095,.06,8,B,B);                                                                 // cou
+    gbSphere(b,(sh[0]+hb[0])/2,(sh[1]+hb[1])/2-.05,0,.105,.16,.105,8,CR,CR);                                          // collerette claire
+    const hm=[hb[0]+.22*Math.cos(.6),hb[1]-.22*Math.sin(.6),0];
+    gbLimb(b,hb,hm,.06,.033,8,B,B2);gbSphere(b,hm[0]+.01,hm[1],0,.037,.03,.03,6,CR,CR);gbSphere(b,hm[0]+.033,hm[1]+.005,0,.022,.02,.02,6,DK);   // tête, museau, truffe
+    for(const sz of[-1,1]){gbSphere(b,hb[0]+.1,hb[1]+.02,sz*.048,.014,.014,.014,4,DK);                                   // yeux
+      gbLimb(b,[hb[0]-.03,hb[1]+.04,sz*.05],[hb[0]-.12,hb[1]+.1,sz*.12],.03,.012,5,B2,B2);                             // oreilles
+      const s=.7,A0=[hb[0]-.01,hb[1]+.06,sz*.045];let pt=A0;                                                          // bois : perche + 3 andouillers
+      const seg=(dx,dy,dz,r0,r1)=>{const n=[pt[0]+dx*s,pt[1]+dy*s,pt[2]+dz*s];gbLimb(b,pt,n,r0,r1,5,CR,CR);pt=n};
+      seg(-.05,.2,sz*.05,.016,.013);const m1=pt;seg(-.04,.2,sz*.09,.013,.011);const m2=pt;seg(.03,.17,sz*.07,.011,.007);
+      gbLimb(b,m1,[m1[0]+.14*s,m1[1]+.07*s,m1[2]+sz*.02],.011,.005,4,CR,CR);gbLimb(b,m2,[m2[0]+.12*s,m2[1]+.08*s,m2[2]+sz*.04],.01,.005,4,CR,CR);
+      gbLimb(b,A0,[A0[0]+.1*s,A0[1]+.08*s,A0[2]+sz*.01],.012,.005,4,CR,CR)}
+    gbLimb(b,[-bl*.95,by+.04,0],[-bl*1.12,by+.1,0],.04,.012,6,CR,CR);                                                  // petite queue claire
+    // pattes : hanche → genou (cuisse L1) → pied (canon L2) ; angle depuis la verticale, + = vers l'avant (+x)
+    const list=[],feet=[];
+    for(const [lx,lz,pp,hind] of[[bl*.62,-brz*.55,0,false],[-bl*.62,brz*.55,0,true],[bl*.62,brz*.55,Math.PI,false],[-bl*.62,-brz*.55,Math.PI,true]]){
       const s=Math.sin(ph+pp),c=Math.cos(ph+pp),lift=Math.max(0,c);
-      const ta=(hind?.32:.06)+(hind?.42:.5)*s,sa=(hind?-.38:.04)+(hind?.42:.5)*s-(hind?.95:1.15)*lift;      // le pied se plie en l'air (phase d'avancée)
-      const hip=[lx,hind?.58:.56,lz],kn=[hip[0]+L1*Math.sin(ta),hip[1]-L1*Math.cos(ta),lz],ft=[kn[0]+L2*Math.sin(sa),kn[1]-L2*Math.cos(sa),lz];
+      const ta=(hind?.32:.06)+(hind?.42:.5)*s,sa=(hind?-.38:.04)+(hind?.42:.5)*s-(hind?.95:1.15)*lift;
+      const hip=[lx,by-bry*.6,lz],kn=[hip[0]+L1*Math.sin(ta),hip[1]-L1*Math.cos(ta),lz],ft=[kn[0]+L2*Math.sin(sa),kn[1]-L2*Math.cos(sa),lz];
       list.push([hip,kn,ft,hind]);feet.push(ft[1])}
     const dy=-Math.min(...feet)+.02;
-    for(const [hip,kn,ft,hind] of list){
-      gbLimb(b,hip,kn,hind?.05:.042,.03,6,B2,B2);                       // cuisse
-      gbSphere(b,kn[0],kn[1],kn[2],.034,.034,.034,6,B2);                  // genou (rotule)
-      gbLimb(b,kn,ft,.027,.016,6,B2,B2);                                 // canon
-      const dx=ft[0]-kn[0],dz=ft[2]-kn[2],dl=Math.hypot(dx,ft[1]-kn[1],dz)||1;
-      gbLimb(b,ft,[ft[0]+dx/dl*.03+.018,ft[1]-.03,ft[2]],.026,.022,6,DK,DK)}   // sabot
-    // tout le renne est remonté pour que le pied le plus bas touche le sol
-    gbMove(b,0,0,dy,0);
+    for(const [hip,kn,ft,hind] of list){gbLimb(b,hip,kn,hind?th*1.15:th,th*.62,6,B2,B2);gbSphere(b,kn[0],kn[1],kn[2],th*.8,th*.8,th*.8,6,B2);gbLimb(b,kn,ft,th*.6,th*.36,6,B2,B2);
+      gbLimb(b,ft,[ft[0]+.04,ft[1]-.03,ft[2]],th*.58,th*.5,6,DK,DK)}
+    gbMove(b,0,0,dy,0);                                                                                                // le pied le plus bas touche le sol
     M['deer'+pose]=up(b)}
-  // hérisson (regarde vers +x) : corps ovale couvert d'épines, museau clair, petites pattes ; 2 poses de marche
-  for(let pose=0;pose<2;pose++){const b=gbNew(),SP=mjglV(86,62,44),SP2=mjglV(176,146,104),FC=mjglV(222,194,158),DK=mjglV(36,28,26);
-    gbSphere(b,-.02,.2,0,.3,.17,.19,12,SP,SP);
-    for(let i=0;i<46;i++){const th=rnd(i,31)*6.2832,u=rnd(i,32)*1.5-.35,ex=.3,ey=.17,ez=.19;      // points sur le dos et les flancs
-      const cu=Math.cos(u),px=Math.cos(th)*cu*ex*.95-.04,py=Math.sin(u)*ey+.2,pz=Math.sin(th)*cu*ez;
-      if(px>.17&&py<.3)continue;
-      const nx=px+.02,ny=(py-.2)*1.6,nz=pz*1.4,nl=Math.hypot(nx,ny,nz)||1,len=.13+rnd(i,33)*.06;
-      gbLimb(b,[px,py,pz],[px+nx/nl*len-.02,py+ny/nl*len,pz+nz/nl*len],.022,.002,4,SP,SP2)}
-    gbLimb(b,[.2,.17,0],[.44,.12,0],.095,.018,8,FC,FC);gbSphere(b,.45,.12,0,.03,.028,.028,6,DK);                  // museau, truffe
-    for(const sz of[-1,1]){gbSphere(b,.3,.2,sz*.075,.018,.018,.018,5,DK);gbSphere(b,.19,.27,sz*.09,.04,.035,.02,5,FC)}   // yeux, oreilles
-    for(const [fx,fz,k] of[[.18,.1,0],[.18,-.1,1],[-.2,.1,1],[-.2,-.1,0]]){const d=(k===pose?.05:-.05);gbLimb(b,[fx+d,.06,fz],[fx+d*1.3,0,fz],.03,.026,5,FC,FC)}
+  // hérisson (regarde vers +x) : v3.172 gros piquants (73), grosse tête, 2 poses de marche
+  for(let pose=0;pose<2;pose++){const b=gbNew(),SP=mjglV(92,66,48),SP2=mjglV(210,184,140),FC=mjglV(226,198,164),DK=mjglV(36,28,26);
+    const rx=.3,ry=.24,rz=.25,cy=ry+.05,hr=.11,sn=.15;
+    gbSphere(b,0,cy,0,rx,ry,rz,14,mjglV(60,44,34),mjglV(60,44,34));
+    const n=95;
+    for(let i=0;i<n;i++){const y=1-(i+.5)/n*1.8,r=Math.sqrt(Math.max(0,1-y*y)),a=i*2.39996;let ux=Math.cos(a)*r,uy=y,uz=Math.sin(a)*r;
+      if(ux>.5&&uy<.55)continue;if(uy<-.7)continue;                                                                      // pas de piquants sur le museau ni sous le ventre
+      const px=ux*rx,py=cy+uy*ry,pz=uz*rz,dx=ux*.8-.3,dy2=uy*.9+.15,dz=uz*.8,dl=Math.hypot(dx,dy2,dz)||1,len=.17*(.8+rnd(i,3)*.4)*(1+.2*(1-ux));
+      const alt=(i%2)?SP:mjglV(SP[0]*255*.75,SP[1]*255*.75,SP[2]*255*.75);
+      gbLimb(b,[px,py,pz],[px+dx/dl*len,py+dy2/dl*len,pz+dz/dl*len],.05,.004,4,alt,SP2)}
+    const fx=rx*1.0,hy=cy-ry*.38;
+    gbLimb(b,[fx-.02,hy+.01,0],[fx+sn,hy-.04,0],hr*.9,.016,8,FC,FC);gbSphere(b,fx+sn+.01,hy-.04,0,.032,.03,.03,6,DK);   // museau, truffe
+    gbSphere(b,fx-.02,hy+.02,0,hr*1.15,hr*1.05,hr*1.1,10,FC,FC);                                                       // tête
+    for(const sz of[-1,1]){gbSphere(b,fx+.05,hy+.07,sz*hr*.92,.03,.03,.03,6,DK);gbSphere(b,fx+.058,hy+.078,sz*hr*.98,.011,.011,.011,4,mjglV(255,255,255));
+      gbSphere(b,fx-.07,hy+.13,sz*hr*1.15,.05,.045,.025,6,FC,mjglV(210,160,140))}
+    for(const [fx2,fz,k] of[[.17,.1,0],[.17,-.1,1],[-.2,.1,1],[-.2,-.1,0]]){const d=(k===pose?.05:-.05);gbLimb(b,[fx2+d,.07,fz],[fx2+d*1.3,0,fz],.032,.028,5,FC,FC)}
     M['hog'+pose]=up(b)}
   // lampe de tunnel (sphère lumineuse + support)
   {const b=gbNew();gbBox(b,0,-.06,0,.1,.22,.1,mjglV(60,52,50));gbSphere(b,0,.1,0,.13,.13,.13,8,mjglV(255,214,140,1));M.tlamp=up(b)}
