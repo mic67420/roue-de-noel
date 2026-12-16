@@ -14,7 +14,7 @@ const MJG_D0=2.6,MJG_FIN=2;
 function mjgV(t,easy){const P=easy?MJG_ALIX:MJG_ADU,p=Math.min(1,t/P.T);return(P.v0+(P.v1-P.v0)*Math.pow(p,P.e))*(easy?1:MJK())}
 function mjgOff(s,r){return(Math.sin(r*.035+s.ph[0])+.5*Math.sin(r*.09+s.ph[1]))*Math.min(1,Math.max(0,(r-8)/25))}   // décalage latéral de la piste (virages), en voies
 // v3.104 : relief vertical de la pente (bosses et creux) : positif = plus haut ; la piste plonge derrière une crête
-function mjgHz(s,r){return(Math.sin(r*.12+s.ph[2])+.7*Math.sin(r*.29+s.ph[3])+.5*Math.sin(r*.05+s.ph[0]))*Math.min(1,Math.max(0,(r-6)/18))}
+function mjgHz(s,r){return(Math.sin(r*.12+s.ph[2])+.7*Math.sin(r*.29+s.ph[3])+.5*Math.sin(r*.05+s.ph[0])+.9*Math.sin(r*.035+s.ph[1]))*Math.min(1,Math.max(0,(r-6)/18))}
 const MJG_NT=7;   // v3.179 : 5 décors (sapins, falaise, village, glace, grotte de cristal)
 const MJG_WT=[1,1,1,1,2.4,1,1.3],MJG_WS=8.7;   // v3.180 : la grotte (décor 4) dure 2,4 fois plus longtemps que les autres décors
 function mjgTheme(s,r){const u=Math.max(0,r)/s.N*MJG_WS;let c=0;for(let i=0;i<MJG_NT;i++){c+=MJG_WT[s.order[i]];if(u<c)return s.order[i]}return s.order[MJG_NT-1]}

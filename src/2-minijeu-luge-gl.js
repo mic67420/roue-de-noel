@@ -352,7 +352,7 @@ function mjglMeshes(){
 const MJGL_X=[-30,-12,-6,-3.4,-2.5,-2.15,-2.05,-1.03,-.97,-.03,.03,.97,1.03,2.05,2.15,2.5,3.4,6,12,30];
 const MJGL_DY=[.7,.9,.5,.42,.3,.05,0,0,0,0,0,0,0,0,.05,.3,.42,.5,.9,.7];
 function mjglTerrain(s){
-  const gl=MJGL.gl,easy=s.easy,yK=(easy?.09:.15)/.34;
+  const gl=MJGL.gl,easy=s.easy,yK=mjglYK(s);
   const THC=[[[222,236,252],[246,250,255]],[[255,226,232],[255,244,242]],[[150,168,216],[176,190,236]],[[172,218,250],[212,240,255]],[[78,64,138],[116,100,184]],[[228,237,250],[250,252,255]],[[196,206,232],[226,232,248]]];
   const b=gbNew();b.up=true;const R0=-3,R1=s.N+80,hz=r=>mjgHz(s,r)*yK;
   const col=(th,k,r)=>{const T=THC[th],v=.97+Math.sin(r*.7+k)*.03;let c;
@@ -371,7 +371,7 @@ function mjglTerrain(s){
 /* ---------- v3.171 : tunnels dans la montagne (un maillage par tunnel, construit une fois par partie) ---------- */
 const MJGL_TJ=16;
 function mjglTunnel(s){
-  const gl=MJGL.gl,yK=(s.easy?.09:.15)/.34,J=MJGL_TJ,RI=3.15,HI=3.05,res=[],hz=r=>mjgHz(s,r)*yK;
+  const gl=MJGL.gl,yK=mjglYK(s),J=MJGL_TJ,RI=3.15,HI=3.05,res=[],hz=r=>mjgHz(s,r)*yK;
   const SN=mjglV(238,245,253),SN2=mjglV(206,220,240);
   for(const T of s.tun){
     const b=gbNew(),perRow=J*12;
@@ -414,7 +414,7 @@ function mjglCaveP(s,r,a){
   return[rx*ca,ry*sa-.15*by]
 }
 function mjglCave(s){
-  const gl=MJGL.gl,yK=(s.easy?.09:.15)/.34,cv=mjgCaveRange(s),J=MJGL_CJ,SS=MJGL_CS,rows=Math.max(1,Math.round((cv.b-cv.a)*SS)),hz=r=>mjgHz(s,r)*yK;
+  const gl=MJGL.gl,yK=mjglYK(s),cv=mjgCaveRange(s),J=MJGL_CJ,SS=MJGL_CS,rows=Math.max(1,Math.round((cv.b-cv.a)*SS)),hz=r=>mjgHz(s,r)*yK;
   const vn=CRL.vn,ss=CRL.sstep,A0=-.13*Math.PI,A1=1.13*Math.PI;
   const P=[],C=[];
   for(let i=0;i<=rows;i++){const r=cv.a+i/SS,ox=mjgOff(s,r),oy=hz(r);
@@ -456,10 +456,13 @@ function mjglSignTex(){
 }
 const MJGL_CRC=[[40,225,255],[255,70,200],[255,190,50],[70,255,150],[155,95,255]];
 const MJGL_TINT=[[1,1,1],[1.04,.92,.88],[.62,.70,.92],[.86,1,1.12],[.8,.8,1.02],[1.03,1.01,1.04],[.8,.82,1.02]],MJGL_FOG=[[226,238,252],[250,232,238],[150,168,214],[176,214,244],[12,9,28],[228,226,240],[58,64,108]];
+// v3.185 : relief plus marqué (×1,7) + pente ressentie : la luge et la caméra suivent la pente, secousses sur les bosses
+const mjglYK=s=>(s.easy?.09:.15)/.34*1.7;
+const mjglBump=r=>Math.sin(r*4.9)*.5+Math.sin(r*11.3+1)*.3+Math.sin(r*23.1+2)*.2;
 function mjgDrawGL(g,s,W,H,tm){
   const G=mjglInit();
   if(!G){return mjgDraw(g,s,W,H,tm)}
-  const gl=G.gl,M=mjglMeshes(),pos=s.pos,easy=s.easy,yK=(easy?.09:.15)/.34;
+  const gl=G.gl,M=mjglMeshes(),pos=s.pos,easy=s.easy,yK=mjglYK(s);
   if(!s.glTrack){if(G.track)gl.deleteBuffer(G.track.vb);G.track=mjglTerrain(s);s.glTrack=true;
     if(G.tunM)for(const q of G.tunM)gl.deleteBuffer(q.m.vb);G.tunM=mjglTunnel(s);
     if(G.caveM)gl.deleteBuffer(G.caveM.vb);G.caveM=mjglCave(s)}
@@ -477,8 +480,12 @@ function mjgDrawGL(g,s,W,H,tm){
   // caméra
   const cvw=g.canvas.width,cvh=g.canvas.height;if(G.cv.width!==cvw||G.cv.height!==cvh){G.cv.width=cvw;G.cv.height=cvh}
   const offP=mjgOff(s,pos),hzP=mjgHz(s,pos)*yK,bob=Math.sin(tm*17)*.012*vit+(Math.random()-.5)*.03*vit*vit;
-  const fov=(58+9*vit)*Math.PI/180,pitch=Math.atan((.6-.17*tk)*Math.tan(fov/2)),yaw=Math.max(-.12,Math.min(.12,(mjgOff(s,pos+8)-offP)*.05)),roll=-Math.max(-.05,Math.min(.05,(mjgOff(s,pos+5)-offP)*.06));
-  const eye=[offP,hzP+MJGL_CAMH-.85*tk+bob,-2.55],VP=mjglVP(eye,yaw,pitch,roll,fov,cvw/cvh);
+  // pente sous la luge (montée > 0, descente < 0) lissée, et petites bosses fines qui secouent plus fort quand on va vite
+  const slN=(mjgHz(s,pos+1.2)-mjgHz(s,pos-.4))*yK/1.6;
+  {const dts2=Math.min(.1,Math.max(0,tm-(s.slT==null?tm:s.slT)));s.slT=tm;s.slS=(s.slS==null?slN:s.slS)+(slN-(s.slS==null?slN:s.slS))*(1-Math.exp(-7*dts2))}
+  const slope=s.slS,slAng=Math.atan(slope),bmp=mjglBump(pos)*(.25+.75*Math.min(1,s.speed/12))*(s.air?0:1);
+  const fov=(58+9*vit)*Math.PI/180,pitch=Math.atan((.6-.17*tk)*Math.tan(fov/2))-Math.max(-.2,Math.min(.2,slAng>0?slAng*.25:slAng*.55)),yaw=Math.max(-.12,Math.min(.12,(mjgOff(s,pos+8)-offP)*.05)),roll=-Math.max(-.05,Math.min(.05,(mjgOff(s,pos+5)-offP)*.06));
+  const eye=[offP,hzP+MJGL_CAMH-.85*tk+bob+bmp*.035,-2.55],VP=mjglVP(eye,yaw,pitch,roll,fov,cvw/cvh);
   gl.viewport(0,0,cvw,cvh);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   // couleur de brume = mélange des décors
@@ -626,6 +633,8 @@ function mjgDrawGL(g,s,W,H,tm){
     if(s.pop>0&&!lift){const tau=.35-s.pop;tang=-.23*Math.exp(-9*tau)*Math.cos(15*tau)}
   }
   if(tang<0)lift=Math.max(lift,RL*Math.sin(-tang));         // le nez ne s'enfonce jamais dans la neige
+  if(!s.air){tang+=Math.max(-.5,Math.min(.5,slAng*.9));lift+=Math.max(0,bmp)*.05}
+  if(tang<0)lift=Math.max(lift,RL*Math.sin(-tang));
   const sz=.2,sxw=sx0,sy=syP+lift,cpt=Math.cos(tang),spt=Math.sin(tang);
   draw(M.luge,sxw,sy,sz,1,1,1,(s.lane-s.lx)*.3,TI(pos),1,undefined,undefined,tang);
   // sprites : Père Noël, poussière de neige, halos
