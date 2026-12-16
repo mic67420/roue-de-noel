@@ -133,5 +133,82 @@ function mkCaveRock(seed,R,col){const m=SMnew(),F=col||[52,44,92];
     (dx,dy,dz)=>vn(dx*2.1+seed,dy*2.1,dz*2.1,seed)*.22+vn(dx*5+seed,dy*5,dz*5,seed+1)*.07);
   return smOut(m)}
 
-return{SMnew,smv,smf,smq,smOut,chain,smLoft,smBall,mulb,vn,sstep,V3,mkBirch,mkCrystals,mkStalactite,mkStalCluster,mkShards,mkRing,mkCaveRock,CRY_PAL};
+/* ===== v3.183 : MARCHÉ DE NOËL (étal, grand sapin illuminé, lampadaire) ===== */
+function mkStall(v,lite){
+  const b=gbNew(),m=SMnew(),r=mulb(v*11+3),gl=[];
+  const WOOD=[118,76,46],WOOD2=[150,104,64],DARK=[72,46,30],AW=v%2===0?[[208,38,44],[248,241,226]]:[[34,122,72],[248,241,226]];
+  const C=(c,k)=>W(c[0]*(k||1),c[1]*(k||1),c[2]*(k||1)),E=(c,e)=>W(c[0],c[1],c[2],e==null?1:e);
+  gbBox(b,0,0,0,2.2,.1,1.5,C(DARK),C(WOOD2,.85));
+  for(const sx of[-1,1])for(const sz of[-1,1])obox(b,[sx*.97,.1,sz*.55],[sx*.97,1.92,sz*.55],.1,.1,C(WOOD));
+  for(let i=0;i<9;i++)gbBox(b,-.88+i*.22,.1,.57,.215,1.62,.05,C(WOOD,.78+r()*.3));
+  for(const sx of[-1,1])for(let i=0;i<4;i++)gbBox(b,sx*.97,.1,-.4+i*.28,.05,.95,.26,C(WOOD,.8+r()*.3));
+  gbBox(b,0,.1,-.46,1.9,.9,.32,C(DARK,.9));for(let i=0;i<10;i++)gbBox(b,-.86+i*.19,.12,-.63,.17,.84,.03,C(WOOD,.7+r()*.25));
+  gbBox(b,0,1.0,-.44,2.08,.06,.56,C(WOOD2),C(WOOD2,1.12));
+  gbBox(b,0,1.62,.5,1.8,.05,.2,C(WOOD));gbBox(b,0,1.3,.5,1.8,.05,.2,C(WOOD));
+  // fond lumineux (intérieur chaud)
+  gbQuad(b,[-.84,1.08,.53],[.84,1.08,.53],[.84,1.9,.53],[-.84,1.9,.53],E([255,196,110],1),E([255,196,110],1),E([210,120,60],1),E([210,120,60],1));
+  // toit : bandes rouges/crème, bavolet festonné
+  const ex=1.18,N=10;
+  for(let k=0;k<N;k++){const x0=-ex+k*2*ex/N,x1=x0+2*ex/N,col=C(AW[k%2]),xm=(x0+x1)/2;b.up=true;
+    gbQuad(b,[x0,1.94,-.88],[x1,1.94,-.88],[x1,2.5,0],[x0,2.5,0],col);gbQuad(b,[x0,2.5,0],[x1,2.5,0],[x1,1.94,.78],[x0,1.94,.78],C(WOOD,.85));b.up=false;
+    const o=b.ctr;b.ctr=[xm,1.7,.2];for(let q=0;q<8;q++){const a0=Math.PI+q/8*Math.PI,a1=Math.PI+(q+1)/8*Math.PI,hw=(x1-x0)/2*.98;
+      gbTri(b,[xm,1.94,-.88],[xm+Math.cos(a0)*hw,1.94+Math.sin(a0)*.17,-.88],[xm+Math.cos(a1)*hw,1.94+Math.sin(a1)*.17,-.88],col)}b.ctr=o;
+    gbQuad(b,[x0,1.94,-.88],[x1,1.94,-.88],[x1,1.9,-.88],[x0,1.9,-.88],col)}
+  obox(b,[-ex,1.93,-.88],[-ex,2.52,0],.07,.07,C(WOOD));obox(b,[ex,1.93,-.88],[ex,2.52,0],.07,.07,C(WOOD));
+  // neige : épaisse sur le versant arrière, calotte sur le versant avant, boules sur la rive
+  for(let i=0;i<86;i++){const u=r(),x=(r()*2-1)*ex*1.02,fr=r()<.55?0:1,t=fr?u*.5:u;let y,z;
+    if(fr){y=2.5-(2.5-1.94)*t;z=-.88*t}else{y=2.5-(2.5-1.94)*t;z=.78*t}
+    smBall(m,[x,y+.05,z],.1+r()*.1,.05+r()*.04,.1+r()*.08,12,(p)=>{const k=1+vn(p[0]*20,p[1]*20,p[2]*20,3)*.025;return W(247*k,250*k,255)})}
+  // guirlande lumineuse le long de la rive avant
+  const cols=[[255,218,130],[255,92,92],[125,205,255],[160,255,150]];
+  for(let i=0;i<=22;i++){const t=i/22,x=-1.12+t*2.24,y=1.84-Math.sin(t*Math.PI)*.08*Math.sin(t*Math.PI*6)*.5-.03,c=cols[i%4];smBall(m,[x,y,-.94],.034,.04,.034,8,E(c,1));if(i%2===0)gl.push([x,y,-.94,.34,c])}
+  // décorations : cadeaux, boules, sapinets, lanternes sur le comptoir
+  const gc=[[200,40,50],[40,120,200],[240,190,60],[50,150,90],[170,60,170]];
+  for(let i=0;i<6;i++){const x=-.82+i*.3+(r()-.5)*.06,w=.14+r()*.07,h=.12+r()*.1,c=gc[i%5];gbBox(b,x,1.06,-.38+(r()-.5)*.15,w,h,w,C(c));gbBox(b,x,1.06,-.38,.025,h+.005,w+.004,C([240,210,100]));gbBox(b,x,1.06+h,-.38,w+.004,.01,.025,C([240,210,100]))}
+  for(let i=0;i<6;i++)smBall(m,[-.7+i*.28,1.12,-.58+(i%2)*.04],.055,.055,.055,12,(p,dx,dy)=>{const c=[[210,40,50],[240,190,60],[60,120,210]][i%3],k=.72+.38*Math.max(0,dx*-.4+dy*.8);return W(Math.min(255,c[0]*k),Math.min(255,c[1]*k),Math.min(255,c[2]*k),.12)});
+  for(let i=0;i<3;i++){const x=-.55+i*.55,o=b.ctr;gbCone(b,x,1.06,-.28,.1,.3,7,C([22,80,50]),C([60,130,76]));gbCone(b,x,1.28,-.28,.07,.2,7,C([30,90,56]),C([240,246,252]))}
+  for(const x of[-.92,.92]){gbBox(b,x*.96,1.06,-.5,.1,.16,.1,C([30,30,34]));gbBox(b,x*.96,1.08,-.5,.07,.12,.07,E([255,196,100],1));gbBox(b,x*.96,1.22,-.5,.11,.03,.11,C([30,30,34]));gl.push([x*.96,1.14,-.5,.55,[255,190,95]])}
+  // couronne suspendue avec nœud rouge
+  for(let i=0;i<24;i++){const a=i/24*TAU;smBall(m,[-.62+Math.cos(a)*.21,1.55+Math.sin(a)*.21,-.9],.05,.05,.05,8,C([24,90,56],.8+r()*.4))}
+  for(let i=0;i<6;i++){const a=i/6*TAU+.3;smBall(m,[-.62+Math.cos(a)*.21,1.55+Math.sin(a)*.21,-.93],.028,.028,.028,8,C([200,30,40]))}
+  smBall(m,[-.62-.07,1.35,-.95],.07,.04,.03,8,C([200,30,40]));smBall(m,[-.62+.07,1.35,-.95],.07,.04,.03,8,C([200,30,40]));smBall(m,[-.62,1.35,-.95],.03,.03,.03,8,C([150,20,30]));
+  if(!lite)gbAppend(b,smOut(m));return{mesh:b,glows:lite?[]:gl};
+}
+function mkXmasTree(v){
+  const m=SMnew(),b=gbNew(),gl=[],r=mulb(v*5+1),nT=7;
+  const spt=(R,y,a)=>[Math.cos(a)*R,y,Math.sin(a)*R];
+  smLoft(m,chain([{c:[0,0,0],rx:.2,ry:.2},{c:[0,.9,0],rx:.17,ry:.17}],3),12,()=>W(92,60,36));
+  const prof=[];  // rayon de l'arbre en fonction de la hauteur (pour placer boules et lumières)
+  for(let t=0;t<nT;t++){const R=1.9-.235*t,yb=.85+t*.7,h=1.45;
+    prof.push([yb,yb+h,R]);
+    smLoft(m,chain([{c:[0,yb+h,0],rx:.01,ry:.01},{c:[0,yb+h*.62,0],rx:R*.42,ry:R*.42},{c:[0,yb+.1,0],rx:R,ry:R},{c:[0,yb-.06,0],rx:R*.8,ry:R*.8}],12),44,
+      (i,j,ph,p,rg)=>{const k=.8+vn(p[0]*9,p[1]*9,p[2]*9,2)*.25,tip=sstep(.55,1,rg.t),c=mixc3([26,88,54],[64,140,80],tip*.6+Math.max(0,vn(p[0]*14,p[1]*14,p[2]*14,5))*.4);
+        const sn=vn(p[0]*10,p[1]*14,p[2]*10,9)>.52?1:0;const cc=mixc3(c,[244,248,255],sn*.9);return W(cc[0]*k,cc[1]*k,cc[2]*k)},
+      {cap:false,disp:(p,i,j,rg)=>{const ed=sstep(.7,1,rg.t);return (Math.cos(j/44*TAU*11+t*2)*.5-.35)*.13*R*ed+vn(p[0]*14,p[1]*14,p[2]*14,4)*.025*R}})}
+  const top=.85+(nT-1)*.7+1.45;
+  const Rat=y=>{let best=.1;for(const [a,bb,R] of prof){const h=bb-a;if(y>=a-.06&&y<=bb){const u=(bb-y)/h;let rr;if(u<.38)rr=R*.42*(u/.38);else rr=R*(.42+(u-.38)/.62*.58);best=Math.max(best,rr)}}return best};
+  // lumières en spirale + boules
+  const cols=[[255,220,140],[255,90,90],[120,205,255],[160,255,150],[255,150,230]];
+  for(let i=0;i<150;i++){const s=i/150,y=.95+s*(top-1.25),a=s*TAU*10,R=Rat(y)+.05,c=cols[i%5];smBall(m,[Math.cos(a)*R,y,Math.sin(a)*R],.035,.04,.035,8,W(c[0],c[1],c[2],1));if(i%6===0)gl.push([Math.cos(a)*R,y,Math.sin(a)*R,.5,c])}
+  const oc=[[210,36,48],[244,190,60],[60,120,220],[200,200,215],[160,50,170]];
+  for(let i=0;i<46;i++){const y=1.1+r()*(top-1.7),a=r()*TAU,R=Rat(y)*.97,c=oc[i%5];smBall(m,[Math.cos(a)*R,y-.08,Math.sin(a)*R],.085,.085,.085,14,(p,dx,dy)=>{const k=.7+.45*Math.max(0,-dx*.4+dy*.8);return W(Math.min(255,c[0]*k),Math.min(255,c[1]*k),Math.min(255,c[2]*k),.2)})}
+  // étoile dorée
+  {const R1=.3,R2=.13,pts=[];for(let i=0;i<10;i++){const a=Math.PI/2+i/10*TAU,R=i%2?R2:R1;pts.push([Math.cos(a)*R,top+.25+Math.sin(a)*R,0])}
+    const cF=smv(m,[0,top+.25,.07],W(255,235,150,1)),cB=smv(m,[0,top+.25,-.07],W(255,235,150,1)),f=pts.map(p=>smv(m,[p[0],p[1],0],W(255,210,80,1))),O=null;
+    for(let i=0;i<10;i++){smf(m,cF,f[i],f[(i+1)%10]);smf(m,cB,f[(i+1)%10],f[i])}gl.push([0,top+.25,0,1.4,[255,220,120]])}
+  gbCyl(b,0,0,0,.55,.4,16,W(180,30,40),W(214,170,60));
+  const gc=[[200,40,50],[40,120,200],[240,190,60],[50,150,90],[170,60,170]];
+  for(let i=0;i<8;i++){const a=i/8*TAU+.3,R=1.3+r()*.5,w=.3+r()*.25,h=.25+r()*.3,c=gc[i%5],x=Math.cos(a)*R,z=Math.sin(a)*R;gbBox(b,x,0,z,w,h,w,W(c[0],c[1],c[2]));gbBox(b,x,0,z,.05,h+.01,w+.01,W(240,210,100));gbBox(b,x,h,z,w+.01,.02,.05,W(240,210,100))}
+  gbAppend(b,smOut(m));return{mesh:b,glows:gl,top};
+}
+function mkLamp(){
+  const m=SMnew(),b=gbNew(),gl=[],IR=[34,36,44];
+  smLoft(m,chain([{c:[0,0,0],rx:.12,ry:.12},{c:[0,.18,0],rx:.07,ry:.07},{c:[0,.5,0],rx:.04,ry:.04},{c:[0,2.4,0],rx:.035,ry:.035}],14),14,()=>W(IR[0],IR[1],IR[2]));
+  smLoft(m,chain([{c:[0,2.3,0],rx:.03,ry:.03},{c:[.1,2.5,0],rx:.022,ry:.022},{c:[.28,2.48,0],rx:.02,ry:.02}],8),8,()=>W(IR[0],IR[1],IR[2]));
+  gbBox(b,.28,2.18,0,.2,.26,.2,W(255,206,120,1));for(const [x,z] of[[-1,-1],[1,-1],[1,1],[-1,1]])gbBox(b,.28+x*.1,2.16,z*.1,.02,.3,.02,W(IR[0],IR[1],IR[2]));
+  gbCone(b,.28,2.44,0,.17,.14,4,W(IR[0],IR[1],IR[2]),W(60,62,72));gbBox(b,.28,2.4,0,.22,.03,.22,W(IR[0],IR[1],IR[2]));
+  gl.push([.28,2.3,0,1.6,[255,200,115]]);gbAppend(b,smOut(m));return{mesh:b,glows:gl};
+}
+
+return{SMnew,smv,smf,smq,smOut,chain,smLoft,smBall,mulb,vn,sstep,V3,mkBirch,mkStall,mkXmasTree,mkLamp,mkCrystals,mkStalactite,mkStalCluster,mkShards,mkRing,mkCaveRock,CRY_PAL};
 })();
