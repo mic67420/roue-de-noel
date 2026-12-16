@@ -198,7 +198,7 @@ function mjListe(){return[
   {id:'traversee',nom:'🎅 La grande traversée',fn:mjTraversee,emo:'🎅'},
   {id:'pont',nom:'🧊 Le pont de glace',fn:mjPont,emo:'🧊'},
   {id:'luge',nom:'🛷 La descente en luge',fn:mjLugeGL,emo:'🛷'}
-].filter(j=>j.id!=='luge'||(typeof mjglInit==='function'&&mjglInit()))}   // v3.186 : la luge est en WebGL seulement (sans WebGL elle n'est pas proposée)
+].filter(j=>(j.id!=='luge'&&j.id!=='traversee')||(typeof mjglInit==='function'&&mjglInit()))}   // v3.186 : la luge est en WebGL seulement (sans WebGL elle n'est pas proposée)
 /* v3.150 : chaque joueur fait TOUS les mini-jeux dans un ordre aléatoire ; quand la liste est finie, nouveau cycle (nouvel ordre).
    Cycle 2 : adultes +25 % de difficulté ; cycle 3 et suivants : encore +10 % à chaque cycle (Alix reste en facile). */
 const mjDernier={};   // dernier mini-jeu joué par chaque joueur (le nouveau cycle ne commence jamais par lui)
@@ -246,4 +246,4 @@ async function mjMenu(){
     msg=ok?'✅ Réussi ! Tu veux rejouer ?':'❌ Raté. Tu veux réessayer ?';
   }
 }
-window.MJ_TEST={mjLugeGL,mjgNew,mjgUpdate,mjgDrawGL,mjgHz,mjglInit,ICON,Roue,De,DE_G,DEM,segView,buildLayout,mjDuel,mjdNew,mjdUpdate,mjdDraw,mjdFx,mjdBg,mjEglise,mjNotreDame,mjnNew,mjnUpdate,mjnDrop,mjnDraw,mjnBlocs,mjnCollapse,mjeNew,mjeUpdate,mjeDrop,mjeDraw,trans,revealNum,cadeau3D,mjChoisir,mjCadeaux,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDraw,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjLoad,MJ,mjMenu,mjPont,mjpNew,mjpUpdate,mjpLane,mjpDraw,mjgNew,mjgUpdate,mjgLane,mjgMove,mjtHash,rrect,mjtSpr,mjBtnDessin};
+window.MJ_TEST={mjLugeGL,mjgNew,mjgUpdate,mjgDrawGL,mjgHz,mjglInit,ICON,Roue,De,DE_G,DEM,segView,buildLayout,mjDuel,mjdNew,mjdUpdate,mjdDraw,mjdFx,mjdBg,mjEglise,mjNotreDame,mjnNew,mjnUpdate,mjnDrop,mjnDraw,mjnBlocs,mjnCollapse,mjeNew,mjeUpdate,mjeDrop,mjeDraw,trans,revealNum,cadeau3D,mjChoisir,mjCadeaux,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDrawGL,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjLoad,MJ,mjMenu,mjPont,mjpNew,mjpUpdate,mjpLane,mjpDraw,mjgNew,mjgUpdate,mjgLane,mjgMove,mjtHash,rrect,mjtSpr,mjBtnDessin};

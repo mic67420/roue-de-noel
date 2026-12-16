@@ -165,7 +165,7 @@ function mjtHud(g,s,W,H,me,tm){
 function mjTraversee(me){
   return mjRunner(me,{
     son:MJ_SON.traversee,
-    nouveau:mjtNew,maj:mjtUpdate,dessin:mjtDraw,hud:mjtHud,
+    mode:'WebGL',nouveau:mjtNew,maj:mjtUpdate,dessin:mjtDrawGL,hud:mjtHud,
     tap:(s,fx,fy)=>mjtDown(s,fx,fy),drag:(s,fx,fy)=>mjtMove(s,fx,fy),up:s=>mjtUp(s),clavier:(s,k)=>mjtKey(s,k),
     evenement:(e,s,fx,cv)=>{
       if(e.k==='saut'){}
