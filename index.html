@@ -278,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.202';
+const VERSION='3.203';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -1488,10 +1488,10 @@ function mz3Secours(){
 function mz3Gear(id,z){return{id,z,x:0,y:0,th:Math.random()*6.283,w:0,peg:-1,fixed:null,I:mz3I(z),b:mz3B(z),cf:mz3Cf(z),stamp:0,k:.5,lift:0,fl:null,ej:null,sx:0,sy:0,tint:0,sh:0}}
 function mz3New(easy){
   const k=easy?.6:(typeof MJK==='function'?MJK():1),dur=k>=1.2;
-  const path=mz3Gen({nmin:dur?12:10,nmax:dur?14:12,dis:4,max12:6})||mz3Secours();
+  const path=mz3Gen({nmin:dur?12:10,nmax:dur?12:10,dis:4,max12:6})||mz3Secours();
   const gears=[];let id=1;const sol=[];
   for(const p of path){const g=mz3Gear(id++,p.z);gears.push(g);sol.push({g,peg:p.peg})}
-  for(let i=0;i<(dur?4:3);i++)gears.push(mz3Gear(id++,MZ3.ZS[Math.floor(Math.random()*MZ3.ZS.length)]));
+  for(let i=0;i<(dur?2:1);i++)gears.push(mz3Gear(id++,MZ3.ZS[Math.floor(Math.random()*MZ3.ZS.length)]));
   gears.sort(()=>Math.random()-.5);
   const M=mz3Gear('M',MZ3.M.z),V=mz3Gear('V',MZ3.V.z);
   M.fixed='M';M.x=MZ3.M.x;M.y=MZ3.M.y;M.k=1;M.th=0;M.I=.35;M.b=.04;M.cf=.04;
@@ -1499,13 +1499,16 @@ function mz3New(easy){
   const tgt=((path.length+1)%2===0)?1:-1;
   const s={easy,D:MZ3.D,t:0,al:0,bip:99,ev:[],done:0,gears,M,V,sol,tgt,open:easy?.5:(dur?1.25:1),prog:0,peg:new Array(MZ3_PEGS.length).fill(null),
     comps:[],stamp:0,held:null,cand:null,jam:null,win:null,rev:null,sch:null,boost:1,tk:0,fx:{sp:[],sm:[],st:[],cf:[],ring:[]},flash:0,shake:0,lit:0,msg:null,msgT:0,placed:0,penalites:0,hint:0,pen:0};
+  // v3.203 : les roues du début (près du moteur) et de la fin (près du coffre) sont DÉJÀ posées et fixes : il ne reste que le milieu à construire
+  const nA=3,nB=dur?3:2;sol.forEach((e,i)=>{if(i<nA||i>=sol.length-nB){mz3Place(s,e.g,e.peg);e.g.pre=true}});
+  s.placed=0;s.ev=[];s.stamp=0;
   mz3Layout(s);mz3Topo(s);
   if(typeof window!=='undefined'&&window.MJ_TEST)window.MJ_TEST.ult3=s;   // pour les captures de contrôle
   return s;
 }
 /* place chaque roue du bac à sa position (triées par taille) */
 function mz3Layout(s){
-  const L=s.gears.slice().sort((a,b)=>a.z-b.z||a.id-b.id),sum=L.reduce((a,g)=>a+2*mz3Ro(g.z),0);s.ts=Math.min(MZ3.TS,(1150-10*L.length)/sum);
+  const L=s.gears.filter(g=>!g.pre).sort((a,b)=>a.z-b.z||a.id-b.id),sum=L.reduce((a,g)=>a+2*mz3Ro(g.z),0);s.ts=Math.min(MZ3.TS,(1150-10*L.length)/sum);
   const ws=L.map(g=>2*mz3Ro(g.z)*s.ts+10),tot=ws.reduce((a,b)=>a+b,0);let x=MZ3.IW/2-tot/2;s.tray=tot;
   L.forEach((g,i)=>{g.sx=x+ws[i]/2;g.sy=(MZ3.TY0+MZ3.TY1)/2+1;x+=ws[i];if(g.peg<0&&!g.fl&&!g.ej&&!(s.held&&s.held.g===g)){g.x=g.sx;g.y=g.sy;g.k=s.ts}});
 }
@@ -1663,7 +1666,7 @@ function mz3SchMaj(s,dt){
     if(S.t>=1.5){
       S.ph=1;s.boost=1;s.flash=1.8;s.shake=2.6;s.ev.push({k:'grosse'});
       const cx=MZ3.IW/2,cy=MZ3.IH/2,R=Math.random,F=s.fx;
-      for(const g of s.gears){if(g.peg>=0){const a=Math.atan2(g.y-cy,g.x-cx)+(R()-.5)*.5;g.ej={t:0,vx:Math.cos(a)*(260+R()*340),vy:Math.sin(a)*(200+R()*260)-260,vr:(R()-.5)*18};s.peg[g.peg]=null;g.peg=-1}}
+      for(const g of s.gears){if(g.peg>=0&&!g.pre){const a=Math.atan2(g.y-cy,g.x-cx)+(R()-.5)*.5;g.ej={t:0,vx:Math.cos(a)*(260+R()*340),vy:Math.sin(a)*(200+R()*260)-260,vr:(R()-.5)*18};s.peg[g.peg]=null;g.peg=-1}}
       mz3Topo(s);
       for(let k=0;k<420;k++){const a=R()*6.283,sp=80+R()*R()*700;F.sp.push({x:cx+(R()-.5)*600,y:cy+(R()-.5)*300,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-80,age:0,life:.6+R()*1.4})}
       for(let k=0;k<30;k++)mz3Vapeur(s,R()*MZ3.IW,R()*MZ3.IH,1);
@@ -1672,7 +1675,7 @@ function mz3SchMaj(s,dt){
   }else if(S.ph===1&&S.t>=3.1){s.sch=null;mz3Revele(s)}
 }
 function mz3Revele(s){
-  for(const g of s.gears){g.fl=null;g.ej=null;if(g.peg>=0){s.peg[g.peg]=null;g.peg=-1}g.x=g.sx;g.y=g.sy;g.k=s.ts;g.lift=0}
+  for(const g of s.gears){if(g.pre)continue;g.fl=null;g.ej=null;if(g.peg>=0){s.peg[g.peg]=null;g.peg=-1}g.x=g.sx;g.y=g.sy;g.k=s.ts;g.lift=0}
   mz3Topo(s);s.prog=0;s.held=null;s.cand=null;s.jam=null;
   s.rev={k:0,t:-1.6,cur:null,fin:false,ft:0,n:s.sol.length};
 }
@@ -1682,7 +1685,7 @@ function mz3RevMaj(s,dt){
   if(R.t<0)return;
   if(!R.cur){
     if(R.k>=s.sol.length){R.fin=true;return}
-    const e=s.sol[R.k];R.cur=e;mz3Vers(s,e.g,MZ3_PEGS[e.peg].x,MZ3_PEGS[e.peg].y,.55,'place',e.peg,60);s.ev.push({k:'pick'});return;
+    const e=s.sol[R.k];if(e.g.pre){R.k++;return}R.cur=e;mz3Vers(s,e.g,MZ3_PEGS[e.peg].x,MZ3_PEGS[e.peg].y,.55,'place',e.peg,60);s.ev.push({k:'pick'});return;
   }
   if(!R.cur.g.fl){R.cur=null;R.k++;R.t=-.18}
 }
@@ -1703,7 +1706,7 @@ function mz3Libre(s){return !(s.done||s.win||s.rev||s.sch)}
 function mz3Saisit(s,x,y){   // roue sous le doigt : d'abord celles posées sur le plateau, puis celles du bac
   let best=null,bd=1e9;
   for(const g of s.gears){
-    if(g.fl||g.ej)continue;
+    if(g.fl||g.ej||g.pre)continue;
     const r=g.peg>=0?mz3Rp(g.z)+10:mz3Ro(g.z)*s.ts+8,d=Math.hypot(g.x-x,g.y-y);
     if(d<r&&d<bd){best=g;bd=d}
   }
