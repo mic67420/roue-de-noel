@@ -235,9 +235,13 @@ async function mjMenu(){
   let msg='Choisis un mini-jeu à essayer';
   while(true){
     const L=mjListe().concat([{id:'eglise',nom:'⛪ La petite église (double cadeau, Alix)',fn:mjEglise,emo:'⛪',seul:'x'},{id:'notredame',nom:'🏰 Notre-Dame (double cadeau, adultes)',fn:mjNotreDame,emo:'🏰',seul:'a'},{id:'duel',nom:'💣 Duel de la bombe (2 joueurs)',fn:p=>mjDuel(p,p===alix?0:1),emo:'💣'}]);   // v3.109 : hors tirage au hasard, réservé à la case Double cadeau
+    const sel0=L.some(j=>j.id===mjMenu.last)?mjMenu.last:L[0].id;
+    const btns=id=>{const j=L.find(x=>x.id===id);return `${j.seul!=='x'?`<button class="btn g" data-t="${j.id}:0">▶ Adultes</button>`:''}${j.seul!=='a'?`<button class="btn g" data-t="${j.id}:${alix}">▶ Alix (facile)</button>`:''}`};
     const el=ov(`<h2>🎮 Tester les mini-jeux</h2><div class="sub s">${msg}</div>
-      ${L.map(j=>`<div class="btnRow">${j.seul!=='x'?`<button class="btn g" data-t="${j.id}:0">${j.nom} · adultes</button>`:''}${j.seul!=='a'?`<button class="btn g" data-t="${j.id}:${alix}">${j.nom} · Alix (facile)</button>`:''}</div>`).join('')}
+      <div class="btnRow"><select id="mjSel" style="font:bold 26px Georgia,serif;padding:12px 16px;border-radius:14px;border:3px solid #fff;background:#123b2a;color:#fff;max-width:92%">${L.map(j=>`<option value="${j.id}"${j.id===sel0?' selected':''}>${j.nom}</option>`).join('')}</select></div>
+      <div class="btnRow" id="mjBtns">${btns(sel0)}</div>
       <div class="btnRow"><button class="btn r" data-t="x">↩️ Retour aux réglages</button></div>`);
+    const sl=el.querySelector('#mjSel');sl.addEventListener('change',()=>{mjMenu.last=sl.value;el.querySelector('#mjBtns').innerHTML=btns(sl.value)});
     const t=await new Promise(r=>el.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)r(b.dataset.t)}));
     clearUI();
     if(t==='x')return;
