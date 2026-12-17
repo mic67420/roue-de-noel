@@ -273,11 +273,12 @@ if (!ok) { console.error('ÉCHEC mini-jeu'); process.exit(1); }
     for (let k = 0; k < 600 && !s.done; k++) T.mz1Update(s, dt);
     if (legal && s.done === 'win') bons++;
     coupsMax = Math.max(coupsMax, sol.length);
-    const z = T.mz1New(false); for (let k = 0; k < 60 * 125 && !z.done; k++) T.mz1Update(z, dt);
-    if (z.done === 'temps') imm++;
+    const z = T.mz1New(false); let rev = false; for (let k = 0; k < 60 * 200 && !z.done; k++) { T.mz1Update(z, dt); if (z.rev) rev = true; }
+    if (z.done === 'temps' && rev && z.veh[0].p > 10 && z.rev.k === z.rev.n) imm++;   // v3.196 : la solution est montrée jusqu'à la sortie du rouge
   }
-  const bon = bons === N && imm === N && coupsMax >= 7;
-  console.log(`Casse-tête 1 (traîneaux) : ${bons}/${N} résolus par le solveur, jusqu'à ${coupsMax} coups ; immobile perd au temps ${imm}/${N}`, bon ? 'OK' : 'ÉCHEC');
+  let niv = []; for (const kk of [1, 1.5, 2]) { T.MJ.k = kk; let m = 0; for (let i = 0; i < 30; i++) m = Math.max(m, T.mz1Solve(T.mz1New(false)).length); niv.push(m); } T.MJ.k = 1;
+  const bon = bons === N && imm === N && coupsMax >= 5 && niv[0] <= 5 && niv[2] >= 8;
+  console.log(`Casse-tête 1 (traîneaux) : ${bons}/${N} résolus par le solveur, jusqu'à ${coupsMax} coups ; immobile perd au temps après avoir vu la solution ${imm}/${N}, coups max par niveau ${niv.join('/')}`, bon ? 'OK' : 'ÉCHEC');
   if (!bon) ok = false;
   // jamais pour Alix
   const alixI = T.PLAYERS ? 4 : 4; let vu = false; for (let i = 0; i < 40; i++) if (T.mjChoisir(alixI).id === 'casse1') vu = true;
