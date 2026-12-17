@@ -1,6 +1,6 @@
 // Teste les règles des mini-jeux sans écran : un joueur qui esquive doit gagner, un joueur immobile doit perdre.
 const { charger } = require('./_faux-navigateur.js');
-const T = charger(null, 'mjdNew,mjdUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjeNew,mjeUpdate,mjeDrop,mz1New,mz1Update,mz1Solve,mz1Deplace,mjChoisir,MJ');
+const T = charger(null, 'mjdNew,mjdUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjeNew,mjeUpdate,mjeDrop,mz2New,mz2Update,mz2Tourne,mz2Plan,mz2Solved,mz2Gen,mz1New,mz1Update,mz1Solve,mz1Deplace,mjChoisir,MJ');
 let ok = true;
 const dt = 1 / 60;
 // --- mini-jeu 2 : les cadeaux qui tombent ---
@@ -176,7 +176,27 @@ if (!ok) { console.error('ÉCHEC mini-jeu'); process.exit(1); }
   let vole = false; for (let i = 0; i < 240; i++) { T.mjgUpdate(s3, dtg); if (s3.air) vole = true; }
   const ok = choc && s2.lives === 3 && vole && s3.hits === 0;
   console.log('Luge, règles (choc = −1 cœur, voie libre = rien, tremplin = survol) :', ok ? 'OK' : 'ÉCHEC', s.lives, s2.lives, vole, s3.hits);
-  if (!ok) process.exitCode = 1;
+  // --- Casse-tête 2 : la guirlande (adultes) : toujours résoluble, jamais déjà résolu au départ, la solution montrée aboutit ---
+{
+  let bons = 0, N = 40, deja = 0, tuiles = new Set(), rev = 0, cheminMin = 99;
+  for (let i = 0; i < N; i++) {
+    const s = T.mz2New(false);
+    if (T.mz2Solved(s)) deja++;
+    tuiles.add(s.rot.join('') + s.m.join(','));
+    cheminMin = Math.min(cheminMin, s.chemin.length);
+    // robot : applique le plan par de vrais quarts de tour (le chemin doit relier prise et étoile)
+    const plan = T.mz2Plan(s); for (const e of plan) for (let q = 0; q < e.q; q++) T.mz2Tourne(s, e.i);
+    for (let k = 0; k < 600 && !s.done; k++) T.mz2Update(s, dt);
+    if (s.done === 'win') bons++;
+    // joueur immobile : temps écoulé -> la solution se joue puis perdu
+    const z = T.mz2New(false); let r = false; for (let k = 0; k < 60 * 200 && !z.done; k++) { T.mz2Update(z, dt); if (z.rev) r = true; }
+    if (z.done === 'temps' && r && T.mz2Solved(z)) rev++;
+  }
+  const bon = bons === N && deja === 0 && tuiles.size === N && rev === N;
+  console.log(`Casse-tête 2 (guirlande) : ${bons}/${N} résolus par le plan, ${deja} déjà résolus au départ, ${tuiles.size} départs différents, solution montrée jusqu'au bout ${rev}/${N}, chemin ≥ ${cheminMin} tuiles`, bon ? 'OK' : 'ÉCHEC');
+  if (!bon) ok = false;
+}
+if (!ok) process.exitCode = 1;
 }
 
 /* v3.119 : duel de la bombe (pong). Un robot qui suit la bombe gagne contre un joueur immobile ; deux robots précis finissent toujours
