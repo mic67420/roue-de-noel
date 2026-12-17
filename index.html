@@ -278,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.199';
+const VERSION='3.200';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -1074,9 +1074,9 @@ function mjCasse1(me){
    Grille 7×5 de tuiles de câble : on TOUCHE une tuile pour la faire pivoter d'un quart de tour ; il faut relier la prise
    à l'étoile. v3.199 : des INTERRUPTEURS (tuiles fixes, ouvert/fermé) et des AMPOULES FRAGILES : le courant qui les atteint = court-circuit
    (étincelles, noir 2 s, −10 s) ; la solution montrée à la fin ouvre d'abord l'interrupteur qui protège l'ampoule. Chaque partie : un arbre de câbles tiré au hasard (jamais deux fois le même), toujours résoluble. Temps écoulé = la solution se joue. */
-const MZ2={C:7,R:5,EX:2,CS:87,X0:208,Y0:294.5,SX:40,SY:190,SW:945,SH:650,PX:146,STX:877,STY:511};
+const MZ2={C:9,R:7,EX:3,CS:62,X0:233.5,Y0:295,SX:40,SY:190,SW:945,SH:650,PX:146,STX:877,STY:511};
 const MZ2_V=[[0,-1],[1,0],[0,1],[-1,0]];   // bits : 1 = haut, 2 = droite, 4 = bas, 8 = gauche
-const MZ2_PEN=10,MZ2_CC=2.5,MZ2_AMORCE=.35;   // pénalité (s), durée du court-circuit (s), surcharge avant l'éclatement (s)
+const MZ2_PEN=5,MZ2_ALERTE=15,MZ2_CC=2.5,MZ2_AMORCE=.35;   // pénalité (s), début de l'alerte (s avant la fin), durée du court-circuit (s), surcharge avant l'éclatement (s)
 function mz2Rot(m,r){r&=3;return((m<<r)|(m>>(4-r)))&15}
 function mz2Nb(i,d){const x=i%MZ2.C+MZ2_V[d][0],y=Math.floor(i/MZ2.C)+MZ2_V[d][1];return(x<0||y<0||x>=MZ2.C||y>=MZ2.R)?-1:y*MZ2.C+x}
 function mz2Gen(opt){   // arbre couvrant tiré au hasard (Prim) + ampoules fragiles gardées par un interrupteur + interrupteurs
@@ -1132,11 +1132,11 @@ function mz2New(easy){
   const k=easy?.6:(typeof MJK==='function'?MJK():1),garde=Math.max(.05,.42-(k-1)*.3),dur=k>=1.2;
   let g,rot,s;
   for(let essai=0;essai<80;essai++){
-    g=mz2Gen({traps:dur?2:1,sw:dur?3:2,decoy:dur?2:1});
+    g=mz2Gen({traps:dur?3:2,sw:dur?5:4,decoy:3});
     const n=g.m.length;rot=g.m.map((_,i)=>g.fix[i]?0:(Math.random()<garde?0:Math.floor(Math.random()*4)));
     const sw=g.m.map((_,i)=>g.role[i]==='g'?(Math.random()<.8?1:0):g.role[i]==='p'?(Math.random()<.9?0:1):g.role[i]==='d'?(Math.random()<.5?1:0):0);
     const isSw=g.role.map(r=>r==='g'||r==='p'||r==='d'),isTrap=g.role.map(r=>r==='t'),trapAt=g.m.map(()=>null);g.traps.forEach(t=>trapAt[t.i]=t);
-    s={easy,D:120,t:0,ev:[],done:0,m:g.m,rot,ang:rot.slice(),chemin:g.chemin,start:g.start,end:g.end,turns:0,win:null,rev:null,lit:0,hl:-1,N:n,
+    s={easy,D:60,t:0,al:0,bip:99,ev:[],done:0,m:g.m,rot,ang:rot.slice(),chemin:g.chemin,start:g.start,end:g.end,turns:0,win:null,rev:null,lit:0,hl:-1,N:n,
        fix:g.fix,role:g.role,isSw,isTrap,trapAt,traps:g.traps,sw,swa:sw.slice(),cc:null,fx:{sp:[],sh:[],sm:[]},flash:0,shake:0};
     if(!mz2Solved(s)&&!mz2TrapHit(s,mz2Flood0(s)))break;
   }
@@ -1174,7 +1174,8 @@ function mz2Update(s,dt){
   if(s.win||(s.rev&&s.rev.fin))s.lit=Math.min(1,s.lit+dt*2.2);
   if(s.win){s.win.t+=dt;if(s.win.t>2)s.done='win';return}
   if(s.rev){mz2RevMaj(s,dt);return}
-  s.t+=dt;if(s.t>=s.D){s.t=s.D;mz2Revele(s);return}
+  s.t+=dt;if(s.t>=s.D){s.t=s.D;s.al=0;mz2Revele(s);return}
+  mz2Alerte(s,dt);
   if(s.cc){mz2CcMaj(s,dt);return}
   if(mz2Check(s))return;
   if(mz2Solved(s)){s.win={t:0};s.ev.push({k:'fin'})}
@@ -1197,6 +1198,12 @@ function mz2FxMaj(s,dt){
   for(const p of F.sh){p.age+=dt;p.vy+=17*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.vr*dt}
   for(const p of F.sm){p.age+=dt;if(p.age>0){p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=.22*dt}}
   F.sp=F.sp.filter(p=>p.age<p.life);F.sh=F.sh.filter(p=>p.age<p.life);F.sm=F.sm.filter(p=>p.age<p.life);
+}
+/* v3.200 : alerte des 15 dernières secondes (sirène au début, bips de plus en plus rapprochés, tremblement, gyrophare) */
+function mz2Alerte(s,dt){
+  const reste=s.D-s.t,k=reste<MZ2_ALERTE?1-reste/MZ2_ALERTE:0,prev=s.al;s.al=k;
+  if(k>0&&prev===0)s.ev.push({k:'alerte'});
+  if(k>0){const per=reste>5?1:reste>2?.5:.25;s.bip=(s.bip||0)+dt;if(s.bip>=per){s.bip=0;s.ev.push({k:reste>5?'bip':'bip2'})}}
 }
 function mz2Revele(s){s.cc=null;s.rev={plan:mz2Plan(s),k:0,t:-1.7,cur:null,fin:false,ft:0}}
 function mz2RevMaj(s,dt){
@@ -1282,7 +1289,8 @@ function mz2DessinAmpoule(g,s,t,cx,cy,cs,tm,G){   // ampoule fragile (une seule 
 }
 function mz2Draw(g,s,W,H,tm){
   const G=mz2Geo(W,H),cs=G.cs,C=MZ2.C,u=G.u,c=s.cc,bl=mz2Panne(s),hp=!bl;
-  g.save();if(s.shake>0)g.translate(Math.sin(tm*97)*s.shake*s.shake*9*u,Math.cos(tm*83)*s.shake*s.shake*7*u);
+  const sk=Math.max(s.shake*s.shake,s.al>0?Math.pow(s.al,2.2)*1.15:0);
+  g.save();if(sk>0)g.translate(Math.sin(tm*97)*sk*9*u,Math.cos(tm*83)*sk*7*u);
   g.drawImage(mz2Fond(s,g,W,H,false),0,0);
   if(s.lit>0){g.globalAlpha=Math.min(1,s.lit);g.drawImage(mz2Fond(s,g,W,H,true),0,0);g.globalAlpha=1}
   const pw=mz2Flood(s),ok=s.win||(s.rev&&s.rev.fin),clig=c&&!c.burst?Math.floor(c.t*34)%2===0:true;
@@ -1316,21 +1324,39 @@ function mz2Draw(g,s,W,H,tm){
   g.lineCap='round';
   for(const p of F.sp){const k=p.age/p.life,X=G.x0+p.x*cs,Y=G.y0+p.y*cs,a=Math.pow(1-k,.7);g.strokeStyle=k<.3?'rgba(255,250,225,'+a+')':k<.65?'rgba(255,205,70,'+a+')':'rgba(255,115,25,'+a+')';g.lineWidth=(3*(1-k)+.7)*G.sc*1.5;g.beginPath();g.moveTo(X-p.vx*.045*cs,Y-p.vy*.045*cs);g.lineTo(X,Y);g.stroke()}
   g.globalCompositeOperation='source-over';
+  if(s.al>0&&!s.rev)mz2AlerteDessin(g,s,W,H,tm);
   if(s.flash>0){g.fillStyle='rgba(255,255,255,'+Math.min(.95,s.flash*.95)+')';g.fillRect(-20,-20,W+40,H+40)}
   g.restore();
+}
+function mz2AlerteDessin(g,s,W,H,tm){   // vignette rouge qui bat comme un cœur, deux gyrophares qui tournent, gros chiffres
+  const k=s.al,u=H/720,reste=Math.max(0,s.D-s.t),bat=.5+.5*Math.sin(tm*(5+k*9));
+  const a=(.12+.5*k)*(.45+.55*bat),gr=g.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,Math.hypot(W,H)*.55);
+  gr.addColorStop(0,'rgba(255,0,0,0)');gr.addColorStop(1,'rgba(230,0,0,'+Math.min(.85,a*1.4)+')');g.fillStyle=gr;g.fillRect(-20,-20,W+40,H+40);
+  g.globalCompositeOperation='lighter';
+  for(const [gx,gy,sg] of [[W*.05,H*.05,1],[W*.95,H*.05,-1]]){
+    const an=tm*(5+k*5)*sg+(sg>0?0:2);
+    for(let b=0;b<2;b++){const th=an+b*Math.PI,R=H*1.25,w=.3;
+      const lg=g.createRadialGradient(gx,gy,0,gx,gy,R);lg.addColorStop(0,'rgba(255,70,40,'+(.55*k+.2)+')');lg.addColorStop(1,'rgba(255,0,0,0)');
+      g.fillStyle=lg;g.beginPath();g.moveTo(gx,gy);g.arc(gx,gy,R,th-w,th+w);g.closePath();g.fill()}
+    g.fillStyle='rgba(255,60,40,.95)';g.beginPath();g.arc(gx,gy,26*u,0,6.283);g.fill();
+    const hl=g.createRadialGradient(gx,gy,0,gx,gy,70*u);hl.addColorStop(0,'rgba(255,200,160,.9)');hl.addColorStop(1,'rgba(255,0,0,0)');g.fillStyle=hl;g.beginPath();g.arc(gx,gy,70*u,0,6.283);g.fill();
+  }
+  g.globalCompositeOperation='source-over';
+  if(reste<=10){const n=Math.ceil(reste),ph=reste-Math.floor(reste),sz=(190+130*(1-ph))*u;g.save();g.globalAlpha=Math.min(.55,.15+.4*k)*(.5+.5*ph);g.fillStyle='#fff';g.strokeStyle='#c00';g.lineWidth=8*u;g.font='bold '+sz+'px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.strokeText(n,(W-250*u)/2,H*.52);g.fillText(n,(W-250*u)/2,H*.52);g.restore()}
 }
 function mz2Hud(g,s,W,H,me,tm){
   const u=H/720;mjHudNom(g,PLAYERS[me],W,H);
   mjHudPastille(g,W,H,310*u,s.rev?'Solution : '+Math.min(s.rev.k+(s.rev.cur?1:0),s.rev.plan.length)+'/'+s.rev.plan.length:'Tours : '+s.turns,null,'#fff');
   const bx=(W-250*u)/2,by=H*.065;
   if(s.rev){g.fillStyle='rgba(120,10,10,.85)';rrect(g,bx-250*u,by-26*u,500*u,52*u,26*u);g.fill();g.fillStyle='#fff';g.font=`bold ${26*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('⏱ Temps écoulé ! Voici la solution…',bx,by)}
+  else if(s.al>0&&!mz2Panne(s)){const f=Math.floor(tm*6)%2===0;g.fillStyle=f?'rgba(210,0,0,.95)':'rgba(120,0,0,.95)';rrect(g,bx-250*u,by-26*u,500*u,52*u,26*u);g.fill();g.fillStyle='#fff';g.font=`bold ${28*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('🚨 ALERTE ! Plus que '+Math.ceil(s.D-s.t)+' s',bx,by)}
   else if(mz2Panne(s)){g.fillStyle='rgba(150,10,10,.9)';rrect(g,bx-260*u,by-26*u,520*u,52*u,26*u);g.fill();g.fillStyle='#ffe082';g.font=`bold ${28*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚡ COURT-CIRCUIT !  −'+MZ2_PEN+' s',bx,by)}
   const c=mjCol(W,H);g.fillStyle='rgba(8,14,46,.65)';rrect(g,c.r-210*u,372*u,210*u,52*u,26*u);g.fill();
   g.fillStyle='#ffd24a';g.font=`bold ${24*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(s.rev?'Regarde bien !':'Allume l\'étoile ➜',c.r-105*u,399*u);
 }
 function mjCasse2(me){
   return mjRunner(me,{
-    son:{pose:[['click',1.1,.55]],sw:[['click',.75,.7],['ob_metal',1.5,.25]],zap:[['eclair_zap',1,.7]],boom:[['eclair_crack',1,.9],['ob_break',1.3,.6],['explosion',1.5,.35]],fin:[['fireworks',1,.6],['bells_hit',1.2,.5]]},
+    son:{pose:[['click',1.1,.55]],sw:[['click',.75,.7],['ob_metal',1.5,.25]],zap:[['eclair_zap',1,.7]],boom:[['eclair_crack',1,.9],['ob_break',1.3,.6],['explosion',1.5,.35]],alerte:[['sirene_police',1,.6],['buzzer',.7,.4]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]],fin:[['fireworks',1,.6],['bells_hit',1.2,.5]]},
     nouveau:mz2New,maj:mz2Update,dessin:mz2Draw,hud:mz2Hud,tap:mz2Tap,
     intro:['La guirlande !','Touche les tuiles et les interrupteurs','Relie la prise à l\'étoile… mais ne grille pas les ampoules rouges !']
   });

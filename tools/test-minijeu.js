@@ -196,13 +196,13 @@ if (!ok) { console.error('ÉCHEC mini-jeu'); process.exit(1); }
     if (!g) continue; naif++;
     if (!n.sw[g.p]) T.mz2Tourne(n, g.p);
     // il oriente la tuile q (sur le chemin) pour que sa 3e branche pointe vers l'interrupteur, tout en gardant le chemin correct
-    const bitP = 1 << [0, 1, 2, 3].find(d => { const x = g.q % 7 + [0, 1, 0, -1][d], y = Math.floor(g.q / 7) + [-1, 0, 1, 0][d]; return y * 7 + x === g.p; });
+    const bitP = 1 << [0, 1, 2, 3].find(d => { const x = g.q % 9 + [0, 1, 0, -1][d], y = Math.floor(g.q / 9) + [-1, 0, 1, 0][d]; return y * 9 + x === g.p; });
     for (let k = 0; k < 4 && !n.cc; k++) { const okq = T.mz2Plan(n).every(e => e.i !== g.q); const cur = ((n.m[g.q] << (n.rot[g.q] & 3)) | (n.m[g.q] >> (4 - (n.rot[g.q] & 3)))) & 15; if (okq && (cur & bitP)) break; T.mz2Tourne(n, g.q); }
     // fait tourner la prise vers l'étoile en laissant l'interrupteur fermé
     const plan2 = T.mz2Plan(n).filter(e => e.i !== g.p); const avant = n.t; appl(n, plan2);
     let cc = !!n.cc;
     for (let k = 0; k < 60 * 6 && (n.cc || !n.done); k++) { T.mz2Update(n, dt); if (n.cc) cc = true; if (n.win) break; }
-    if (cc && g.dead && n.t >= avant + 9.9) naifOk++;
+    if (cc && g.dead && n.t >= avant + 4.9) naifOk++;
     // après la panne, le plan fini la partie
     appl(n, T.mz2Plan(n)); for (let k = 0; k < 600 && !n.done; k++) T.mz2Update(n, dt);
     if (n.done === 'win') mortHaut++;
@@ -213,7 +213,7 @@ if (!ok) { console.error('ÉCHEC mini-jeu'); process.exit(1); }
   // niveau 2 : 2 ampoules et 3 interrupteurs du chemin quand c'est possible
   for (let i = 0; i < 20; i++) { T.MJ.k = 1.5; const s = T.mz2New(false); T.MJ.k = 1; if (s.traps.length >= 2) k2Piege++; k2++; }
   const bon = bons === N && deja === 0 && tuiles.size === N && rev === N && sansCC === N && naif > 30 && naifOk === naif && mortHaut === naif && avecPiege >= N * .9 && k2Piege >= 15;
-  console.log(`Casse-tête 2 (guirlande) : ${bons}/${N} gagnés par le plan prudent (${sansCC} sans court-circuit), ${deja} déjà résolus/en panne au départ, ${tuiles.size} départs différents, ${avecPiege} avec ampoule, ${avecInter} avec interrupteur du chemin, solution montrée jusqu'au bout ${rev}/${N}, robot étourdi : court-circuit + ampoule morte + −10 s ${naifOk}/${naif}, puis victoire ${mortHaut}/${naif}, niveau 2 à 2 ampoules ${k2Piege}/${k2}, chemin ≥ ${cheminMin} tuiles`, bon ? 'OK' : 'ÉCHEC');
+  console.log(`Casse-tête 2 (guirlande) : ${bons}/${N} gagnés par le plan prudent (${sansCC} sans court-circuit), ${deja} déjà résolus/en panne au départ, ${tuiles.size} départs différents, ${avecPiege} avec ampoule, ${avecInter} avec interrupteur du chemin, solution montrée jusqu'au bout ${rev}/${N}, robot étourdi : court-circuit + ampoule morte + −5 s ${naifOk}/${naif}, puis victoire ${mortHaut}/${naif}, niveau 2 à 2 ampoules ${k2Piege}/${k2}, chemin ≥ ${cheminMin} tuiles`, bon ? 'OK' : 'ÉCHEC');
   if (!bon) ok = false;
 }
 if (!ok) process.exitCode = 1;
