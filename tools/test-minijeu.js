@@ -1,6 +1,6 @@
 // Teste les règles des mini-jeux sans écran : un joueur qui esquive doit gagner, un joueur immobile doit perdre.
 const { charger } = require('./_faux-navigateur.js');
-const T = charger(null, 'mjdNew,mjdUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjeNew,mjeUpdate,mjeDrop');
+const T = charger(null, 'mjdNew,mjdUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjeNew,mjeUpdate,mjeDrop,mz1New,mz1Update,mz1Solve,mz1Deplace,mjChoisir,MJ');
 let ok = true;
 const dt = 1 / 60;
 // --- mini-jeu 2 : les cadeaux qui tombent ---
@@ -261,5 +261,27 @@ if (!ok) { console.error('ÉCHEC mini-jeu'); process.exit(1); }
   for (let i = 0; i < 30 * 10; i++) T3.mjnUpdate(s, 1 / 30);
   if (!s.col || s.placed.length !== 0 || s.done !== 'lose') ok = false;
   console.log(`Notre-Dame : précis gagne ${win}/25 (fini en ≤ ${tFin.toFixed(0)} s), immobile écroulé au temps ${idleLose}/25, hasard perd par 3 erreurs ${rdLose}/25, ${n0} blocs (cycle 2 : ${n3}), 3 ratés = ruine`, ok ? 'OK' : 'ÉCHEC');
-  if (!ok) process.exitCode = 1;
+  
+// --- Casse-tête 1 : l'embouteillage de traîneaux (adultes) : toujours résoluble, un joueur immobile perd au temps ---
+{
+  let bons = 0, N = 40, imm = 0, coupsMax = 0;
+  for (let i = 0; i < N; i++) {
+    const s = T.mz1New(false), sol = T.mz1Solve(s);
+    if (!sol) continue;
+    let legal = true;
+    for (const [v, q] of sol) if (!T.mz1Deplace(s, v, q)) legal = false;
+    for (let k = 0; k < 600 && !s.done; k++) T.mz1Update(s, dt);
+    if (legal && s.done === 'win') bons++;
+    coupsMax = Math.max(coupsMax, sol.length);
+    const z = T.mz1New(false); for (let k = 0; k < 60 * 125 && !z.done; k++) T.mz1Update(z, dt);
+    if (z.done === 'temps') imm++;
+  }
+  const bon = bons === N && imm === N && coupsMax >= 7;
+  console.log(`Casse-tête 1 (traîneaux) : ${bons}/${N} résolus par le solveur, jusqu'à ${coupsMax} coups ; immobile perd au temps ${imm}/${N}`, bon ? 'OK' : 'ÉCHEC');
+  if (!bon) ok = false;
+  // jamais pour Alix
+  const alixI = T.PLAYERS ? 4 : 4; let vu = false; for (let i = 0; i < 40; i++) if (T.mjChoisir(alixI).id === 'casse1') vu = true;
+  console.log('Casse-têtes jamais tirés pour Alix :', vu ? 'ÉCHEC' : 'OK'); if (vu) ok = false;
+}
+if (!ok) process.exitCode = 1;
 }

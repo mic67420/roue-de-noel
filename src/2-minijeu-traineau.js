@@ -197,7 +197,8 @@ function mjListe(){return[
   {id:'saut',nom:'🎅 Le grand saut',fn:mjSaut,emo:'🎅'},
   {id:'traversee',nom:'🎅 La grande traversée',fn:mjTraversee,emo:'🎅'},
   {id:'pont',nom:'🧊 Le pont de glace',fn:mjPont,emo:'🧊'},
-  {id:'luge',nom:'🛷 La descente en luge',fn:mjLugeGL,emo:'🛷'}
+  {id:'luge',nom:'🛷 La descente en luge',fn:mjLugeGL,emo:'🛷'},
+  {id:'casse1',nom:'🧩 Embouteillage de traîneaux',fn:mjCasse1,emo:'🧩',seul:'a'}   // v3.195 : casse-têtes, adultes seulement
 ].filter(j=>(j.id!=='luge'&&j.id!=='traversee')||(typeof mjglInit==='function'&&mjglInit()))}   // v3.186 : la luge est en WebGL seulement (sans WebGL elle n'est pas proposée)
 /* v3.150 : chaque joueur fait TOUS les mini-jeux dans un ordre aléatoire ; quand la liste est finie, nouveau cycle (nouvel ordre).
    Cycle 2 : adultes +25 % de difficulté ; cycle 3 et suivants : encore +10 % à chaque cycle (Alix reste en facile). */
@@ -207,7 +208,7 @@ function MJK(){return MJ.k||1}
 function mjMult(c){return c<2?1:1.25*Math.pow(1.1,c-2)}
 function mjEtat(){const E=(typeof S!=='undefined'&&S)?(S.mj=S.mj||{}):mjLocal;E.lst=E.lst||[];E.cyc=E.cyc||[];return E}
 function mjChoisir(me){
-  const E=mjEtat(),L=mjListe();
+  const E=mjEtat(),alix=PLAYERS[me]&&PLAYERS[me].name==='Alix',L=mjListe().filter(j=>!(alix&&j.seul==='a'));   // v3.195 : les casse-têtes (seul:'a') ne sont jamais tirés pour Alix
   if(!E.lst[me]||!E.lst[me].length){
     const ids=L.map(x=>x.id).sort(()=>Math.random()-.5);
     if(ids.length>1&&ids[0]===mjDernier[me]){const j=1+Math.floor(Math.random()*(ids.length-1));[ids[0],ids[j]]=[ids[j],ids[0]]}
@@ -246,4 +247,4 @@ async function mjMenu(){
     msg=ok?'✅ Réussi ! Tu veux rejouer ?':'❌ Raté. Tu veux réessayer ?';
   }
 }
-window.MJ_TEST={mjLugeGL,mjgNew,mjgUpdate,mjgDrawGL,mjgHz,mjglInit,ICON,Roue,De,DE_G,DEM,segView,buildLayout,mjDuel,mjdNew,mjdUpdate,mjdDraw,mjdFx,mjdBg,mjEglise,mjNotreDame,mjnNew,mjnUpdate,mjnDrop,mjnDraw,mjnBlocs,mjnCollapse,mjeNew,mjeUpdate,mjeDrop,mjeDraw,trans,revealNum,cadeau3D,mjChoisir,mjCadeaux,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDrawGL,tgGalerie,tgGalerieDec,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjLoad,MJ,mjMenu,mjPont,mjpNew,mjpUpdate,mjpLane,mjpDraw,mjgNew,mjgUpdate,mjgLane,mjgMove,mjtHash,rrect,mjtSpr,mjBtnDessin};
+window.MJ_TEST={mjCasse1,mz1New,mz1Update,mz1Draw,mz1Solve,mz1Deplace,mz1Down,mz1Drag,mz1Up,mjLugeGL,mjgNew,mjgUpdate,mjgDrawGL,mjgHz,mjglInit,ICON,Roue,De,DE_G,DEM,segView,buildLayout,mjDuel,mjdNew,mjdUpdate,mjdDraw,mjdFx,mjdBg,mjEglise,mjNotreDame,mjnNew,mjnUpdate,mjnDrop,mjnDraw,mjnBlocs,mjnCollapse,mjeNew,mjeUpdate,mjeDrop,mjeDraw,trans,revealNum,cadeau3D,mjChoisir,mjCadeaux,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDrawGL,tgGalerie,tgGalerieDec,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjLoad,MJ,mjMenu,mjPont,mjpNew,mjpUpdate,mjpLane,mjpDraw,mjgNew,mjgUpdate,mjgLane,mjgMove,mjtHash,rrect,mjtSpr,mjBtnDessin};
