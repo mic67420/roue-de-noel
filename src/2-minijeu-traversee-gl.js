@@ -597,7 +597,7 @@ function tgPlace(gl,m,dyn,glw,key,X,y0,h,lod,seed,fixedSc){
   const sc0=fixedSc||TG_ABS[key]||h*.885*(TG_SC[key]||1);
   const rot=/sapin|rocher|arbre|bosquet|bonhomme|botte|tonneau|epouvantail/.test(key)?tgH(seed,X*3.1)*6.28:0;
   if(mod._z===undefined){let a=1e9,b=-1e9,r=0;for(let i=0;i<mod.v.length;i+=10){const x=mod.v[i],z=mod.v[i+2];a=Math.min(a,z);b=Math.max(b,z);r=Math.max(r,Math.hypot(x,z))}mod._z=b-a;mod._r=r*2}
-  let sc=sc0,zs=1;const ext=rot?mod._r:mod._z;if(typeof TG_FREE!=='undefined'&&TG_FREE[key]){tgAdd(m,mod,X,y0,0,sc,rot,1);if(mod.gl)for(const q of mod.gl)glw.push([X+q[0]*sc,y0+q[1]*sc,q[2]*sc,q[3]*sc,q[4]]);return true}
+  let sc=sc0,zs=1;const ext=rot?mod._r:mod._z;if(typeof TG_FREE!=='undefined'&&TG_FREE[key]){tgAdd(m,mod,X,y0,0,sc,rot,1);if(mod.gl)for(const q of mod.gl)glw.push([X+q[0]*sc,y0+q[1]*sc,q[2]*sc,q[3]*sc,q[4]]);if(mod.glass){if(!mod.gbuf)mod.gbuf=tgUp(gl,mod.glass);dyn.push({buf:mod.gbuf,x:X,y:y0,z:0,sc,sp:0,gla:1})}return true}
       // un bâtiment ne dépasse jamais la rangée (profondeur ≤ .9) : écrasé en z, puis réduit si besoin
   if(ext*sc>.9){zs=Math.max(.62,.9/(ext*sc));if(ext*sc*zs>.9)sc=.9/(ext*zs)}
   tgAdd(m,mod,X,y0,0,sc,rot,zs);
@@ -758,12 +758,12 @@ function mjtDrawGL(g,s,W,H,tm){
   // Père Noël : position pendant le saut
   const rowVis=s.hop?s.hop.fr+(s.hop.tr-s.hop.fr)*Math.min(1,s.hop.t/s.hop.dur):s.r,rSan=Math.round(rowVis);
   const rowH=r=>{const R=r>s.N?TV_VIDE:s.rows[Math.max(0,r)];return R.t==='lane'&&r>0?0:MJT_HS};
-  const glows=[],blobs=[];
+  const glows=[],blobs=[],glassL=[];
   // sol et décor, de la ligne la plus loin à la plus proche
   for(let r=rTop;r>=rBot;r--){
     const A=RW[r];if(!A)continue;const lod=(r-cam)>7?1:0,q=A[lod]||A[1-lod];if(!q)continue;
     const z=r-cam;MM.set(I4);MM[14]=z;gl.uniformMatrix4fv(T.U.uM,false,MM);tgBind(gl,q.buf);gl.drawArrays(gl.TRIANGLES,0,q.buf.n);
-    for(const d of q.dyn){tgBind(gl,d.buf);const a=tm*d.sp,c=Math.cos(a),sn=Math.sin(a);MM.set(I4);MM[0]=c*d.sc;MM[1]=sn*d.sc;MM[4]=-sn*d.sc;MM[5]=c*d.sc;MM[10]=d.sc;MM[12]=d.x;MM[13]=d.y;MM[14]=z+d.z;gl.uniformMatrix4fv(T.U.uM,false,MM);gl.drawArrays(gl.TRIANGLES,0,d.buf.n)}
+    for(const d of q.dyn){if(d.gla){glassL.push([d,r-cam]);continue}tgBind(gl,d.buf);const a=tm*d.sp,c=Math.cos(a),sn=Math.sin(a);MM.set(I4);MM[0]=c*d.sc;MM[1]=sn*d.sc;MM[4]=-sn*d.sc;MM[5]=c*d.sc;MM[10]=d.sc;MM[12]=d.x;MM[13]=d.y;MM[14]=z+d.z;gl.uniformMatrix4fv(T.U.uM,false,MM);gl.drawArrays(gl.TRIANGLES,0,d.buf.n)}
     if(z<12)for(const w of q.gl)glows.push([w[0],w[1],z+w[2],w[3],w[4]]);
     const R=r>s.N?TV_VIDE:s.rows[Math.max(0,r)];
     if(R.t==='lane'&&r>0&&r<=s.N){
@@ -783,6 +783,8 @@ function mjtDrawGL(g,s,W,H,tm){
       }
     }
   }
+  // vitres translucides (toit du péage) : dessinées après tout le reste, sans écrire dans le tampon de profondeur
+  if(glassL.length){gl.depthMask(false);gl.uniform1f(T.U.uAlpha,.3);for(const [d,z] of glassL){MM.set(I4);MM[0]=d.sc;MM[5]=d.sc;MM[10]=d.sc;MM[12]=d.x;MM[13]=d.y;MM[14]=z+d.z;gl.uniformMatrix4fv(T.U.uM,false,MM);tgBind(gl,d.buf);gl.drawArrays(gl.TRIANGLES,0,d.buf.n)}gl.uniform1f(T.U.uAlpha,1);gl.depthMask(true)}
   // passages à niveau : barrières qui s'abaissent et feux rouges qui clignotent quand un train arrive
   for(let r=rTop;r>=rBot;r--){const R=r>s.N?null:s.rows[Math.max(0,r)];if(!R||!R.rail)continue;const z=r-cam;if(z<-1.5||z>16)continue;
     if(!G.tgArm)G.tgArm=tgUp(gl,tgBarriereBras());

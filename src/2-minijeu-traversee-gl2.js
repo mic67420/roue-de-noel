@@ -315,7 +315,12 @@ function tgGuerite(lod){      // une guérite de péage (occupe UNE colonne) : �
 function tgAuvent(lod){       // portique de péage : deux piliers, poutre bleue et blanche, enseigne, feux au-dessus de chaque passage
   const m=tgM(),W=tgC('#f4f6f8'),BL=tgC('#1f4f9a'),K=tgC('#2a2d33'),S=10.6;
   for(const x of[-S,S]){tgBox(m,x-.5,0,-.6,x+.5,6.0,.6,W,.3);tgBox(m,x-.55,0,-.65,x+.55,.5,.65,tgC('#9a9690'),.2)}
-  tgBox(m,-S-.6,5.6,-1.1,S+.6,6.3,1.1,W,.4);tgBox(m,-S-.65,6.3,-1.15,S+.65,6.5,1.15,BL,.5);tgBox(m,-S,5.5,-1.15,S,5.6,1.15,tgC('#c8ced6'),.4);
+  // toit en VERRE (v3.193) : cadre fin (longerons bleus avant/arrière + nervures) et vitre translucide dessinée à part (m.glass) : on voit les voitures à travers
+  for(const z of[-1.1,1.1]){tgBox(m,-S-.6,5.6,z-.07,S+.6,6.3,z+.07,W,.4);tgBox(m,-S-.65,6.3,z-.1,S+.65,6.5,z+.1,BL,.5)}
+  for(let k=0;k<=10;k++){const x=-S-.5+k*(2*S+1)/10;tgBox(m,x-.08,6.2,-1.1,x+.08,6.34,1.1,W,.4)}
+  tgBox(m,-S,5.5,-1.15,S,5.6,1.15,tgC('#c8ced6'),.4);
+  m.glass=tgM();tgBox(m.glass,-S-.6,6.27,-1.08,S+.6,6.33,1.08,[.62,.82,.95],.9);
+
   tgBox(m,-3.0,5.0,-1.2,3.0,6.4,-1.1,BL,.5);tgBox(m,-2.8,5.15,-1.22,2.8,5.25,-1.1,W,.5);tgBox(m,-2.8,6.25,-1.22,2.8,6.35,-1.1,W,.5);tgBox(m,-2.8,5.15,-1.22,-2.7,6.35,-1.1,W,.5);tgBox(m,2.7,5.15,-1.22,2.8,6.35,-1.1,W,.5);
   for(let k=0;k<7;k++)tgBox(m,-2.2+k*.65,5.5,-1.23,-1.8+k*.65,6.0,-1.12,W,.5);                                              // « lettres » de l'enseigne
   for(const x of[-8.4,-2.8,2.8,8.4]){tgBox(m,x-.5,4.1,-.9,x+.5,5.5,-.5,K,.5);tgBox(m,x-.3,4.9,-.92,x+.3,5.3,-.88,tgC('#33d066'),.99);tgBox(m,x-.3,4.3,-.92,x+.3,4.7,-.88,tgC('#e02828'),.99)}
