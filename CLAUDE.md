@@ -573,3 +573,6 @@ Nouveau fichier `src/2-minijeu-traversee-gl.js` (remplace `2-minijeu-traversee3d
 
 ## v3.193 : péage — toit en verre translucide (demande de Mic : « le toit est opaque et empêche de voir les voitures »)
 `tgAuvent` : la grosse poutre pleine est remplacée par un cadre fin (deux longerons bleu/blanc avant et arrière + nervures) et une **vitre** `m.glass` (maillage séparé, teinte bleu-vert). `tgPlace` (branche `TG_FREE`) l'ajoute à `dyn` avec `gla:1` ; `mjtDrawGL` ne la dessine pas avec le sol mais dans une liste `glassL` **après tout le reste**, `uAlpha` .3 et `depthMask(false)` : les voitures et rangées derrière restent visibles. Réutilisable pour toute autre vitre (mettre `m.glass` dans le modèle et l'exempter de la limite de profondeur via `TG_FREE`).
+
+## v3.194 : toit du péage presque invisible (Mic : « on ne voit rien au travers, je ne vois pas les voitures qui arrivent »)
+`tgAuvent` : plus de poutre grise, de nervures ni de gros longerons ; il reste deux fines lisses bleues sur les bords du toit, les piliers, l'enseigne et la vitre `m.glass` (teinte plus claire). Opacité de la vitre `uAlpha` .3 → **.07** (boucle `glassL` de `mjtDrawGL`). Vérifié par capture (`/tmp/tg/pea.js`) : les véhicules derrière le péage se voient nettement.

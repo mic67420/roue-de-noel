@@ -784,7 +784,7 @@ function mjtDrawGL(g,s,W,H,tm){
     }
   }
   // vitres translucides (toit du péage) : dessinées après tout le reste, sans écrire dans le tampon de profondeur
-  if(glassL.length){gl.depthMask(false);gl.uniform1f(T.U.uAlpha,.3);for(const [d,z] of glassL){MM.set(I4);MM[0]=d.sc;MM[5]=d.sc;MM[10]=d.sc;MM[12]=d.x;MM[13]=d.y;MM[14]=z+d.z;gl.uniformMatrix4fv(T.U.uM,false,MM);tgBind(gl,d.buf);gl.drawArrays(gl.TRIANGLES,0,d.buf.n)}gl.uniform1f(T.U.uAlpha,1);gl.depthMask(true)}
+  if(glassL.length){gl.depthMask(false);gl.uniform1f(T.U.uAlpha,.07);for(const [d,z] of glassL){MM.set(I4);MM[0]=d.sc;MM[5]=d.sc;MM[10]=d.sc;MM[12]=d.x;MM[13]=d.y;MM[14]=z+d.z;gl.uniformMatrix4fv(T.U.uM,false,MM);tgBind(gl,d.buf);gl.drawArrays(gl.TRIANGLES,0,d.buf.n)}gl.uniform1f(T.U.uAlpha,1);gl.depthMask(true)}
   // passages à niveau : barrières qui s'abaissent et feux rouges qui clignotent quand un train arrive
   for(let r=rTop;r>=rBot;r--){const R=r>s.N?null:s.rows[Math.max(0,r)];if(!R||!R.rail)continue;const z=r-cam;if(z<-1.5||z>16)continue;
     if(!G.tgArm)G.tgArm=tgUp(gl,tgBarriereBras());
