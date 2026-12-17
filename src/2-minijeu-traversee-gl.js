@@ -271,7 +271,7 @@ function tgSpec(key,vi){
     case'B36_break_vert':return tgCar({c:a,kind:'break'});
     case'B36_taxi':return tgCar({c:'#f7c41b',kind:'taxi'});
     case'B36_police':return tgCar({c:'#f2f3f5',kind:'police',band:'#1c2f6b'});
-    case'X_tgv':case'X_rer':case'X_metro':case'X_tram':return{m:tgModelExtra(key,0),wh:[]};
+    case'X_tgv':case'X_tgv_mid':case'X_rer':case'X_metro':case'X_tram':case'X_fret_loco':case'X_wagon_cont':case'X_wagon_cit':case'X_wagon_couv':return{m:tgModelExtra(key,0),wh:[]};
     case'B36_camionnette':return tgVan({c:a,b});
     case'B36_bus':return tgBus({c:a,b});
     case'B36_tracteur_rouge':case'B36_tracteur_vert':return tgTractor({c:a,b});
@@ -771,7 +771,7 @@ function mjtDrawGL(g,s,W,H,tm){
         const X=mjtX(R,o,s.t)-3;if(X<-14||X>14)continue;
         const B=tgVehBuf(G,o.key,o.vi,z>5);if(!B){continue}
         const kk=TV_KV*(o.f||1),sy=kk,sx=kk,hT=B.H*kk,lT=B.L*kk;
-        const dir=R.dir,ry=dir<0?Math.PI:0,c=Math.cos(ry),sn=Math.sin(ry);
+        const dir=R.dir,ry=(dir<0)!==!!o.fl?Math.PI:0,c=Math.cos(ry),sn=Math.sin(ry);
         const sz=sy*TG_ZW,cz=B.cz||0;tgMat(MM,sx,sy,sz,ry,X-(c*B.cx*sx+sn*cz*sz),0,z-(-sn*B.cx*sx+c*cz*sz));gl.uniformMatrix4fv(T.U.uM,false,MM);tgBind(gl,B.buf);gl.drawArrays(gl.TRIANGLES,0,B.buf.n);
         const base=MM.slice();
         for(const w of B.wh){const a=-dir*X/(w.r*sy),ca=Math.cos(a),sa=Math.sin(a),lx=(w.x-B.cx)*sx,lz=(w.z-cz)*sz;   // roue : position étirée comme la carrosserie, mais forme et taille inchangées (ronde)
@@ -786,7 +786,7 @@ function mjtDrawGL(g,s,W,H,tm){
   // passages à niveau : barrières qui s'abaissent et feux rouges qui clignotent quand un train arrive
   for(let r=rTop;r>=rBot;r--){const R=r>s.N?null:s.rows[Math.max(0,r)];if(!R||!R.rail)continue;const z=r-cam;if(z<-1.5||z>16)continue;
     if(!G.tgArm)G.tgArm=tgUp(gl,tgBarriereBras());
-    const rl=R.rail,ph=(((s.t+rl.ph)%rl.T)+rl.T)%rl.T,act=ph<rl.end;let k=act?Math.max(0,1-ph/.8):Math.min(1,(ph-rl.end)/.8);if(!act&&ph>rl.end+.8)k=1;const a=1.45*k*k*(3-2*k);
+    const rl=R.rail,ph=(((s.t+rl.ph)%rl.T)+rl.T)%rl.T,act=ph<rl.end;const lo=rl.lo||.8;let k=act?Math.max(0,1-ph/lo):Math.min(1,(ph-rl.end)/lo);if(!act&&ph>rl.end+lo)k=1;const a=1.45*k*k*(3-2*k);
     for(const sd of[-1,1]){const c=Math.cos(a),sn=Math.sin(a);MM.set(I4);MM[0]=sd*-1*c;MM[1]=sn;MM[4]=sd*sn;MM[5]=c;MM[12]=sd*3.95;MM[13]=.62;MM[14]=z-.4;gl.uniformMatrix4fv(T.U.uM,false,MM);tgBind(gl,G.tgArm);gl.drawArrays(gl.TRIANGLES,0,G.tgArm.n)}
     if(act&&ph>.01){const bl=Math.floor(tm*3.5)%2;for(const sd of[-1,1])glows.push([sd*3.95+(bl?-.05:.05),.64,z-.51,.7,[255,40,40]])}
   }

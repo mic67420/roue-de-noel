@@ -33,11 +33,19 @@ const TV_BIO=[
 ];
 const TV_ORDRE=[0,1,4,2,5,6,3];   // ordre du voyage : neige, plaine, industrie, ville, autoroute, gare, village
 // trains : [clé modèle, longueur en m, vitesse en colonnes/s]
-const TV_TRAIN=[['X_tgv',22,15],['X_rer',20,12],['X_metro',16,11],['X_tram',14,9]];
+// convois : poids de tirage, vitesse (colonnes/s, adultes), liste des voitures [clé, longueur en m, retournée ?]
+const TV_LC={X_tgv:22,X_tgv_mid:18.7,X_rer:20,X_metro:16,X_tram:14,X_fret_loco:19,X_wagon_cont:19,X_wagon_cit:15,X_wagon_couv:15};
+const TV_CONVOIS=[
+ {w:3,v:34,cars:()=>{const a=[['X_tgv',0]];for(let i=0;i<6;i++)a.push(['X_tgv_mid',0]);a.push(['X_tgv',1]);return a}},          // TGV : rame de 8 voitures, à toute vitesse
+ {w:2.5,v:16,cars:()=>[['X_rer',0],['X_rer',0],['X_rer',1]]},                                                                   // RER : 3 rames accouplées
+ {w:1.5,v:13,cars:()=>[['X_metro',0],['X_metro',0],['X_metro',0],['X_metro',1]]},                                               // métro : 4 rames
+ {w:1.2,v:10,cars:()=>[['X_tram',0],['X_tram',1]]},                                                                             // tram : 2 rames
+ {w:2,v:6.5,fret:1,cars:()=>{const a=[['X_fret_loco',0]],t=['X_wagon_cont','X_wagon_cit','X_wagon_couv','X_wagon_cont'];for(let i=0;i<8;i++)a.push([tvPick(t),0]);return a}}   // marchandises : locomotive + 8 wagons, lent
+];
 const tvAsp=k=>{const d=TV_DIM[k];return d?d[0]/d[1]:1};
 const tvPick=a=>a[Math.floor(Math.random()*a.length)];
 // longueurs réelles des véhicules (en mètres) ; 1 mètre = TV_KV colonne (les modèles 3D sont construits en mètres)
-const TV_KV=.36,TV_VL={X_tgv:22,X_rer:20,X_metro:16,X_tram:14,voiture_rouge:3.95,berline_bleue:4.75,sport_jaune:4.45,break_vert:4.85,taxi:4.75,police:4.75,camionnette:5.4,bus:11.6,camion_bache:8.6,citerne:9.2,demenagement:8.2,benne:7.6,tracteur_rouge:4.3,tracteur_vert:4.3,pompiers:9,deneigeuse:8.2};
+const TV_KV=.36,TV_VL={X_tgv:22,X_tgv_mid:18.7,X_fret_loco:19,X_wagon_cont:19,X_wagon_cit:15,X_wagon_couv:15,X_rer:20,X_metro:16,X_tram:14,voiture_rouge:3.95,berline_bleue:4.75,sport_jaune:4.45,break_vert:4.85,taxi:4.75,police:4.75,camionnette:5.4,bus:11.6,camion_bache:8.6,citerne:9.2,demenagement:8.2,benne:7.6,tracteur_rouge:4.3,tracteur_vert:4.3,pompiers:9,deneigeuse:8.2};
 const tvLen=(k,f)=>(TV_VL[k.replace('B36_','')]||5)*TV_KV*(f||1);
 const TV_TF=.85;   // les trains sont un peu réduits pour tenir dans la largeur d'une rangée   // longueur en colonnes (f = 1,15 pour Alix : un peu plus gros)
 const tvHW=(k,f,easy)=>tvLen(k,f)*(easy?.3:.36)+(easy?.12:.1);   // demi-largeur de collision, en colonnes
@@ -54,9 +62,14 @@ function mjtLane(bio,easy){
     objs.push({x0:c,key:it.k[0],vi:mjtVi(it.k[0]),f:it.h,h:it.h,hw:tvHW(it.k[0],it.h,easy),v})}
   return{t:'lane',bio,dir,objs};
 }
-function mjtRail(bio,easy,dir,ph0){   // voie ferrée : un train passe à intervalles réguliers, précédé d'un avertissement (feux rouges, barrières)
-  const tr=tvPick(TV_TRAIN),L=tr[1]*TV_KV*TV_TF,dist=20+L+4,v=tr[2]*(easy?.7:1),pass=dist/v,warn=easy?3.6:2.6,end=warn+pass+.9,T=end+.8+(easy?4.5:2.2)+Math.random()*(easy?3:2.5);
-  return{t:'lane',bio,dir,rail:{T,warn,pass,end,ph:ph0!=null?ph0:Math.random()*T},objs:[{x0:0,key:tr[0],vi:0,f:TV_TF,h:TV_TF,hw:L/2+.12,v:0,rail:{T,warn,pass,end,ph:0,dist,dir},rl:1}]};
+function mjtRail(bio,easy,dir,ph0){   // voie ferrée : un convoi passe à intervalles réguliers, précédé d'un avertissement (feux rouges, barrières qui se ferment)
+  let tot=0;for(const c of TV_CONVOIS)tot+=c.w;let q=Math.random()*tot,cv=TV_CONVOIS[0];for(const c of TV_CONVOIS){if((q-=c.w)<=0){cv=c;break}}
+  const cars=cv.cars(),K=TV_KV*TV_TF,gap=.5;let C=0;for(const c of cars)C+=(TV_LC[c[0]]+gap)*K;
+  const dist=20+C+4,v=cv.v*(easy?.7:1),pass=dist/v,lo=easy?1.6:.55,warn=lo+(easy?3.2:1.5),end=warn+pass+.9,T=end+lo+(easy?4.5:2.2)+(cv.fret?3:0)+Math.random()*(easy?3:2.5);
+  const rail={T,warn,pass,end,lo,ph:ph0!=null?ph0:Math.random()*T},objs=[];let acc=0;
+  cars.forEach((c,i)=>{const L=TV_LC[c[0]]*K,off=C/2-acc-(L+gap*K)/2;acc+=L+gap*K;
+    objs.push({x0:0,key:c[0],vi:0,f:TV_TF,h:TV_TF,hw:L/2+gap*K/2+.06,v:0,fl:c[1],off,lead:i===0,rail:{T,warn,pass,end,ph:0,dist,dir},rl:1})});
+  return{t:'lane',bio,dir,rail,objs};
 }
 function mjtSafe(bio,first,easy,peage){
   const B=TV_BIO[bio],blk=[],marg=[];
@@ -85,7 +98,7 @@ function mjtNew(easy){
     c:3,r:0,hop:null,q:null,stun:0,inv:0,lives:3,max:3,chase:-3.4,cam:0,bio:0,bioT:-9,down:null,best:0};
 }
 function mjtX(R,o,t){
-  if(o.rl){const r=o.rail,ph=(((t+R.rail.ph)%r.T)+r.T)%r.T,u=(ph-r.warn)/r.pass;if(u<0||u>1)return-99;return 3+R.dir*(-r.dist/2+r.dist*u)}
+  if(o.rl){const r=o.rail,ph=(((t+R.rail.ph)%r.T)+r.T)%r.T,u=(ph-r.warn)/r.pass;if(u<0||u>1)return-99;return 3+R.dir*(-r.dist/2+r.dist*u+(o.off||0))}
   const p=(((o.x0+R.dir*o.v*t)%TV_P)+TV_P)%TV_P;return TV_X0+p}
 function mjtBlocked(s,r,c){const R=s.rows[r];return!!(R&&R.t==='safe'&&R.blk.some(b=>b.c===c))}
 function mjtHop(s,dc,dr){
@@ -127,7 +140,7 @@ function mjtUpdate(s,dt){
   if(s.sndT<=0){s.sndT=.3;let nb=0;
     for(let i=Math.max(0,s.r-3);i<=Math.min(s.N,s.r+6)&&i<s.rows.length&&nb<3;i++){const R=s.rows[i];if(!R||!R.objs)continue;
       for(const o of R.objs){
-        if(o.rl){const ph=(((s.t+R.rail.ph)%R.rail.T)+R.rail.T)%R.rail.T,cn=Math.floor((s.t+R.rail.ph)/R.rail.T),dr=Math.abs(i-s.r);
+        if(o.rl){if(!o.lead)continue;const ph=(((s.t+R.rail.ph)%R.rail.T)+R.rail.T)%R.rail.T,cn=Math.floor((s.t+R.rail.ph)/R.rail.T),dr=Math.abs(i-s.r);
           if(o.cn!==cn&&dr<6){o.cn=cn;s.ev.push({k:'cloche',v:Math.max(.3,1-dr/6)});o.hz=false}
           if(!o.hz&&ph>=R.rail.warn&&dr<6){o.hz=true;s.ev.push({k:'train',v:Math.max(.3,1-dr/6)})}
           continue}

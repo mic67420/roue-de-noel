@@ -39,7 +39,7 @@ for (const easy of [false, true]) {
 
 // --- La grande traversée : un robot qui saute quand la voie est libre gagne ; un joueur immobile ne gagne jamais ---
 function mjtX(R, o, t) {
-  if (o.rl) { const r = o.rail, ph = (((t + R.rail.ph) % r.T) + r.T) % r.T, u = (ph - r.warn) / r.pass; if (u < 0 || u > 1) return -99; return 3 + R.dir * (-r.dist / 2 + r.dist * u); }
+  if (o.rl) { const r = o.rail, ph = (((t + R.rail.ph) % r.T) + r.T) % r.T, u = (ph - r.warn) / r.pass; if (u < 0 || u > 1) return -99; return 3 + R.dir * (-r.dist / 2 + r.dist * u + (o.off || 0)); }
   const P = 24; return -9 + ((((o.x0 + R.dir * o.v * t) % P) + P) % P); }
 function traversee(easy, bot) {
   const s = T.mjtNew(easy); let n = 0;
