@@ -199,7 +199,8 @@ function mjListe(){return[
   {id:'pont',nom:'🧊 Le pont de glace',fn:mjPont,emo:'🧊'},
   {id:'luge',nom:'🛷 La descente en luge',fn:mjLugeGL,emo:'🛷'},
   {id:'casse1',nom:'🧩 Embouteillage de traîneaux',fn:mjCasse1,emo:'🧩',seul:'a'},
-  {id:'casse2',nom:'💡 La guirlande lumineuse',fn:mjCasse2,emo:'💡',seul:'a'}   // v3.195 : casse-têtes, adultes seulement
+  {id:'casse2',nom:'💡 La guirlande lumineuse',fn:mjCasse2,emo:'💡',seul:'a'},
+  {id:'casse3',nom:'⚙️ La machine du Père Noël',fn:mjCasse3,emo:'⚙️',seul:'a'}   // v3.195 : casse-têtes, adultes seulement
 ].filter(j=>(j.id!=='luge'&&j.id!=='traversee')||(typeof mjglInit==='function'&&mjglInit()))}   // v3.186 : la luge est en WebGL seulement (sans WebGL elle n'est pas proposée)
 /* v3.150 : chaque joueur fait TOUS les mini-jeux dans un ordre aléatoire ; quand la liste est finie, nouveau cycle (nouvel ordre).
    Cycle 2 : adultes +25 % de difficulté ; cycle 3 et suivants : encore +10 % à chaque cycle (Alix reste en facile). */
@@ -252,4 +253,4 @@ async function mjMenu(){
     msg=ok?'✅ Réussi ! Tu veux rejouer ?':'❌ Raté. Tu veux réessayer ?';
   }
 }
-window.MJ_TEST={mjCasse2,mz2New,mz2Update,mz2Draw,mz2Tourne,mz2Plan,mz2Solved,mz2Flood,mz2Rot,mz2Tap,mjCasse1,mz1New,mz1Update,mz1Draw,mz1Solve,mz1Deplace,mz1Down,mz1Drag,mz1Up,mjLugeGL,mjgNew,mjgUpdate,mjgDrawGL,mjgHz,mjglInit,ICON,Roue,De,DE_G,DEM,segView,buildLayout,mjDuel,mjdNew,mjdUpdate,mjdDraw,mjdFx,mjdBg,mjEglise,mjNotreDame,mjnNew,mjnUpdate,mjnDrop,mjnDraw,mjnBlocs,mjnCollapse,mjeNew,mjeUpdate,mjeDrop,mjeDraw,trans,revealNum,cadeau3D,mjChoisir,mjCadeaux,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDrawGL,tgGalerie,tgGalerieDec,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjLoad,MJ,mjMenu,mjPont,mjpNew,mjpUpdate,mjpLane,mjpDraw,mjgNew,mjgUpdate,mjgLane,mjgMove,mjtHash,rrect,mjtSpr,mjBtnDessin};
+window.MJ_TEST={mjCasse3,mz3Gen,mz3New,mz3Update,mz3Draw,mz3Place,mz3Retire,mz3Test,mz3Rel,mz3Prof,mz3Topo,mz3Down,mz3Drag,mz3Up,mz3Applique,mz3Phys,MZ3,MZ3_PEGS,mjCasse2,mz2New,mz2Update,mz2Draw,mz2Tourne,mz2Plan,mz2Solved,mz2Flood,mz2Rot,mz2Tap,mjCasse1,mz1New,mz1Update,mz1Draw,mz1Solve,mz1Deplace,mz1Down,mz1Drag,mz1Up,mjLugeGL,mjgNew,mjgUpdate,mjgDrawGL,mjgHz,mjglInit,ICON,Roue,De,DE_G,DEM,segView,buildLayout,mjDuel,mjdNew,mjdUpdate,mjdDraw,mjdFx,mjdBg,mjEglise,mjNotreDame,mjnNew,mjnUpdate,mjnDrop,mjnDraw,mjnBlocs,mjnCollapse,mjeNew,mjeUpdate,mjeDrop,mjeDraw,trans,revealNum,cadeau3D,mjChoisir,mjCadeaux,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDrawGL,tgGalerie,tgGalerieDec,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjLoad,MJ,mjMenu,mjPont,mjpNew,mjpUpdate,mjpLane,mjpDraw,mjgNew,mjgUpdate,mjgLane,mjgMove,mjtHash,rrect,mjtSpr,mjBtnDessin};

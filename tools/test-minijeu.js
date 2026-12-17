@@ -1,6 +1,6 @@
 // Teste les règles des mini-jeux sans écran : un joueur qui esquive doit gagner, un joueur immobile doit perdre.
 const { charger } = require('./_faux-navigateur.js');
-const T = charger(null, 'mjdNew,mjdUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjeNew,mjeUpdate,mjeDrop,mz2New,mz2Update,mz2Tourne,mz2Plan,mz2Solved,mz2Gen,mz2Check,mz2TrapHit,mz2Flood0,mz1New,mz1Update,mz1Solve,mz1Deplace,mjChoisir,MJ');
+const T = charger(null, 'mjdNew,mjdUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjeNew,mjeUpdate,mjeDrop,mz2New,mz2Update,mz2Tourne,mz2Plan,mz2Solved,mz2Gen,mz2Check,mz2TrapHit,mz2Flood0,mz1New,mz1Update,mz1Solve,mz1Deplace,mjChoisir,MZ3,MZ3_PEGS,mz3Gen,mz3New,mz3Update,mz3Place,mz3Test,mz3Rel,mz3Prof,mz3Phase,mz3Gear,mz3Applique,mz3Phys,mz3Coince,mz3Topo,MJ');
 let ok = true;
 const dt = 1 / 60;
 // --- mini-jeu 2 : les cadeaux qui tombent ---
@@ -321,8 +321,49 @@ if (!ok) process.exitCode = 1;
   console.log(`Casse-tête 1 (traîneaux) : ${bons}/${N} résolus par le solveur, jusqu'à ${coupsMax} coups ; immobile perd au temps après avoir vu la solution ${imm}/${N}, coups max par niveau ${niv.join('/')}`, bon ? 'OK' : 'ÉCHEC');
   if (!bon) ok = false;
   // jamais pour Alix
-  const alixI = T.PLAYERS ? 4 : 4; let vu = false; for (let i = 0; i < 40; i++) if (T.mjChoisir(alixI).id === 'casse1') vu = true;
+  const alixI = T.PLAYERS ? 4 : 4; let vu = false; for (let i = 0; i < 40; i++) if (/^casse/.test(T.mjChoisir(alixI).id)) vu = true;
   console.log('Casse-têtes jamais tirés pour Alix :', vu ? 'ÉCHEC' : 'OK'); if (vu) ok = false;
+}
+{ // v3.202 : casse-tête 3 « La machine du Père Noël » (engrenages)
+  const dt = 1 / 60; let bons = 0, sens = 0, rate = 0, tmax = 0; const N = 300;
+  for (let i = 0; i < N; i++) {
+    const s = T.mz3New(false); T.mz3Applique(s);
+    const C = s.comps.find(c => c.hasM);
+    if (!C || !C.hasV || C.jam) { rate++; continue; }
+    if (Math.sign(C.c[C.gs.indexOf(s.V)]) === s.tgt) sens++;
+    let t = 0; while (t < 40 && s.prog < s.open) { T.mz3Phys(s, dt); t += dt; }
+    if (s.prog >= s.open) { bons++; tmax = Math.max(tmax, t); }
+  }
+  // dents : profondeur d'interpénétration sur un tour d'engrènement complet
+  const poly = g => { const P = T.mz3Prof(g.z).pts, c = Math.cos(g.th), si = Math.sin(g.th); return P.map(([x, y]) => [g.x + x * c - y * si, g.y + x * si + y * c]); };
+  const inside = (pt, pl) => { let c = false; for (let i = 0, j = pl.length - 1; i < pl.length; j = i++) { const [xi, yi] = pl[i], [xj, yj] = pl[j]; if (((yi > pt[1]) !== (yj > pt[1])) && (pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi)) c = !c; } return c; };
+  const dseg = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+  const prof = (pa, pb) => { let m = 0; for (const p of pa) if (inside(p, pb)) { let d = 1e9; for (let i = 0; i < pb.length; i++) d = Math.min(d, dseg(p, pb[i], pb[(i + 1) % pb.length])); m = Math.max(m, d); } return m; };
+  let pen = 0, tousEngrenent = true;
+  for (const [za, zb, dx, dy] of [[12, 12, 86.2, 0], [12, 14, 43.1, 84], [10, 14, 86.2, 0], [8, 16, 86.2, 0], [8, 18, 43.1, 84], [10, 16, 43.1, 84], [12, 12, 23, 83.5], [14, 38, 186.5, 0]]) {
+    const A = T.mz3Gear(1, za), B = T.mz3Gear(2, zb); A.x = 0; A.y = 0; B.x = dx; B.y = dy; A.th = Math.random() * 6; B.th = T.mz3Phase(A, B);
+    if (T.mz3Rel(0, 0, za, dx, dy, zb) !== 1) tousEngrenent = false;
+    for (let i = 0; i < 90; i++) { pen = Math.max(pen, prof(poly(A), poly(B)), prof(poly(B), poly(A))); const dq = 2 * Math.PI / za / 45; A.th += dq; B.th -= dq * za / zb; }
+  }
+  // triangle 12-12-14 = chemin fermé impair : coince
+  const tr = T.mz3New(false); const idx = (x, y) => T.MZ3_PEGS.findIndex(p => Math.abs(p.x - x) < 1 && Math.abs(p.y - y) < 1);
+  const g3 = [[326.1, 211, 12], [412.3, 211, 12], [369.2, 295, 14]].map(([x, y, z]) => { const g = T.mz3Gear(90 + z + x, z); tr.gears.push(g); T.mz3Place(tr, g, idx(x, y)); return g; });
+  const coince = tr.comps.some(c => c.jam);
+  // pénalité : roue qui coince est éjectée, −5 s
+  const pj = T.mz3New(false); T.mz3Applique(pj, 3); const gj = pj.sol[2].g; const t0 = pj.t; T.mz3Coince(pj, gj, pj.comps.find(c => c.hasM));
+  // (le coincement artificiel : on fausse la composante pour le test)
+  pj.comps.find(c => c.hasM).jam = true; for (let k = 0; k < 150; k++) T.mz3Update(pj, dt);
+  const ejecte = gj.peg < 0 && pj.t >= t0 + T.MZ3.PEN - 0.2;
+  // moteur : accélère puis sature ; ajouter une roue ralentit
+  const sm = T.mz3New(false); T.mz3Applique(sm, 3); let w0 = 0; for (let k = 0; k < 240; k++) { T.mz3Phys(sm, dt); } w0 = sm.comps.find(c => c.hasM).qd;
+  const sat = w0 > 1 && w0 < T.MZ3.W0 + .01; T.mz3Place(sm, sm.sol[3].g, sm.sol[3].peg); const w1 = sm.comps.find(c => c.hasM).qd;
+  const g4 = sm.sol[3].g; const rap = sm.comps.find(c => c.hasM); const okRatio = Math.abs(Math.abs(g4.w) - Math.abs(rap.qd) * 12 / g4.z) < 1e-6;
+  // temps écoulé : surchauffe, solution rejouée pièce par pièce, perdu
+  const im = T.mz3New(false); let rev = false; for (let k = 0; k < 60 * 200 && !im.done; k++) { T.mz3Update(im, dt); if (im.rev) rev = true; }
+  const solOk = im.done === 'temps' && rev;
+  const bon = bons === N && sens === N && rate === 0 && pen < 0.9 && tousEngrenent && coince && ejecte && sat && w1 < w0 && okRatio && solOk;
+  console.log(`Casse-tête 3 (engrenages) : ${bons}/${N} parties résolues (ouverture en ${tmax.toFixed(1)} s max), bon sens ${sens}/${N}, interpénétration des dents ${pen.toFixed(2)} px, triangle coince ${coince}, roue éjectée −5 s ${ejecte}, moteur ${w0.toFixed(2)} rad/s (sature ${sat}), roue ajoutée ralentit ${w1 < w0}, rapport ${okRatio}, solution rejouée ${solOk}`);
+  if (!bon) ok = false;
 }
 if (!ok) process.exitCode = 1;
 }
