@@ -1,6 +1,6 @@
 // Teste les règles des mini-jeux sans écran : un joueur qui esquive doit gagner, un joueur immobile doit perdre.
 const { charger } = require('./_faux-navigateur.js');
-const T = charger(null, 'mjdNew,mjdUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjeNew,mjeUpdate,mjeDrop,mz2New,mz2Update,mz2Tourne,mz2Plan,mz2Solved,mz2Gen,mz1New,mz1Update,mz1Solve,mz1Deplace,mjChoisir,MJ');
+const T = charger(null, 'mjdNew,mjdUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjeNew,mjeUpdate,mjeDrop,mz2New,mz2Update,mz2Tourne,mz2Plan,mz2Solved,mz2Gen,mz2Check,mz2TrapHit,mz2Flood0,mz1New,mz1Update,mz1Solve,mz1Deplace,mjChoisir,MJ');
 let ok = true;
 const dt = 1 / 60;
 // --- mini-jeu 2 : les cadeaux qui tombent ---
@@ -176,24 +176,44 @@ if (!ok) { console.error('ÉCHEC mini-jeu'); process.exit(1); }
   let vole = false; for (let i = 0; i < 240; i++) { T.mjgUpdate(s3, dtg); if (s3.air) vole = true; }
   const ok = choc && s2.lives === 3 && vole && s3.hits === 0;
   console.log('Luge, règles (choc = −1 cœur, voie libre = rien, tremplin = survol) :', ok ? 'OK' : 'ÉCHEC', s.lives, s2.lives, vole, s3.hits);
-  // --- Casse-tête 2 : la guirlande (adultes) : toujours résoluble, jamais déjà résolu au départ, la solution montrée aboutit ---
+  // --- Casse-tête 2 : la guirlande (adultes) : interrupteurs + ampoules fragiles (court-circuit) ---
 {
-  let bons = 0, N = 40, deja = 0, tuiles = new Set(), rev = 0, cheminMin = 99;
+  const appl = (s, plan) => { for (const e of plan) { if (e.sw !== undefined) { if (s.sw[e.i] !== e.sw) T.mz2Tourne(s, e.i); } else for (let q = 0; q < e.q; q++) T.mz2Tourne(s, e.i); } };
+  let bons = 0, N = 40, deja = 0, tuiles = new Set(), rev = 0, cheminMin = 99, sansCC = 0, naif = 0, naifOk = 0, avecPiege = 0, avecInter = 0, k2 = 0, k2Piege = 0, mortHaut = 0;
   for (let i = 0; i < N; i++) {
     const s = T.mz2New(false);
-    if (T.mz2Solved(s)) deja++;
-    tuiles.add(s.rot.join('') + s.m.join(','));
+    if (T.mz2Solved(s) || T.mz2TrapHit(s, T.mz2Flood0(s))) deja++;
+    tuiles.add(s.rot.join('') + s.m.join(',') + s.sw.join(''));
     cheminMin = Math.min(cheminMin, s.chemin.length);
-    // robot : applique le plan par de vrais quarts de tour (le chemin doit relier prise et étoile)
-    const plan = T.mz2Plan(s); for (const e of plan) for (let q = 0; q < e.q; q++) T.mz2Tourne(s, e.i);
+    if (s.traps.length) avecPiege++; if (s.role.some(r => r === 'p')) avecInter++;
+    // robot prudent : le plan (ouvre d'abord ce qui protège les ampoules) gagne sans aucun court-circuit
+    const plan = T.mz2Plan(s); appl(s, plan);
+    if (!s.cc && s.traps.every(t => !t.dead)) sansCC++;
     for (let k = 0; k < 600 && !s.done; k++) T.mz2Update(s, dt);
     if (s.done === 'win') bons++;
-    // joueur immobile : temps écoulé -> la solution se joue puis perdu
-    const z = T.mz2New(false); let r = false; for (let k = 0; k < 60 * 200 && !z.done; k++) { T.mz2Update(z, dt); if (z.rev) r = true; }
-    if (z.done === 'temps' && r && T.mz2Solved(z)) rev++;
+    // robot étourdi : ferme la protection puis allume tout -> court-circuit, -10 s, ampoule morte ; ensuite il finit et gagne
+    const n = T.mz2New(false); const g = n.traps[0];
+    if (!g) continue; naif++;
+    if (!n.sw[g.p]) T.mz2Tourne(n, g.p);
+    // il oriente la tuile q (sur le chemin) pour que sa 3e branche pointe vers l'interrupteur, tout en gardant le chemin correct
+    const bitP = 1 << [0, 1, 2, 3].find(d => { const x = g.q % 7 + [0, 1, 0, -1][d], y = Math.floor(g.q / 7) + [-1, 0, 1, 0][d]; return y * 7 + x === g.p; });
+    for (let k = 0; k < 4 && !n.cc; k++) { const okq = T.mz2Plan(n).every(e => e.i !== g.q); const cur = ((n.m[g.q] << (n.rot[g.q] & 3)) | (n.m[g.q] >> (4 - (n.rot[g.q] & 3)))) & 15; if (okq && (cur & bitP)) break; T.mz2Tourne(n, g.q); }
+    // fait tourner la prise vers l'étoile en laissant l'interrupteur fermé
+    const plan2 = T.mz2Plan(n).filter(e => e.i !== g.p); const avant = n.t; appl(n, plan2);
+    let cc = !!n.cc;
+    for (let k = 0; k < 60 * 6 && (n.cc || !n.done); k++) { T.mz2Update(n, dt); if (n.cc) cc = true; if (n.win) break; }
+    if (cc && g.dead && n.t >= avant + 9.9) naifOk++;
+    // après la panne, le plan fini la partie
+    appl(n, T.mz2Plan(n)); for (let k = 0; k < 600 && !n.done; k++) T.mz2Update(n, dt);
+    if (n.done === 'win') mortHaut++;
+    // joueur immobile : temps écoulé -> la solution se joue (sans court-circuit) puis perdu
+    const z = T.mz2New(false); let r = false, cz = false; for (let k = 0; k < 60 * 200 && !z.done; k++) { T.mz2Update(z, dt); if (z.rev) r = true; if (z.rev && z.cc) cz = true; }
+    if (z.done === 'temps' && r && !cz && T.mz2Solved(z)) rev++;
   }
-  const bon = bons === N && deja === 0 && tuiles.size === N && rev === N;
-  console.log(`Casse-tête 2 (guirlande) : ${bons}/${N} résolus par le plan, ${deja} déjà résolus au départ, ${tuiles.size} départs différents, solution montrée jusqu'au bout ${rev}/${N}, chemin ≥ ${cheminMin} tuiles`, bon ? 'OK' : 'ÉCHEC');
+  // niveau 2 : 2 ampoules et 3 interrupteurs du chemin quand c'est possible
+  for (let i = 0; i < 20; i++) { T.MJ.k = 1.5; const s = T.mz2New(false); T.MJ.k = 1; if (s.traps.length >= 2) k2Piege++; k2++; }
+  const bon = bons === N && deja === 0 && tuiles.size === N && rev === N && sansCC === N && naif > 30 && naifOk === naif && mortHaut === naif && avecPiege >= N * .9 && k2Piege >= 15;
+  console.log(`Casse-tête 2 (guirlande) : ${bons}/${N} gagnés par le plan prudent (${sansCC} sans court-circuit), ${deja} déjà résolus/en panne au départ, ${tuiles.size} départs différents, ${avecPiege} avec ampoule, ${avecInter} avec interrupteur du chemin, solution montrée jusqu'au bout ${rev}/${N}, robot étourdi : court-circuit + ampoule morte + −10 s ${naifOk}/${naif}, puis victoire ${mortHaut}/${naif}, niveau 2 à 2 ampoules ${k2Piege}/${k2}, chemin ≥ ${cheminMin} tuiles`, bon ? 'OK' : 'ÉCHEC');
   if (!bon) ok = false;
 }
 if (!ok) process.exitCode = 1;
