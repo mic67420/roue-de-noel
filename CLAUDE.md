@@ -608,3 +608,6 @@ Branché dans `mjListe()` (id `casse3`, `seul:'a'`) ; `MJ_TEST.ult3` = dernier �
 
 ## v3.203 : casse-tête 3 plus simple (Mic : « trop de roues à utiliser, c'est trop compliqué »)
 `mz3New` (`2-casse-tetes3a-moteur.js`) : les 3 premières roues de la solution (près du moteur) et les 2 dernières (3 au cycle 2+, près du coffre) sont DÉJÀ posées et **fixes** (`g.pre=true` : non saisissables, non éjectées par l'explosion, sautées par la solution rejouée, absentes du bac). Adultes cycle 1 : chemin de 10 roues exactement (`nmin=nmax=10`), donc **5 roues à poser** + **1 seul intrus** dans le bac (2 au cycle 2+, chemin de 12). Test : 300/300 résolues (≤ 8,3 s), `npm test` PASS.
+
+## v3.204 : casse-tête 3, plus de roues de départ pré-posées (Mic : « trop facile »)
+`mz3New` : `nA=0` (aucune roue posée près du moteur) ; seules les 2 dernières roues (3 au cycle 2+) près du coffre restent pré-posées et fixes. Adultes cycle 1 : 8 roues à poser + 1 intrus.

@@ -278,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.203';
+const VERSION='3.204';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -1500,7 +1500,7 @@ function mz3New(easy){
   const s={easy,D:MZ3.D,t:0,al:0,bip:99,ev:[],done:0,gears,M,V,sol,tgt,open:easy?.5:(dur?1.25:1),prog:0,peg:new Array(MZ3_PEGS.length).fill(null),
     comps:[],stamp:0,held:null,cand:null,jam:null,win:null,rev:null,sch:null,boost:1,tk:0,fx:{sp:[],sm:[],st:[],cf:[],ring:[]},flash:0,shake:0,lit:0,msg:null,msgT:0,placed:0,penalites:0,hint:0,pen:0};
   // v3.203 : les roues du début (près du moteur) et de la fin (près du coffre) sont DÉJÀ posées et fixes : il ne reste que le milieu à construire
-  const nA=3,nB=dur?3:2;sol.forEach((e,i)=>{if(i<nA||i>=sol.length-nB){mz3Place(s,e.g,e.peg);e.g.pre=true}});
+  const nA=0,nB=dur?3:2;sol.forEach((e,i)=>{if(i<nA||i>=sol.length-nB){mz3Place(s,e.g,e.peg);e.g.pre=true}});
   s.placed=0;s.ev=[];s.stamp=0;
   mz3Layout(s);mz3Topo(s);
   if(typeof window!=='undefined'&&window.MJ_TEST)window.MJ_TEST.ult3=s;   // pour les captures de contrôle
