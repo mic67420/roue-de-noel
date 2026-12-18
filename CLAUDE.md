@@ -617,3 +617,6 @@ Plateau Gemini futuriste fourni par Mic (`c4_ferme` coffre fermé, `c4_ouvert` c
 
 ## v3.206 : casse-tête 4, voyants sur le coffre (demande de Mic : « je ne comprends pas l'intérêt des cristaux »)
 `mz4Voyants` (avant `mz4Draw`) dessine sur la plaque sombre au-dessus du coffre (image (1150,166)) **un voyant par cristal** : rouge qui pulse = éteint, vert avec halo et onde = le rayon est passé par un cristal (`s.vt[k]` = instant d'allumage, mis à jour dans `mz4Retrace`). Les règles ne changent pas. `mz4New` compte maintenant dès le départ les cristaux déjà allumés (avant, le compteur « 💎 0/4 » partait à 0 même si un cristal était allumé). Intro : « Touche les miroirs : le rayon doit passer par chaque cristal 💎 / Tous les voyants du coffre au vert, puis envoie-lui le rayon ! ». Vérifié par captures Playwright.
+
+## v3.207 : gyrophares de l'alerte finale 3,3 fois plus lents (demande de Mic : « je veux voir le faisceau balayer la scène »)
+`mz2AlerteDessin` (fichier `2-casse-tetes2.js`, partagée par la guirlande et le laser) : vitesse de rotation des 2 faisceaux × .3 (`tm*(5+k*5)*.3`). Le battement de la vignette rouge et les bips ne changent pas. Les autres jeux n'ont pas de gyrophare (le casse-tête 3 n'en a volontairement pas).

@@ -278,7 +278,7 @@ function mz2AlerteDessin(g,s,W,H,tm){   // vignette rouge qui bat comme un cœur
   gr.addColorStop(0,'rgba(255,0,0,0)');gr.addColorStop(1,'rgba(230,0,0,'+Math.min(.85,a*1.4)+')');g.fillStyle=gr;g.fillRect(-20,-20,W+40,H+40);
   g.globalCompositeOperation='lighter';
   for(const [gx,gy,sg] of [[W*.05,H*.05,1],[W*.95,H*.05,-1]]){
-    const an=tm*(5+k*5)*sg+(sg>0?0:2);
+    const an=tm*(5+k*5)*.3*sg+(sg>0?0:2);
     for(let b=0;b<2;b++){const th=an+b*Math.PI,R=H*1.25,w=.3;
       const lg=g.createRadialGradient(gx,gy,0,gx,gy,R);lg.addColorStop(0,'rgba(255,70,40,'+(.55*k+.2)+')');lg.addColorStop(1,'rgba(255,0,0,0)');
       g.fillStyle=lg;g.beginPath();g.moveTo(gx,gy);g.arc(gx,gy,R,th-w,th+w);g.closePath();g.fill()}
