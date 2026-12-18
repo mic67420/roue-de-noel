@@ -114,6 +114,9 @@ function mz4New(easy){
     const t={easy,D:MZ4.D,t:0,al:0,bip:99,ev:[],done:0,k:g.k,rot,ang:rot.slice(),sol:g.sol,path:g.path,N,turns:0,win:null,rev:null,lit:0,hl:-1,
              fx:{sp:[]},flash:0,shake:0,gb:null,cl:new Array(N).fill(false),tr:null,nlit:0,ncry:g.k.filter(v=>v===3).length};
     t.tr=mz4Trace(t,mz4Orient(t));
+    t.vt=new Array(t.ncry).fill(null);
+    for(let i=0;i<N;i++)if(g.k[i]===3&&t.tr.lit[i]){t.cl[i]=true;t.nlit++}
+    for(let k=0;k<t.nlit;k++)t.vt[k]=-9;
     if(mz4Solved(t))continue;
     const plan=mz4Plan(t);if(plan.length<P.taps)continue;
     t.minTaps=plan.length;s=t;
@@ -126,6 +129,7 @@ function mz4Retrace(s){
   s.tr=mz4Trace(s,mz4Orient(s));let n=0;
   for(let i=0;i<s.N;i++)if(s.k[i]===3){if(s.tr.lit[i]){n++;if(!s.cl[i])s.ev.push({k:'cristal'})}s.cl[i]=s.tr.lit[i]}
   s.nlit=n;
+  for(let k=0;k<s.ncry;k++){if(k<n){if(s.vt[k]==null)s.vt[k]=s.t}else s.vt[k]=null}
 }
 function mz4Tourne(s,i){
   if(s.done||s.rev||s.win||i<0||i>=s.N||s.k[i]!==2)return false;
@@ -237,6 +241,32 @@ function mz4Miroir(g,cx,cy,cs,ang,hit,tm,pulse,G){   // base à pivot + lame chr
   g.restore();
   g.fillStyle='#cfd8e3';g.beginPath();g.arc(cx,cy,cs*.04,0,6.283);g.fill();g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=1*G.sc;g.stroke();
 }
+/* les voyants du coffre : un par cristal, rouge = éteint, vert = le rayon est passé par ce cristal */
+function mz4Voyants(g,s,G,tm){
+  const n=s.ncry,sc=G.sc,pas=50*sc,w=n*pas+26*sc,h=56*sc,cx=G.ox+(1150-MZ4.SX)*sc,cy=G.oy+(166-MZ4.SY)*sc;
+  const tout=s.nlit>=n;
+  g.save();
+  g.fillStyle='rgba(6,10,24,.92)';rrect(g,cx-w/2,cy-h/2,w,h,h*.28);g.fill();
+  g.strokeStyle=tout?'rgba(125,252,255,.95)':'rgba(150,170,200,.55)';g.lineWidth=2.2*sc;rrect(g,cx-w/2,cy-h/2,w,h,h*.28);g.stroke();
+  for(let k=0;k<n;k++){
+    const x=cx-(n-1)*pas/2+k*pas,on=k<s.nlit,r=15*sc,pu=.5+.5*Math.sin(tm*5+k);
+    const age=on&&s.vt[k]!=null?s.t-s.vt[k]:9;
+    g.fillStyle='#10131c';g.beginPath();g.arc(x,cy,r+4*sc,0,6.283);g.fill();
+    if(on){
+      g.globalCompositeOperation='lighter';
+      let gr=g.createRadialGradient(x,cy,0,x,cy,r*2.6);gr.addColorStop(0,'rgba(90,255,150,.55)');gr.addColorStop(1,'rgba(90,255,150,0)');
+      g.fillStyle=gr;g.beginPath();g.arc(x,cy,r*2.6,0,6.283);g.fill();
+      g.globalCompositeOperation='source-over';
+      gr=g.createRadialGradient(x-r*.3,cy-r*.3,0,x,cy,r);gr.addColorStop(0,'#eafff0');gr.addColorStop(.4,'#4dff8a');gr.addColorStop(1,'#0c8a3c');
+      g.fillStyle=gr;g.beginPath();g.arc(x,cy,r,0,6.283);g.fill();
+      if(age<.7){g.strokeStyle='rgba(180,255,210,'+(1-age/.7)+')';g.lineWidth=3*sc;g.beginPath();g.arc(x,cy,r*(1+age*2.6),0,6.283);g.stroke()}
+    }else{
+      const gr=g.createRadialGradient(x-r*.3,cy-r*.3,0,x,cy,r);gr.addColorStop(0,'rgba(255,150,140,'+(.55+.25*pu)+')');gr.addColorStop(.5,'rgba(215,40,40,'+(.7+.2*pu)+')');gr.addColorStop(1,'rgba(90,10,15,.95)');
+      g.fillStyle=gr;g.beginPath();g.arc(x,cy,r,0,6.283);g.fill();
+    }
+  }
+  g.restore();
+}
 function mz4Draw(g,s,W,H,tm){
   const G=mz4Geo(W,H),cs=G.cs,C=MZ4.C,u=G.u,t=s.tr,ok=!!s.win||(s.rev&&s.rev.fin&&mz4Solved(s));
   const sk=Math.max(s.shake*s.shake,s.al>0?Math.pow(s.al,2.2)*1.15:0);
@@ -245,6 +275,7 @@ function mz4Draw(g,s,W,H,tm){
   if(!s.bgl&&s.t>.5)mz4Fond(s,W,H,true);   // l'image « coffre ouvert » est préparée à l'avance : pas d'à-coup au moment de la victoire
   if(s.lit>0){g.globalAlpha=Math.min(1,s.lit);g.drawImage(mz4Fond(s,W,H,true),0,0);g.globalAlpha=1}
   const PX=c=>G.x0+c*cs,PY=r=>G.y0+r*cs;
+  mz4Voyants(g,s,G,tm);
   // murs et cristaux (sous le rayon)
   for(let i=0;i<s.N;i++){
     const x=PX(i%C),y=PY(Math.floor(i/C));
@@ -309,6 +340,6 @@ function mjCasse4(me){
   return mjRunner(me,{
     son:{pose:[['click',1.2,.55],['ob_metal',1.7,.18]],cristal:[['chime',1.5,.6],['glimmer',1.3,.4]],alerte:[['sirene_police',1,.6],['buzzer',.7,.4]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]],grosse:[['explosion',.6,1],['eclair_crack',.8,1],['ob_break',.7,.8,.1],['explosion_far',.9,.8,.3]],fin:[['eclair_zap',1,.6],['ob_chest',1,.7,.25],['fireworks',1,.6,.4],['bells_hit',1.2,.4,.5]]},
     nouveau:mz4New,maj:mz4Update,dessin:mz4Draw,hud:mz4Hud,tap:mz4Tap,
-    intro:['Le laser !','Touche les miroirs pour les tourner','Allume tous les cristaux 💎 et envoie le rayon dans le coffre !']
+    intro:['Le laser !','Touche les miroirs : le rayon doit passer par chaque cristal 💎','Tous les voyants du coffre au vert, puis envoie-lui le rayon !']
   });
 }
