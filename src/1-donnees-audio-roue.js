@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.209';
+const VERSION='3.210';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -134,7 +134,7 @@ const AE=(()=>{
   }
   /* v3.92 : vraies musiques de Noël (Openverse, voir CREDITS.md), un fichier par morceau dans musique/.
      Roue et menus : « Douce nuit » toujours, en boucle (v3.93, demande de Mic). Mini-jeux : morceaux rythmés. */
-  const MLIST={roue:['intro_roue','title_screen'],jeu:['jeu_cancan','jeu_lemming2','jeu_blackthorn','jeu_cygnes','jeu_rondo','jeu_postcard','jeu_montagne','jeu_lagoon']}; /* v3.132 : intro du jeu puis Title Screen (roue) ; 7 morceaux pour les mini-jeux, au hasard */
+  const MLIST={roue:['intro','noel1','noel2','noel3','noel4','noel5','noel6','noel7'],jeu:['jeu_cancan','jeu_lemming2','jeu_blackthorn','jeu_cygnes','jeu_rondo','jeu_postcard','jeu_montagne','jeu_lagoon']}; /* v3.132 : intro du jeu puis Title Screen (roue) ; 7 morceaux pour les mini-jeux, au hasard */
   let introDone=false;
   function startBgMusic(){
     if(bgStarted)return;bgStarted=true;
@@ -159,7 +159,7 @@ const AE=(()=>{
   function mkEl(){
     const e=new Audio();e.loop=false;e.preload='auto';e._k=1;
     try{const src=ctx.createMediaElementSource(e),g=ctx.createGain();src.connect(g);g.connect(mus);e._g=g;hasSrc=true}catch(_){hasSrc=false}
-    e.addEventListener('ended',()=>{if(e!==el)return;if(curTrack==='intro_roue')introDone=true;midx++;defTrack(true)});   // secours : si le fondu de fin n'a pas eu lieu
+    e.addEventListener('ended',()=>{if(e!==el)return;if(curTrack==='intro')introDone=true;midx++;defTrack(true)});   // secours : si le fondu de fin n'a pas eu lieu
     pool.push(e);return e;
   }
   function ensureEl(){
@@ -168,7 +168,7 @@ const AE=(()=>{
     const tk=setInterval(()=>{   // raccord de fin de morceau : on lance le suivant XF secondes avant la fin
       if(xfTimer||!el||!el.src||el.paused||!(el.duration>0))return;
       const rest=el.duration-el.currentTime;
-      if(rest>0&&rest<XF+.4){if(curTrack==='intro_roue')introDone=true;midx++;defTrack(true)}
+      if(rest>0&&rest<XF+.4){if(curTrack==='intro')introDone=true;midx++;defTrack(true)}
     },250);if(tk&&tk.unref)tk.unref();
   }
   function xfade(nv,old){
@@ -185,7 +185,11 @@ const AE=(()=>{
     if(!ctx)return;
     const list=(mmode==='jeu'?MLIST.jeu:MLIST.roue).filter(n=>MB[n]);
     let nom=list[midx%Math.max(1,list.length)];
-    if(mmode!=='jeu')nom=(introDone||!MB.intro_roue)?'title_screen':'intro_roue';   /* v3.132 : l'intro une fois, puis Title Screen en boucle */
+    if(mmode!=='jeu'){   /* v3.210 : intro.mp3 une fois à l'ouverture, puis un chant de Noël au hasard (jamais le même deux fois, ni celui du démarrage précédent) ; nouveau morceau après chaque mini-jeu */
+      if(!introDone&&MB.intro)nom='intro';
+      else{const dern=store.get('roue_lastmus'),c=list.filter(n=>n!=='intro'&&n!==curTrack&&n!==dern),c2=c.length?c:list.filter(n=>n!=='intro'&&n!==curTrack),c3=c2.length?c2:list.filter(n=>n!=='intro');
+        nom=c3.length?c3[Math.floor(Math.random()*c3.length)]:(MB.intro?'intro':nom);
+        if(nom&&nom!=='intro')store.set('roue_lastmus',nom)}}
     if(mmode==='jeu'&&list.length>1&&!(res&&res.n)){const l2=list.filter(n=>n!==curTrack);nom=l2[Math.floor(Math.random()*l2.length)]}
     if(!nom||!MB[nom])return;
     if(nom===curTrack&&el&&!force&&!el.paused)return;
@@ -231,9 +235,8 @@ const AE=(()=>{
   sfx.set=(k,v)=>{vol[k]=v;apply();store.set(KEYSON,vol)};
   let sv=null,userPause=false;
   sfx.mode=m=>{if(m===mmode)return;
-    if(mmode==='roue'&&el&&curTrack)sv={n:curTrack,t:el.currentTime||0,i:midx};
-    mmode=m;
-    if(m==='roue'&&sv){midx=sv.i;defTrack(true,sv)}else{midx=0;defTrack(true)}};
+    if(m==='jeu')introDone=true;   /* v3.210 : on ne rejoue plus l'intro après un mini-jeu */
+    mmode=m;midx=0;defTrack(true)};   /* retour à la roue = nouveau morceau (plus de reprise) */
   sfx.toggleMusic=()=>{if(!el)return;if(el.paused){userPause=false;const p=el.play();if(p&&p.catch)p.catch(()=>{})}else{userPause=true;pool.forEach(e=>e.pause())}};
   sfx.hasMusic=()=>!!(el&&el.src);
   const relance=()=>{if(document.hidden||!ctx||userPause)return;if(ctx.state==='suspended')ctx.resume();if(el&&el.src&&el.paused){const q=el.play();if(q&&q.catch)q.catch(()=>{})}};
