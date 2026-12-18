@@ -351,7 +351,7 @@ function mz4Hud(g,s,W,H,me,tm){
 }
 function mjCasse4(me){
   return mjRunner(me,{
-    son:{pose:[['click',1.2,.55],['ob_metal',1.7,.18]],cristal:[['chime',1.5,.6],['glimmer',1.3,.4]],alerte:[['sirene_police',1,.6],['buzzer',.7,.4]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]],grosse:[['explosion',.6,1],['eclair_crack',.8,1],['ob_break',.7,.8,.1],['explosion_far',.9,.8,.3]],fin:[['eclair_zap',1,.6],['ob_chest',1,.7,.25],['fireworks',1,.6,.4],['bells_hit',1.2,.4,.5]]},
+    son:{pose:[['click',1.2,.55],['ob_metal',1.7,.18]],cristal:[['chime',1.5,.6],['glimmer',1.3,.4]],alerte:[['alarme_warning',1,1]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]],grosse:[['explosion',.6,1],['eclair_crack',.8,1],['ob_break',.7,.8,.1],['explosion_far',.9,.8,.3]],fin:[['eclair_zap',1,.6],['ob_chest',1,.7,.25],['fireworks',1,.6,.4],['bells_hit',1.2,.4,.5]]},
     nouveau:mz4New,maj:mz4Update,dessin:mz4Draw,hud:mz4Hud,tap:mz4Tap,
     intro:['Le laser !','Touche les miroirs : le rayon doit passer par chaque cristal 💎','Tous les voyants du coffre au vert, puis envoie-lui le rayon !']
   });
