@@ -1,6 +1,6 @@
 // Teste les règles des mini-jeux sans écran : un joueur qui esquive doit gagner, un joueur immobile doit perdre.
 const { charger } = require('./_faux-navigateur.js');
-const T = charger(null, 'mjdNew,mjdUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjeNew,mjeUpdate,mjeDrop,mz4New,mz4Update,mz4Tourne,mz4Plan,mz4Solved,mz4Gen,mz4Trace,mz2New,mz2Update,mz2Tourne,mz2Plan,mz2Solved,mz2Gen,mz2Check,mz2TrapHit,mz2Flood0,mz1New,mz1Update,mz1Solve,mz1Deplace,mjChoisir,MZ3,MZ3_PEGS,mz3Gen,mz3New,mz3Update,mz3Place,mz3Test,mz3Rel,mz3Prof,mz3Phase,mz3Gear,mz3Applique,mz3Phys,mz3Coince,mz3Topo,MJ');
+const T = charger(null, 'mjdNew,mjdUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjeNew,mjeUpdate,mjeDrop,mz5New,mz5Update,mz5Turn,mz5Gen,MZ5,mz3PhaseErr,mz4New,mz4Update,mz4Tourne,mz4Plan,mz4Solved,mz4Gen,mz4Trace,mz2New,mz2Update,mz2Tourne,mz2Plan,mz2Solved,mz2Gen,mz2Check,mz2TrapHit,mz2Flood0,mz1New,mz1Update,mz1Solve,mz1Deplace,mjChoisir,MZ3,MZ3_PEGS,mz3Gen,mz3New,mz3Update,mz3Place,mz3Test,mz3Rel,mz3Prof,mz3Phase,mz3Gear,mz3Applique,mz3Phys,mz3Coince,mz3Topo,MJ');
 let ok = true;
 const dt = 1 / 60;
 // --- mini-jeu 2 : les cadeaux qui tombent ---
@@ -366,6 +366,43 @@ if (!ok) process.exitCode = 1;
   console.log(`Casse-tête 3 (engrenages) : ${bons}/${N} parties résolues (ouverture en ${tmax.toFixed(1)} s max), bon sens ${sens}/${N}, interpénétration des dents ${pen.toFixed(2)} px, triangle coince ${coince}, roue éjectée −5 s ${ejecte}, moteur ${w0.toFixed(2)} rad/s (sature ${sat}), roue ajoutée ralentit ${w1 < w0}, rapport ${okRatio}, solution rejouée ${solOk}`);
   if (!bon) ok = false;
 }
+// --- Casse-tête 5 : le treuil (adultes) : manivelle, chaîne d'engrenages, cliquet, cage qui descend ---
+{
+  const N = 60; let engrene = 0, bornes = 0, parite = 0, gagnes = 0, bloques = 0, jamais = 0, idle = 0, L = 0, R = 0, d1 = 0, dm = 0, diff = new Set(), tours = [];
+  for (let i = 0; i < N; i++) {
+    const s = T.mz5New(false); diff.add(s.gears.map(g => g.z).join(',') + s.wrap + s.th0.toFixed(2));
+    let bon = true, bd = true;
+    for (let k = 1; k < s.gears.length; k++) {
+      const a = s.gears[k - 1], b = s.gears[k];
+      if (Math.abs(Math.hypot(b.x - a.x, b.y - a.y) - (a.r + b.r)) > 1e-6) bon = false;   // distance des axes = somme des rayons (même module : les dents s'emboîtent)
+      if (Math.abs(T.mz3PhaseErr(a, b)) > 1e-6) bon = false;                                 // et la phase tombe pile
+      if (b.y - b.ro < 5 || b.x + b.ro > 1340) bd = false;
+    }
+    if (bon) engrene++; if (bd) bornes++;
+    const m = s.gears.length - 2, sgnD = (m + 1) % 2 ? -1 : 1;   // m engrenages intermédiaires : chaque engrenage inverse le sens
+    if (s.sgnD === sgnD && s.dir === (s.wrap === 'L' ? -1 : 1) * sgnD) parite++;
+    if (s.wrap === 'L') L++; else R++; if (s.dir === 1) d1++; else dm++; tours.push(s.Utot / (2 * Math.PI));
+    // bon sens : la cage descend et la partie est gagnée
+    for (let k = 0; k < 60 * 40 && !s.done; k++) { T.mz5Turn(s, .18); T.mz5Update(s, dt); s.ev.length = 0 }
+    if (s.done === 'win' && s.t < 40) gagnes++;
+    // mauvais sens : jamais de descente, le cliquet bloque, jamais gagné
+    const w = T.mz5New(false); let blq = 0, maxU = 0;
+    for (let k = 0; k < 60 * 60 && !w.done; k++) { T.mz5Turn(w, -.18); T.mz5Update(w, dt); for (const e of w.ev) if (e.k === 'bloque') blq++; w.ev.length = 0; maxU = Math.max(maxU, w.u) }
+    if (blq >= 1) bloques++; if (maxU <= 1e-9 && w.done !== 'win') jamais++;
+    // immobile : alerte, surchauffe, solution jouée (la cage descend toute seule), PERDU
+    const z = T.mz5New(false); let al = false, so = false, fin = false;
+    for (let k = 0; k < 60 * 200 && !z.done; k++) { T.mz5Update(z, dt); if (z.al > 0) al = true; if (z.rev) so = true; if (z.ev.some(e => e.k === 'fin')) fin = true; z.ev.length = 0 }
+    if (z.done === 'temps' && al && so && fin && z.u >= z.Utot - 1e-6) idle++;
+  }
+  // un aller-retour pendant la descente : le cliquet empêche de remonter de plus d'une dent
+  const q = T.mz5New(false); for (let k = 0; k < 40; k++) T.mz5Turn(q, .15); const u0 = q.u; q.jam = 0; for (let k = 0; k < 40; k++) { T.mz5Turn(q, -.15); q.jam = 0 }
+  const cliquet = q.u >= u0 - 1.7 * q.pc - 1e-9 && q.u < u0;
+  T.MJ.k = 1.5; let n2 = 0, jt = 0; for (let i = 0; i < 20; i++) { const s2 = T.mz5New(false); if (s2.jamT >= 4) jt++; n2 += s2.Utot / (2 * Math.PI) > 2.2 ? 1 : 0 } T.MJ.k = 1;
+  const bon = engrene === N && bornes === N && parite === N && gagnes === N && bloques === N && jamais === N && idle === N && L >= 15 && R >= 15 && d1 >= 15 && dm >= 15 && diff.size >= N * .95 && cliquet && jt === 20;
+  console.log(`Casse-tête 5 (treuil) : engrenages exacts ${engrene}/${N}, dans l'image ${bornes}/${N}, sens déduit (parité × côté) ${parite}/${N}, bon sens gagne ${gagnes}/${N}, mauvais sens bloqué ${bloques}/${N} sans descendre ${jamais}/${N}, immobile : solution + perdu ${idle}/${N}, côté gauche/droite ${L}/${R}, sens ⟳/⟲ ${d1}/${dm}, ${diff.size} dispositions différentes, tours ${Math.min(...tours).toFixed(1)}–${Math.max(...tours).toFixed(1)}, cliquet ${cliquet}, niveau 2 blocage 4 s ${jt}/20`, bon ? 'OK' : 'ÉCHEC');
+  if (!bon) ok = false;
+}
+
 // --- Casse-tête 4 : le laser (adultes) : miroirs à tourner, cristaux à allumer, rayon à envoyer dans le coffre ---
 {
   T.MJ.k = 1; const N = 40; let bons = 0, deja = 0, diff = new Set(), tapsMin = 99, cry = 0, rev = 0, idle = 0;
