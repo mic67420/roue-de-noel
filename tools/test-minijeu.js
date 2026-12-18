@@ -1,6 +1,6 @@
 // Teste les règles des mini-jeux sans écran : un joueur qui esquive doit gagner, un joueur immobile doit perdre.
 const { charger } = require('./_faux-navigateur.js');
-const T = charger(null, 'mjdNew,mjdUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjeNew,mjeUpdate,mjeDrop,mz2New,mz2Update,mz2Tourne,mz2Plan,mz2Solved,mz2Gen,mz2Check,mz2TrapHit,mz2Flood0,mz1New,mz1Update,mz1Solve,mz1Deplace,mjChoisir,MZ3,MZ3_PEGS,mz3Gen,mz3New,mz3Update,mz3Place,mz3Test,mz3Rel,mz3Prof,mz3Phase,mz3Gear,mz3Applique,mz3Phys,mz3Coince,mz3Topo,MJ');
+const T = charger(null, 'mjdNew,mjdUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjeNew,mjeUpdate,mjeDrop,mz4New,mz4Update,mz4Tourne,mz4Plan,mz4Solved,mz4Gen,mz4Trace,mz2New,mz2Update,mz2Tourne,mz2Plan,mz2Solved,mz2Gen,mz2Check,mz2TrapHit,mz2Flood0,mz1New,mz1Update,mz1Solve,mz1Deplace,mjChoisir,MZ3,MZ3_PEGS,mz3Gen,mz3New,mz3Update,mz3Place,mz3Test,mz3Rel,mz3Prof,mz3Phase,mz3Gear,mz3Applique,mz3Phys,mz3Coince,mz3Topo,MJ');
 let ok = true;
 const dt = 1 / 60;
 // --- mini-jeu 2 : les cadeaux qui tombent ---
@@ -174,8 +174,9 @@ if (!ok) { console.error('ÉCHEC mini-jeu'); process.exit(1); }
   const s3 = T.mjgNew(false); for (const R of s3.rows) { R.o = []; R.g = -1; R.r = -1; R.st = -1; }
   s3.rows[5].r = 1; s3.rows[7].o.push({ kind: 'rock', lane: 1, seed: 1, hit: false }); s3.rows[7].st = 1;
   let vole = false; for (let i = 0; i < 240; i++) { T.mjgUpdate(s3, dtg); if (s3.air) vole = true; }
-  const ok = choc && s2.lives === 3 && vole && s3.hits === 0;
-  console.log('Luge, règles (choc = −1 cœur, voie libre = rien, tremplin = survol) :', ok ? 'OK' : 'ÉCHEC', s.lives, s2.lives, vole, s3.hits);
+  const okLuge = choc && s2.lives === 3 && vole && s3.hits === 0;   // (v3.205 : ne plus masquer la variable ok du test, sinon un échec du casse-tête 2 plantait avec « Assignment to constant variable »)
+  console.log('Luge, règles (choc = −1 cœur, voie libre = rien, tremplin = survol) :', okLuge ? 'OK' : 'ÉCHEC', s.lives, s2.lives, vole, s3.hits);
+  if (!okLuge) ok = false;
   // --- Casse-tête 2 : la guirlande (adultes) : interrupteurs + ampoules fragiles (court-circuit) ---
 {
   const appl = (s, plan) => { for (const e of plan) { if (e.sw !== undefined) { if (s.sw[e.i] !== e.sw) T.mz2Tourne(s, e.i); } else for (let q = 0; q < e.q; q++) T.mz2Tourne(s, e.i); } };
@@ -363,6 +364,40 @@ if (!ok) process.exitCode = 1;
   const solOk = im.done === 'temps' && rev;
   const bon = bons === N && sens === N && rate === 0 && pen < 0.9 && tousEngrenent && coince && ejecte && sat && w1 < w0 && okRatio && solOk;
   console.log(`Casse-tête 3 (engrenages) : ${bons}/${N} parties résolues (ouverture en ${tmax.toFixed(1)} s max), bon sens ${sens}/${N}, interpénétration des dents ${pen.toFixed(2)} px, triangle coince ${coince}, roue éjectée −5 s ${ejecte}, moteur ${w0.toFixed(2)} rad/s (sature ${sat}), roue ajoutée ralentit ${w1 < w0}, rapport ${okRatio}, solution rejouée ${solOk}`);
+  if (!bon) ok = false;
+}
+// --- Casse-tête 4 : le laser (adultes) : miroirs à tourner, cristaux à allumer, rayon à envoyer dans le coffre ---
+{
+  T.MJ.k = 1; const N = 40; let bons = 0, deja = 0, diff = new Set(), tapsMin = 99, cry = 0, rev = 0, idle = 0;
+  for (let i = 0; i < N; i++) {
+    const s = T.mz4New(false); diff.add(s.rot.join('') + s.k.join(''));
+    if (T.mz4Solved(s)) deja++; tapsMin = Math.min(tapsMin, s.minTaps); if (s.ncry === 4) cry++;
+    // robot qui suit le plan : chaque miroir touché UNE fois, victoire
+    for (const e of T.mz4Plan(s)) T.mz4Tourne(s, e.i);
+    for (let k = 0; k < 400 && !s.done; k++) T.mz4Update(s, dt);
+    if (s.done === 'win') bons++;
+  }
+  // joueur immobile : temps écoulé (90 s), alerte, explosion, solution montrée jusqu'au bout, puis perdu
+  for (let i = 0; i < 6; i++) {
+    const s = T.mz4New(false); let alerte = false, solution = false, fin = false;
+    for (let k = 0; k < 60 * 200 && !s.done; k++) { T.mz4Update(s, dt); if (s.al > 0) alerte = true; if (s.rev) solution = true; if (s.ev.some(e => e.k === 'fin')) fin = true; s.ev.length = 0; }
+    if (s.done === 'temps' && alerte && solution && fin) idle++;
+  }
+  // niveau 2 (cycle 2) : plus de cristaux et de coups minimum
+  T.MJ.k = 1.5; let n2 = 0, m2 = 99; for (let i = 0; i < 15; i++) { const s = T.mz4New(false); if (s.ncry === 5) n2++; m2 = Math.min(m2, s.minTaps) } T.MJ.k = 1;
+  // règles du rayon (cases fabriquées à la main)
+  const faux = () => ({ k: new Array(40).fill(0), rot: new Array(40).fill(0), N: 40 });
+  const a = faux(); a.k[2 * 8 + 1] = 2; a.rot[2 * 8 + 1] = 0;                    // « / » : le rayon qui va vers l'est repart vers le nord
+  const ta = T.mz4Trace(a, i => a.rot[i] & 1); const ptsA = ta.pts[ta.pts.length - 1];
+  const b = faux(); b.k[2 * 8 + 1] = 2; b.rot[2 * 8 + 1] = 1;                    // « \ » : vers le sud
+  const tb = T.mz4Trace(b, i => b.rot[i] & 1); const ptsB = tb.pts[tb.pts.length - 1];
+  const c = faux(); c.k[2 * 8 + 3] = 1;                                           // un mur arrête le rayon
+  const tc = T.mz4Trace(c, i => 0);
+  const d = faux(); d.k[2 * 8 + 3] = 3;                                           // un cristal s'allume mais ne dévie rien
+  const td = T.mz4Trace(d, i => 0); d.tr = td;
+  const regles = ta.end === 'out' && ptsA.y < .1 && Math.abs(ptsA.x - 1.5) < 1e-6 && tb.end === 'out' && ptsB.y > 4.9 && tc.end === 'wall' && !T.mz4Solved(Object.assign(faux(), { k: c.k })) && td.end === 'ok' && td.lit[2 * 8 + 3] && T.mz4Solved(d) && T.mz4Solved(faux());
+  const bon = bons === N && deja === 0 && diff.size === N && tapsMin >= 6 && cry === N && idle === 6 && n2 === 15 && m2 >= 8 && regles;
+  console.log(`Casse-tête 4 (laser) : ${bons}/${N} parties gagnées par le plan, ${deja} déjà résolues, ${diff.size} départs différents, coups minimum ≥ ${tapsMin}, 4 cristaux ${cry}/${N}, immobile : alerte + solution + perdu ${idle}/6, niveau 2 : 5 cristaux ${n2}/15 (≥ ${m2} coups), règles du rayon ${regles}`, bon ? 'OK' : 'ÉCHEC');
   if (!bon) ok = false;
 }
 if (!ok) process.exitCode = 1;
