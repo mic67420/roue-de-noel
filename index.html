@@ -278,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.207';
+const VERSION='3.208';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -2015,8 +2015,8 @@ function mz4New(easy){
     const t={easy,D:MZ4.D,t:0,al:0,bip:99,ev:[],done:0,k:g.k,rot,ang:rot.slice(),sol:g.sol,path:g.path,N,turns:0,win:null,rev:null,lit:0,hl:-1,
              fx:{sp:[]},flash:0,shake:0,gb:null,cl:new Array(N).fill(false),tr:null,nlit:0,ncry:g.k.filter(v=>v===3).length};
     t.tr=mz4Trace(t,mz4Orient(t));
-    t.vt=new Array(t.ncry).fill(null);
-    for(let i=0;i<N;i++)if(g.k[i]===3&&t.tr.lit[i]){t.cl[i]=true;t.nlit++}
+    t.vt=new Array(t.ncry).fill(null);t.ct={};
+    for(let i=0;i<N;i++)if(g.k[i]===3&&t.tr.lit[i]){t.cl[i]=true;t.nlit++;t.ct[i]=-9}
     for(let k=0;k<t.nlit;k++)t.vt[k]=-9;
     if(mz4Solved(t))continue;
     const plan=mz4Plan(t);if(plan.length<P.taps)continue;
@@ -2028,7 +2028,7 @@ function mz4New(easy){
 /* un geste sur la case i : quart de tour d'un miroir (utilisé par le toucher et par le robot de test) */
 function mz4Retrace(s){
   s.tr=mz4Trace(s,mz4Orient(s));let n=0;
-  for(let i=0;i<s.N;i++)if(s.k[i]===3){if(s.tr.lit[i]){n++;if(!s.cl[i])s.ev.push({k:'cristal'})}s.cl[i]=s.tr.lit[i]}
+  for(let i=0;i<s.N;i++)if(s.k[i]===3){if(s.tr.lit[i]){n++;if(!s.cl[i]){s.ev.push({k:'cristal'});s.ct[i]=s.t}}s.cl[i]=s.tr.lit[i]}
   s.nlit=n;
   for(let k=0;k<s.ncry;k++){if(k<n){if(s.vt[k]==null)s.vt[k]=s.t}else s.vt[k]=null}
 }
@@ -2181,7 +2181,7 @@ function mz4Draw(g,s,W,H,tm){
   for(let i=0;i<s.N;i++){
     const x=PX(i%C),y=PY(Math.floor(i/C));
     if(s.k[i]===1)mz4Mur(g,x,y,cs,G);
-    else if(s.k[i]===3)mz4Cristal(g,x+cs/2,y+cs/2,cs*.3,!!(t&&t.lit[i]),tm,i*1.7);
+    else if(s.k[i]===3)mz4Cristal(g,x+cs/2,y+cs/2,cs*.34,!!(t&&t.lit[i]),tm,i*1.7);
   }
   // le rayon : halo large, corps, cœur blanc, et « énergie » qui défile
   const pts=t.pts.map(p=>[PX(p.x),PY(p.y)]),rouge=s.gb&&s.gb.t<2.4&&!s.rev;
@@ -2199,6 +2199,19 @@ function mz4Draw(g,s,W,H,tm){
   let gr=g.createRadialGradient(sx,sy,0,sx,sy,cs*.9);gr.addColorStop(0,'rgba(255,255,255,'+(.9)+')');gr.addColorStop(.3,'rgba('+cA+','+(.55+.2*pu)+')');gr.addColorStop(1,'rgba('+cA+',0)');g.fillStyle=gr;g.beginPath();g.arc(sx,sy,cs*.9,0,6.283);g.fill();
   const e=pts[pts.length-1],er=t.end==='ok'?cs*(1.1+.5*(s.lit)+.12*pu):cs*(.34+.08*pu);
   gr=g.createRadialGradient(e[0],e[1],0,e[0],e[1],er);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(.35,'rgba('+(t.end==='ok'?cA:'255,190,90')+',.6)');gr.addColorStop(1,'rgba('+(t.end==='ok'?cA:'255,120,30')+',0)');g.fillStyle=gr;g.beginPath();g.arc(e[0],e[1],er,0,6.283);g.fill();
+  g.restore();
+  // gros halo lumineux des cristaux traversés par le laser (dessiné PAR-DESSUS le rayon)
+  g.save();g.globalCompositeOperation='lighter';
+  for(let i=0;i<s.N;i++)if(s.k[i]===3&&t.lit[i]){
+    const x=PX(i%C)+cs/2,y=PY(Math.floor(i/C))+cs/2,pu=.5+.5*Math.sin(tm*4+i*1.7),age=Math.max(0,s.t-(s.ct[i]==null?-9:s.ct[i]));
+    const R=cs*(1.9+.25*pu),gr=g.createRadialGradient(x,y,0,x,y,R);
+    gr.addColorStop(0,'rgba(120,235,255,.3)');gr.addColorStop(.2,'rgba(90,225,255,.55)');gr.addColorStop(.5,'rgba(40,190,255,.34)');gr.addColorStop(1,'rgba(0,100,255,0)');
+    g.fillStyle=gr;g.beginPath();g.arc(x,y,R,0,6.283);g.fill();
+    g.lineCap='round';
+    for(let k=0;k<8;k++){const an=tm*.6+k*.7854,L=cs*(.75+.35*Math.sin(tm*3+k*2+i)+(k%2?0:.25));g.strokeStyle='rgba(200,252,255,'+(.5+.25*pu)+')';g.lineWidth=(k%2?2.2:3.4)*G.sc;g.beginPath();g.moveTo(x+Math.cos(an)*cs*.28,y+Math.sin(an)*cs*.28);g.lineTo(x+Math.cos(an)*L,y+Math.sin(an)*L);g.stroke()}
+    if(age<.9){const q=age/.9;g.strokeStyle='rgba(190,252,255,'+(.95*(1-q))+')';g.lineWidth=(7*(1-q)+1.5)*G.sc;g.beginPath();g.arc(x,y,cs*(.3+1.9*q),0,6.283);g.stroke();
+      g.fillStyle='rgba(180,250,255,'+(.3*(1-q))+')';g.beginPath();g.arc(x,y,cs*.6*(1-q*.4),0,6.283);g.fill()}
+  }
   g.restore();
   // miroirs (sur le rayon)
   const touches={};t.hits.forEach(i=>touches[i]=1);

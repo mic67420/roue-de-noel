@@ -620,3 +620,6 @@ Plateau Gemini futuriste fourni par Mic (`c4_ferme` coffre fermé, `c4_ouvert` c
 
 ## v3.207 : gyrophares de l'alerte finale 3,3 fois plus lents (demande de Mic : « je veux voir le faisceau balayer la scène »)
 `mz2AlerteDessin` (fichier `2-casse-tetes2.js`, partagée par la guirlande et le laser) : vitesse de rotation des 2 faisceaux × .3 (`tm*(5+k*5)*.3`). Le battement de la vignette rouge et les bips ne changent pas. Les autres jeux n'ont pas de gyrophare (le casse-tête 3 n'en a volontairement pas).
+
+## v3.208 : casse-tête 4, vrai halo lumineux sur les cristaux touchés par le laser (demande de Mic : « les cristaux ne sont pas très visibles »)
+Cristaux un peu plus gros (`cs*.34`). Dans `mz4Draw`, un bloc « gros halo » est dessiné PAR-DESSUS le rayon (additif) pour chaque cristal allumé : halo bleu de 1,9 case de rayon qui pulse, 8 rayons de lumière qui tournent, et à l'allumage (`s.ct[i]` = instant, −9 si déjà allumé au départ) une onde en anneau + flash doux de 0,9 s. Le cœur reste translucide pour que les facettes du cristal restent visibles (un cœur blanc opaque les cachait). Vérifié par captures Playwright.
