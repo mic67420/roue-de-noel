@@ -278,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.219';
+const VERSION='3.220';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -2713,7 +2713,7 @@ function mz7Hud(g,s,W,H,me,tm){
   g.fillStyle='#fff';g.font=`bold ${22*u}px Georgia,serif`;g.fillText(s.rm?'🧹 Touche un tuyau':'🧹 Retirer',B.x+B.w/2,B.y+B.h/2);
 }
 function mjCasse7(me){
-  return mjRunner(me,{
+  return mjRunner(me,{portrait:true,
     son:{pose:[['ob_metal',1.3,.5],['click',1.1,.4]],rot:[['click',1.6,.45]],nope:[['buzzer',1.8,.25]],alerte:[['alarme_warning',1,1]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]],grosse:[['explosion',.6,.9],['ob_break',.7,.7,.1]],fin:[['chime',1,.7],['fireworks',1,.5,.3],['bells_hit',1.2,.4,.45]]},
     nouveau:mz7New,maj:mz7Update,dessin:mz7Draw,hud:mz7Hud,tap:mz7Tap,drag:mz7Drag,up:mz7Up,
     intro:['Les tuyaux !','Glisse une pièce sur le plateau, touche-la pour la tourner','Relie la source au moulin : l\'eau le fait tourner et ouvre le coffre !']
@@ -5960,21 +5960,19 @@ function mjRunner(me,cfg){
     await mjLoad();
     const easy=PLAYERS[me].name==='Alix';MJ.active=true;document.body.classList.add('mjOn');
     const el=ov('<canvas class="mjc"></canvas>','mj'),cv=el.querySelector('canvas'),g=cv.getContext('2d');
-    /* v3.217 : jeu « portrait » (cfg.portrait) : si le téléphone est debout, l'image est verticale (W=405) ; sinon on propose d'attendre ou de jouer couché. */
-    let port=false;
-    if(cfg.portrait){
-      const vert=()=>window.innerHeight>window.innerWidth;
-      try{screen.orientation.lock('portrait').catch(()=>{})}catch(e){}
-      if(!vert()){
-        const inv=document.createElement('div');inv.style.cssText='position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--v)*3);background:#070d2e;color:#ffe48a;font:900 calc(var(--v)*5) Georgia,serif;text-align:center;padding:calc(var(--v)*4)';
-        inv.innerHTML='<div>📱 Tiens le téléphone debout<br>pour ce jeu !</div>';
-        el.appendChild(inv);
-        await new Promise(r=>{const ok=()=>{window.removeEventListener('resize',h);inv.remove();r()};const h=()=>{if(vert())setTimeout(ok,250)};window.addEventListener('resize',h)});
-      }
-      port=vert();
-    }
+    /* v3.220 : jeu « portrait » (cfg.portrait). Téléphone vraiment debout : image verticale. Application bloquée en paysage : l'image est tournée de 90° (CSS) et les gestes sont recalculés ; le bouton ↻ la retourne si elle est à l'envers (choix mémorisé). */
+    const vert=window.innerHeight>window.innerWidth,rotOn=!!cfg.portrait&&!vert,port=!!cfg.portrait;
+    let rotS=1;try{rotS=localStorage.getItem('roue_rot')==='-1'?-1:1}catch(e){}
     document.body.classList.toggle('mjPort',port);
-    const H=port?Math.round(405*window.innerHeight/window.innerWidth):720,W=port?405:Math.round(H*Math.max(1.5,BW/BH));
+    const H=port?Math.round(405*(rotOn?window.innerWidth/window.innerHeight:window.innerHeight/window.innerWidth)):720,W=port?405:Math.round(H*Math.max(1.5,BW/BH));
+    const styleRot=()=>{if(rotOn)cv.style.cssText='position:absolute;inset:auto;left:50%;top:50%;width:'+window.innerHeight+'px;height:'+window.innerWidth+'px;transform:translate(-50%,-50%) rotate('+(rotS*90)+'deg);touch-action:none;display:block'};
+    styleRot();
+    /* position du doigt dans l'image, en fractions 0..1 (tient compte de la rotation) */
+    const loc=e=>{const r=cv.getBoundingClientRect();if(!rotOn)return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];
+      const cx=r.left+r.width/2,cy=r.top+r.height/2,cw=window.innerHeight,ch=window.innerWidth,sx=e.clientX-cx,sy=e.clientY-cy;
+      const dx=rotS>0?sy:-sy,dy=rotS>0?-sx:sx;return[(cw/2+dx)/cw,(ch/2+dy)/ch]};
+    if(rotOn){const rb=document.createElement('button');rb.textContent='↻';rb.setAttribute('aria-label','Retourner l\'image');rb.style.cssText='position:absolute;right:1.2%;top:42%;width:52px;height:52px;border-radius:50%;border:3px solid rgba(255,255,255,.9);background:rgba(8,14,46,.7);color:#fff;font:bold 28px sans-serif;z-index:7;cursor:pointer';
+      rb.addEventListener('pointerdown',e=>e.stopPropagation());rb.addEventListener('click',e=>{e.stopPropagation();rotS=-rotS;try{localStorage.setItem('roue_rot',String(rotS))}catch(_){}styleRot()});el.appendChild(rb)}
     /* v3.115 : résolution adaptative. Le jeu se dessine toujours en W×H « logiques » ; seule la toile (pixels réels) rétrécit si le téléphone n'arrive pas à tenir ~45 images/s. */
     let fpsN=0,fpsT=0,fpsMax=0,fpsTxt='…';let rs=MJ.rsMem||1,accDt=0,nDt=0,calme=40;const applyRes=()=>{cv.width=Math.round(W*rs);cv.height=Math.round(H*rs)};applyRes();
     const pa=mjPauseBtn(el,'left:1.2%;top:3%');   /* v3.133 */
@@ -5982,10 +5980,10 @@ function mjRunner(me,cfg){
     const s=cfg.nouveau(easy);
     pa.onChange=v=>{if(v&&s.btn)s.btn={l:false,r:false}};
     let state='intro',tIntro=0,last=performance.now(),tm=0,raf=0,endT=0,fx=[],flash=0,lastLeft=99999,lastN=4;
-    const setX=cx=>{const r=cv.getBoundingClientRect();cfg.pointeur&&cfg.pointeur(s,(cx-r.left)/r.width,W)};
-    cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}setX(e.clientX);if(state==='intro'&&tIntro>.6){state='count';tIntro=0;lastN=4;AE.p&&AE.p('click',1,.7)}else if(state==='play'&&cfg.tap){const r=cv.getBoundingClientRect();cfg.tap(s,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,W,H)}});
+    const setX=e=>{cfg.pointeur&&cfg.pointeur(s,loc(e)[0],W)};
+    cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}setX(e);if(state==='intro'&&tIntro>.6){state='count';tIntro=0;lastN=4;AE.p&&AE.p('click',1,.7)}else if(state==='play'&&cfg.tap){const q=loc(e);cfg.tap(s,q[0],q[1],W,H)}});
     let down=false;cv.addEventListener('pointerdown',()=>{down=true});const fin=()=>{if(down&&cfg.up&&state==='play')cfg.up(s);down=false};cv.addEventListener('pointerup',fin);cv.addEventListener('pointercancel',fin);
-    cv.addEventListener('pointermove',e=>{if(state!=='intro')setX(e.clientX);if(down&&state==='play'&&cfg.drag){const r=cv.getBoundingClientRect();cfg.drag(s,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,W,H)}});
+    cv.addEventListener('pointermove',e=>{if(state!=='intro')setX(e);if(down&&state==='play'&&cfg.drag){const q=loc(e);cfg.drag(s,q[0],q[1],W,H)}});
     const key=e=>{if((e.key==='p'||e.key==='P')&&(state==='play'||state==='count')){pa.set(!pa.paused);return}if(pa.paused)return;if(state==='intro'){if(tIntro>.6){state='count';tIntro=0;lastN=4;AE.p&&AE.p('click',1,.7)}return}if(cfg.clavier){cfg.clavier(s,e.key);return}if(!cfg.cle)return;if(e.key==='ArrowLeft')cfg.cle(s,-1);else if(e.key==='ArrowRight')cfg.cle(s,1)};
     if(cfg.boutons&&(!easy||cfg.boutonsAlix)){   // v3.78 : deux cercles tenus par deux pouces (multi-touch)
       const pts=new Map();
@@ -6004,7 +6002,7 @@ function mjRunner(me,cfg){
     AE.init&&AE.init();AE.mode&&AE.mode('jeu');
     let croix=null;
     if(MJ.test){croix=document.createElement('button');croix.textContent='✕';croix.setAttribute('aria-label','Fermer');croix.style.cssText='position:absolute;left:1.2%;top:24%;width:56px;height:56px;border-radius:50%;border:3px solid #fff;background:rgba(190,30,30,.9);color:#fff;font:bold 30px sans-serif;z-index:5;cursor:pointer';croix.addEventListener('pointerdown',e=>{e.stopPropagation()});croix.addEventListener('click',e=>{e.stopPropagation();finish('x')});el.appendChild(croix)}
-    const finish=ok=>{AE.mode&&AE.mode('roue');MJ.active=false;document.body.classList.remove('mjOn','mjPort');if(cfg.portrait){try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}cancelAnimationFrame(raf);window.removeEventListener('keydown',key);res(ok)};
+    const finish=ok=>{AE.mode&&AE.mode('roue');MJ.active=false;document.body.classList.remove('mjOn','mjPort');cancelAnimationFrame(raf);window.removeEventListener('keydown',key);res(ok)};
     function countdown(){
       const left=state==='play'?Math.max(0,Math.ceil(s.D-s.t)):Math.round(s.D),u=port?.8:H/720,low=left<=5&&state==='play',pul=low?1+.12*Math.abs(Math.sin(tm*6)):1,cx=port?W-44:W-129*u,cy=port?46:250*u,r=40*u*pul;   // v3.108 : colonne de droite
       g.save();g.fillStyle=low?'rgba(190,30,30,.85)':'rgba(8,14,46,.7)';g.beginPath();g.arc(cx,cy,r,0,6.283);g.fill();
