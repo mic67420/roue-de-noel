@@ -181,13 +181,33 @@ function mz7Tap(s,fx,fy,W,H){
   for(let k=0;k<MZ7.HAND;k++){
     const x=G.hx,y=G.hy+k*G.hg;
     if(px>=x-6*G.u&&px<=x+G.ht+6*G.u&&py>=y-4*G.u&&py<=y+G.ht+4*G.u){
-      if(s.sel===k&&s.hand[k]){s.hand[k].r=(s.hand[k].r+1)&3;s.ev.push({k:'rot'})}else{s.sel=k;s.rm=false;s.ev.push({k:'rot'})}
+      if(s.hand[k]){s.sel=k;s.rm=false;s.dg={k,x:px,y:py,sx:px,sy:py,mv:false}}
       return;
     }
   }
   const c=Math.floor((px-G.ox)/G.cs),r=Math.floor((py-G.oy)/G.cs);
   if(c<0||r<0||c>=s.C||r>=s.R)return;
   mz7Case(s,r*s.C+c);
+}
+/* glisser-déposer : on tient une pièce de la main et on la lâche sur une case ; un simple toucher la tourne de 90° */
+function mz7Cible(s,W,H){
+  const d=s.dg;if(!d||!d.mv)return -1;const G=mz7Geo(W,H);
+  const c=Math.floor((d.x-G.ox)/G.cs),r=Math.floor((d.y-56*G.u-G.oy)/G.cs);
+  return(c<0||r<0||c>=s.C||r>=s.R)?-1:r*s.C+c;
+}
+function mz7Drag(s,fx,fy,W,H){
+  const d=s.dg;if(!d)return;const u=H/720;
+  d.x=fx*W;d.y=fy*H;if(!d.mv&&Math.hypot(d.x-d.sx,d.y-d.sy)>12*u)d.mv=true;
+}
+function mz7Up(s){
+  const d=s.dg;if(!d)return;s.dg=null;
+  if(s.done||s.win||s.rev)return;
+  const h=s.hand[d.k];if(!h)return;
+  if(!d.mv){h.r=(h.r+1)&3;s.ev.push({k:'rot'});return}
+  const W=s.W||1280,H=s.H||720;s.dg=d;const i=mz7Cible(s,W,H);s.dg=null;
+  if(i<0)return;
+  if(s.cell[i]){s.nope=1;s.ev.push({k:'nope'});return}
+  s.sel=d.k;s.rm=false;mz7Case(s,i);
 }
 function mz7Case(s,i){
   const y=(i/s.C)|0,c=s.cell[i],non=()=>{s.nope=1;s.ev.push({k:'nope'});return false};
@@ -311,6 +331,14 @@ function mz7Draw(g,s,W,H,tm){
     if(h)mz7Pipe(g,x,y,G.ht,mz7Mask(h.t,h.r),false);
     if(sel){g.fillStyle='#ffd24a';g.font=`bold ${22*u}px Georgia,serif`;g.textAlign='left';g.textBaseline='middle';g.fillText('↻',x+G.ht-12*u,y+10*u)}
   }
+  s.W=W;s.H=H;
+  if(s.dg&&s.dg.mv&&s.hand[s.dg.k]){
+    const i=mz7Cible(s,W,H),h=s.hand[s.dg.k];
+    if(i>=0){const c=i%s.C,r=(i/s.C)|0,ok2=!s.cell[i]&&!s.rock[i]&&!mz7Sub(s,r);
+      g.fillStyle=ok2?'rgba(80,220,120,.35)':'rgba(240,70,60,.4)';g.fillRect(G.ox+c*cs,G.oy+r*cs,cs,cs);
+      g.strokeStyle=ok2?'#69f0ae':'#ff5252';g.lineWidth=3*u;g.strokeRect(G.ox+c*cs+1.5*u,G.oy+r*cs+1.5*u,cs-3*u,cs-3*u)}
+    g.save();g.globalAlpha=.92;mz7Pipe(g,s.dg.x-cs/2,s.dg.y-56*u-cs/2,cs,mz7Mask(h.t,h.r),false);g.restore();
+  }
   if(ok){g.fillStyle='rgba(255,255,255,'+Math.max(0,.5-s.win.t)+')';g.fillRect(0,0,W,H)}
   if(s.flash>0){g.fillStyle='rgba(255,255,255,'+Math.min(.8,s.flash*.5)+')';g.fillRect(0,0,W,H)}
   g.restore();
@@ -333,7 +361,7 @@ function mz7Hud(g,s,W,H,me,tm){
 function mjCasse7(me){
   return mjRunner(me,{
     son:{pose:[['ob_metal',1.3,.5],['click',1.1,.4]],rot:[['click',1.6,.45]],nope:[['buzzer',1.8,.25]],alerte:[['alarme_warning',1,1]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]],grosse:[['explosion',.6,.9],['ob_break',.7,.7,.1]],fin:[['chime',1,.7],['fireworks',1,.5,.3],['bells_hit',1.2,.4,.45]]},
-    nouveau:mz7New,maj:mz7Update,dessin:mz7Draw,hud:mz7Hud,tap:mz7Tap,
-    intro:['Les tuyaux !','Choisis une pièce à gauche (touche-la encore pour la tourner), puis touche une case libre','Relie la source en bas à la sortie en haut avant que l\'eau recouvre tout !']
+    nouveau:mz7New,maj:mz7Update,dessin:mz7Draw,hud:mz7Hud,tap:mz7Tap,drag:mz7Drag,up:mz7Up,
+    intro:['Les tuyaux !','Attrape une pièce à gauche, glisse-la sur une case et lâche (un simple toucher la tourne)','Relie la source en bas à la sortie en haut avant que l\'eau recouvre tout !']
   });
 }

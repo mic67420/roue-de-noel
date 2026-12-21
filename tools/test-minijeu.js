@@ -1,6 +1,6 @@
 // Teste les règles des mini-jeux sans écran : un joueur qui esquive doit gagner, un joueur immobile doit perdre.
 const { charger } = require('./_faux-navigateur.js');
-const T = charger(null, 'mjdNew,mjdUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjeNew,mjeUpdate,mjeDrop,mz7New,mz7Update,mz7Case,mz7Plan,mz7Reach,mz7Mask,mz7Covers,mz7Tap,mz7Geo,MZ7,mz3PhaseErr,mz4New,mz4Update,mz4Tourne,mz4Plan,mz4Solved,mz4Gen,mz4Trace,mz2New,mz2Update,mz2Tourne,mz2Plan,mz2Solved,mz2Gen,mz2Check,mz2TrapHit,mz2Flood0,mz1New,mz1Update,mz1Solve,mz1Deplace,mjChoisir,MZ3,MZ3_PEGS,mz3Gen,mz3New,mz3Update,mz3Place,mz3Test,mz3Rel,mz3Prof,mz3Phase,mz3Gear,mz3Applique,mz3Phys,mz3Coince,mz3Topo,MJ');
+const T = charger(null, 'mjdNew,mjdUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjeNew,mjeUpdate,mjeDrop,mz7New,mz7Update,mz7Case,mz7Plan,mz7Reach,mz7Mask,mz7Covers,mz7Tap,mz7Drag,mz7Up,mz7Geo,MZ7,mz3PhaseErr,mz4New,mz4Update,mz4Tourne,mz4Plan,mz4Solved,mz4Gen,mz4Trace,mz2New,mz2Update,mz2Tourne,mz2Plan,mz2Solved,mz2Gen,mz2Check,mz2TrapHit,mz2Flood0,mz1New,mz1Update,mz1Solve,mz1Deplace,mjChoisir,MZ3,MZ3_PEGS,mz3Gen,mz3New,mz3Update,mz3Place,mz3Test,mz3Rel,mz3Prof,mz3Phase,mz3Gear,mz3Applique,mz3Phys,mz3Coince,mz3Topo,MJ');
 let ok = true;
 const dt = 1 / 60;
 // --- mini-jeu 2 : les cadeaux qui tombent ---
@@ -386,9 +386,13 @@ if (!ok) process.exitCode = 1;
         if (e.fix) continue;
         let k = s.hand.findIndex(h => T.mz7Covers(h, e.need) >= 0); if (k < 0) { fail = true; break; }
         const want = T.mz7Covers(s.hand[k], e.need);
-        T.mz7Tap(s, ...[(G.hx + G.ht / 2) / Wd, (G.hy + k * G.hg + G.ht / 2) / Hd], Wd, Hd);
-        for (let q = 0; q < 4 && s.hand[s.sel].r !== want; q++) T.mz7Tap(s, ...[(G.hx + G.ht / 2) / Wd, (G.hy + s.sel * G.hg + G.ht / 2) / Hd], Wd, Hd);
-        T.mz7Tap(s, ...cellXY(e.i), Wd, Hd);
+        const hxy = kk => [(G.hx + G.ht / 2) / Wd, (G.hy + kk * G.hg + G.ht / 2) / Hd];
+        s.W = Wd; s.H = Hd;
+        for (let q = 0; q < 4 && s.hand[k].r !== want; q++) { T.mz7Tap(s, ...hxy(k), Wd, Hd); T.mz7Up(s); }   // simple toucher = tourne de 90°
+        const [cx, cy] = cellXY(e.i), ft = hxy(k);
+        T.mz7Tap(s, ft[0], ft[1], Wd, Hd);                                           // attrape la pièce
+        T.mz7Drag(s, (cx * Wd) / Wd, (cy * Hd + 56 * G.u) / Hd, Wd, Hd);              // la glisse sur la case (le fantôme est 56u au-dessus du doigt)
+        T.mz7Up(s);                                                                   // la lâche
         for (let q = 0; q < 42; q++) { T.mz7Update(s, 1 / 60); s.ev.length = 0; }
         if (s.done) break;
       }

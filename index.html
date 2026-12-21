@@ -278,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.215';
+const VERSION='3.216';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -2443,13 +2443,33 @@ function mz7Tap(s,fx,fy,W,H){
   for(let k=0;k<MZ7.HAND;k++){
     const x=G.hx,y=G.hy+k*G.hg;
     if(px>=x-6*G.u&&px<=x+G.ht+6*G.u&&py>=y-4*G.u&&py<=y+G.ht+4*G.u){
-      if(s.sel===k&&s.hand[k]){s.hand[k].r=(s.hand[k].r+1)&3;s.ev.push({k:'rot'})}else{s.sel=k;s.rm=false;s.ev.push({k:'rot'})}
+      if(s.hand[k]){s.sel=k;s.rm=false;s.dg={k,x:px,y:py,sx:px,sy:py,mv:false}}
       return;
     }
   }
   const c=Math.floor((px-G.ox)/G.cs),r=Math.floor((py-G.oy)/G.cs);
   if(c<0||r<0||c>=s.C||r>=s.R)return;
   mz7Case(s,r*s.C+c);
+}
+/* glisser-déposer : on tient une pièce de la main et on la lâche sur une case ; un simple toucher la tourne de 90° */
+function mz7Cible(s,W,H){
+  const d=s.dg;if(!d||!d.mv)return -1;const G=mz7Geo(W,H);
+  const c=Math.floor((d.x-G.ox)/G.cs),r=Math.floor((d.y-56*G.u-G.oy)/G.cs);
+  return(c<0||r<0||c>=s.C||r>=s.R)?-1:r*s.C+c;
+}
+function mz7Drag(s,fx,fy,W,H){
+  const d=s.dg;if(!d)return;const u=H/720;
+  d.x=fx*W;d.y=fy*H;if(!d.mv&&Math.hypot(d.x-d.sx,d.y-d.sy)>12*u)d.mv=true;
+}
+function mz7Up(s){
+  const d=s.dg;if(!d)return;s.dg=null;
+  if(s.done||s.win||s.rev)return;
+  const h=s.hand[d.k];if(!h)return;
+  if(!d.mv){h.r=(h.r+1)&3;s.ev.push({k:'rot'});return}
+  const W=s.W||1280,H=s.H||720;s.dg=d;const i=mz7Cible(s,W,H);s.dg=null;
+  if(i<0)return;
+  if(s.cell[i]){s.nope=1;s.ev.push({k:'nope'});return}
+  s.sel=d.k;s.rm=false;mz7Case(s,i);
 }
 function mz7Case(s,i){
   const y=(i/s.C)|0,c=s.cell[i],non=()=>{s.nope=1;s.ev.push({k:'nope'});return false};
@@ -2573,6 +2593,14 @@ function mz7Draw(g,s,W,H,tm){
     if(h)mz7Pipe(g,x,y,G.ht,mz7Mask(h.t,h.r),false);
     if(sel){g.fillStyle='#ffd24a';g.font=`bold ${22*u}px Georgia,serif`;g.textAlign='left';g.textBaseline='middle';g.fillText('↻',x+G.ht-12*u,y+10*u)}
   }
+  s.W=W;s.H=H;
+  if(s.dg&&s.dg.mv&&s.hand[s.dg.k]){
+    const i=mz7Cible(s,W,H),h=s.hand[s.dg.k];
+    if(i>=0){const c=i%s.C,r=(i/s.C)|0,ok2=!s.cell[i]&&!s.rock[i]&&!mz7Sub(s,r);
+      g.fillStyle=ok2?'rgba(80,220,120,.35)':'rgba(240,70,60,.4)';g.fillRect(G.ox+c*cs,G.oy+r*cs,cs,cs);
+      g.strokeStyle=ok2?'#69f0ae':'#ff5252';g.lineWidth=3*u;g.strokeRect(G.ox+c*cs+1.5*u,G.oy+r*cs+1.5*u,cs-3*u,cs-3*u)}
+    g.save();g.globalAlpha=.92;mz7Pipe(g,s.dg.x-cs/2,s.dg.y-56*u-cs/2,cs,mz7Mask(h.t,h.r),false);g.restore();
+  }
   if(ok){g.fillStyle='rgba(255,255,255,'+Math.max(0,.5-s.win.t)+')';g.fillRect(0,0,W,H)}
   if(s.flash>0){g.fillStyle='rgba(255,255,255,'+Math.min(.8,s.flash*.5)+')';g.fillRect(0,0,W,H)}
   g.restore();
@@ -2595,8 +2623,8 @@ function mz7Hud(g,s,W,H,me,tm){
 function mjCasse7(me){
   return mjRunner(me,{
     son:{pose:[['ob_metal',1.3,.5],['click',1.1,.4]],rot:[['click',1.6,.45]],nope:[['buzzer',1.8,.25]],alerte:[['alarme_warning',1,1]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]],grosse:[['explosion',.6,.9],['ob_break',.7,.7,.1]],fin:[['chime',1,.7],['fireworks',1,.5,.3],['bells_hit',1.2,.4,.45]]},
-    nouveau:mz7New,maj:mz7Update,dessin:mz7Draw,hud:mz7Hud,tap:mz7Tap,
-    intro:['Les tuyaux !','Choisis une pièce à gauche (touche-la encore pour la tourner), puis touche une case libre','Relie la source en bas à la sortie en haut avant que l\'eau recouvre tout !']
+    nouveau:mz7New,maj:mz7Update,dessin:mz7Draw,hud:mz7Hud,tap:mz7Tap,drag:mz7Drag,up:mz7Up,
+    intro:['Les tuyaux !','Attrape une pièce à gauche, glisse-la sur une case et lâche (un simple toucher la tourne)','Relie la source en bas à la sortie en haut avant que l\'eau recouvre tout !']
   });
 }
 /* ============ v3.141 : DÉ 3D (v3.142 : à 20 FACES, d20) qui désigne le joueur (remplace la petite roue) ============
@@ -5986,7 +6014,7 @@ async function mjMenu(){
     msg=ok?'✅ Réussi ! Tu veux rejouer ?':'❌ Raté. Tu veux réessayer ?';
   }
 }
-window.MJ_TEST={mjCasse7,mz7New,mz7Update,mz7Draw,mz7Hud,mz7Tap,mz7Case,mz7Plan,mz7Reach,mz7Mask,mz7Covers,mz7Gen,mz7Geo,MZ7,mjCasse4,mz4New,mz4Update,mz4Draw,mz4Tourne,mz4Plan,mz4Solved,mz4Gen,mz4Trace,mjCasse3,mz3Gen,mz3New,mz3Update,mz3Draw,mz3Place,mz3Retire,mz3Test,mz3Rel,mz3Prof,mz3Topo,mz3Down,mz3Drag,mz3Up,mz3Applique,mz3Phys,MZ3,MZ3_PEGS,mjCasse2,mz2New,mz2Update,mz2Draw,mz2Tourne,mz2Plan,mz2Solved,mz2Flood,mz2Rot,mz2Tap,mjCasse1,mz1New,mz1Update,mz1Draw,mz1Solve,mz1Deplace,mz1Down,mz1Drag,mz1Up,mjLugeGL,mjgNew,mjgUpdate,mjgDrawGL,mjgHz,mjglInit,ICON,Roue,De,DE_G,DEM,segView,buildLayout,mjDuel,mjdNew,mjdUpdate,mjdDraw,mjdFx,mjdBg,mjEglise,mjNotreDame,mjnNew,mjnUpdate,mjnDrop,mjnDraw,mjnBlocs,mjnCollapse,mjeNew,mjeUpdate,mjeDrop,mjeDraw,trans,revealNum,cadeau3D,mjChoisir,mjCadeaux,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDrawGL,tgGalerie,tgGalerieDec,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjLoad,MJ,mjMenu,mjPont,mjpNew,mjpUpdate,mjpLane,mjpDraw,mjgNew,mjgUpdate,mjgLane,mjgMove,mjtHash,rrect,mjtSpr,mjBtnDessin};
+window.MJ_TEST={mjCasse7,mz7New,mz7Update,mz7Draw,mz7Hud,mz7Tap,mz7Drag,mz7Up,mz7Cible,mz7Case,mz7Plan,mz7Reach,mz7Mask,mz7Covers,mz7Gen,mz7Geo,MZ7,mjCasse4,mz4New,mz4Update,mz4Draw,mz4Tourne,mz4Plan,mz4Solved,mz4Gen,mz4Trace,mjCasse3,mz3Gen,mz3New,mz3Update,mz3Draw,mz3Place,mz3Retire,mz3Test,mz3Rel,mz3Prof,mz3Topo,mz3Down,mz3Drag,mz3Up,mz3Applique,mz3Phys,MZ3,MZ3_PEGS,mjCasse2,mz2New,mz2Update,mz2Draw,mz2Tourne,mz2Plan,mz2Solved,mz2Flood,mz2Rot,mz2Tap,mjCasse1,mz1New,mz1Update,mz1Draw,mz1Solve,mz1Deplace,mz1Down,mz1Drag,mz1Up,mjLugeGL,mjgNew,mjgUpdate,mjgDrawGL,mjgHz,mjglInit,ICON,Roue,De,DE_G,DEM,segView,buildLayout,mjDuel,mjdNew,mjdUpdate,mjdDraw,mjdFx,mjdBg,mjEglise,mjNotreDame,mjnNew,mjnUpdate,mjnDrop,mjnDraw,mjnBlocs,mjnCollapse,mjeNew,mjeUpdate,mjeDrop,mjeDraw,trans,revealNum,cadeau3D,mjChoisir,mjCadeaux,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDrawGL,tgGalerie,tgGalerieDec,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjLoad,MJ,mjMenu,mjPont,mjpNew,mjpUpdate,mjpLane,mjpDraw,mjgNew,mjgUpdate,mjgLane,mjgMove,mjtHash,rrect,mjtSpr,mjBtnDessin};
 /* ---- La grande traversée en WebGL (v3.188) : tout est en 3D, beaucoup de polygones ----
    Les règles (mjtNew / mjtUpdate / collisions) restent celles de 2-minijeu-traversee.js ; seul le dessin change.
    Monde : X = colonnes depuis le centre (colonne 3), Y = hauteur, Z = rangées devant le Père Noël (z=0 : sa rangée).
