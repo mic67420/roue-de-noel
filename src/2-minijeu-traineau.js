@@ -109,7 +109,20 @@ function mjRunner(me,cfg){
     await mjLoad();
     const easy=PLAYERS[me].name==='Alix';MJ.active=true;document.body.classList.add('mjOn');
     const el=ov('<canvas class="mjc"></canvas>','mj'),cv=el.querySelector('canvas'),g=cv.getContext('2d');
-    const H=720,W=Math.round(H*Math.max(1.5,BW/BH));
+    /* v3.217 : jeu « portrait » (cfg.portrait) : si le téléphone est debout, l'image est verticale (W=405) ; sinon on propose d'attendre ou de jouer couché. */
+    let port=false;
+    if(cfg.portrait){
+      const vert=()=>window.innerHeight>window.innerWidth;
+      if(!vert()){
+        const inv=document.createElement('div');inv.style.cssText='position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;background:#070d2e;color:#ffe48a;font:900 5vh Georgia,serif;text-align:center;padding:4vh';
+        inv.innerHTML='<div>📱 Tiens le téléphone debout<br>pour ce jeu !</div><button style="font:bold 4vh Georgia,serif;padding:1.6vh 4vh;border-radius:4vh;border:.5vh solid #fff;background:rgba(40,120,200,.9);color:#fff">Jouer couché</button>';
+        el.appendChild(inv);
+        await new Promise(r=>{const ok=()=>{window.removeEventListener('resize',h);inv.remove();r()};const h=()=>{if(vert())setTimeout(ok,250)};window.addEventListener('resize',h);inv.querySelector('button').addEventListener('click',ok)});
+      }
+      port=vert();
+    }
+    document.body.classList.toggle('mjPort',port);
+    const H=port?Math.round(405*window.innerHeight/window.innerWidth):720,W=port?405:Math.round(H*Math.max(1.5,BW/BH));
     /* v3.115 : résolution adaptative. Le jeu se dessine toujours en W×H « logiques » ; seule la toile (pixels réels) rétrécit si le téléphone n'arrive pas à tenir ~45 images/s. */
     let fpsN=0,fpsT=0,fpsMax=0,fpsTxt='…';let rs=MJ.rsMem||1,accDt=0,nDt=0,calme=40;const applyRes=()=>{cv.width=Math.round(W*rs);cv.height=Math.round(H*rs)};applyRes();
     const pa=mjPauseBtn(el,'left:1.2%;top:3%');   /* v3.133 */
@@ -139,9 +152,9 @@ function mjRunner(me,cfg){
     AE.init&&AE.init();AE.mode&&AE.mode('jeu');
     let croix=null;
     if(MJ.test){croix=document.createElement('button');croix.textContent='✕';croix.setAttribute('aria-label','Fermer');croix.style.cssText='position:absolute;left:1.2%;top:24%;width:56px;height:56px;border-radius:50%;border:3px solid #fff;background:rgba(190,30,30,.9);color:#fff;font:bold 30px sans-serif;z-index:5;cursor:pointer';croix.addEventListener('pointerdown',e=>{e.stopPropagation()});croix.addEventListener('click',e=>{e.stopPropagation();finish('x')});el.appendChild(croix)}
-    const finish=ok=>{AE.mode&&AE.mode('roue');MJ.active=false;document.body.classList.remove('mjOn');cancelAnimationFrame(raf);window.removeEventListener('keydown',key);res(ok)};
+    const finish=ok=>{AE.mode&&AE.mode('roue');MJ.active=false;document.body.classList.remove('mjOn','mjPort');cancelAnimationFrame(raf);window.removeEventListener('keydown',key);res(ok)};
     function countdown(){
-      const left=state==='play'?Math.max(0,Math.ceil(s.D-s.t)):Math.round(s.D),u=H/720,low=left<=5&&state==='play',pul=low?1+.12*Math.abs(Math.sin(tm*6)):1,cx=W-129*u,cy=250*u,r=40*u*pul;   // v3.108 : colonne de droite
+      const left=state==='play'?Math.max(0,Math.ceil(s.D-s.t)):Math.round(s.D),u=port?.8:H/720,low=left<=5&&state==='play',pul=low?1+.12*Math.abs(Math.sin(tm*6)):1,cx=port?W-44:W-129*u,cy=port?46:250*u,r=40*u*pul;   // v3.108 : colonne de droite
       g.save();g.fillStyle=low?'rgba(190,30,30,.85)':'rgba(8,14,46,.7)';g.beginPath();g.arc(cx,cy,r,0,6.283);g.fill();
       g.strokeStyle='#fff';g.lineWidth=4*u;g.beginPath();g.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+6.283*Math.max(0,Math.min(1,state==='play'?1-s.t/s.D:1)));g.stroke();
       g.fillStyle='#fff';g.font=`bold ${(left>=10?44:50)*u*pul}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(left),cx,cy+2*u);g.restore();

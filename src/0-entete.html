@@ -168,7 +168,7 @@ input[type=range]{width:52vh;height:5vh;accent-color:#f5c542}
 #toast.on{opacity:1}
 #rotate{display:none;position:fixed;inset:0;z-index:200;background:#070d2a;color:#ffe48a;align-items:center;justify-content:center;flex-direction:column;text-align:center;font-size:6vw;font-weight:900;gap:3vw;padding:6vw}
 #rotate i{font-style:normal;font-size:20vw}
-@media (orientation:portrait){#rotate{display:flex}}
+@media (orientation:portrait){#rotate{display:flex}body.mjPort #rotate{display:none!important}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 @keyframes letterIn{0%{opacity:0;transform:translateY(5vh) scale(.5)}100%{opacity:1;transform:none}}
 .sacBox{position:relative;height:56vh;width:56vh;margin:1vh auto 0;cursor:pointer;transform-origin:50% 95%}

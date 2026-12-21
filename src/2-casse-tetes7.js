@@ -170,16 +170,20 @@ function mz7Refill(s,k){
 }
 /* ---- géométrie et gestes ---- */
 function mz7Geo(W,H){
+  if(W<H){   // v3.217 : téléphone debout
+    const u=W/405,cs=W*.145,ox=(W-6*cs)/2,oy=H*.225,ht=W*.13,hg=W*.175,hy=H-ht-30*u,hx=(W-4*hg-ht)/2;
+    return{u,cs,ox,oy,hx,hy,ht,hg,bw:6*cs,bh:8*cs,port:true,hp:k=>({x:hx+k*hg,y:hy})};
+  }
   const u=H/720,cs=68*u,ox=(W-250*u)/2-3*cs+70*u,oy=100*u,hx=ox-150*u;
-  return{u,cs,ox,oy,hx,ht:80*u,hg:98*u,hy:110*u,bw:6*cs,bh:8*cs};
+  return{u,cs,ox,oy,hx,ht:80*u,hg:98*u,hy:110*u,bw:6*cs,bh:8*cs,port:false,hp:k=>({x:hx,y:110*u+k*98*u})};
 }
-function mz7Btn(W,H){const u=H/720,c=mjCol(W,H);return{x:c.r-210*u,y:440*u,w:210*u,h:52*u}}
+function mz7Btn(W,H){const G=mz7Geo(W,H),u=G.u;if(G.port)return{x:W-173*u,y:84*u,w:165*u,h:46*u};const c=mjCol(W,H);return{x:c.r-210*u,y:440*u,w:210*u,h:52*u}}
 function mz7Tap(s,fx,fy,W,H){
   if(s.done||s.win||s.rev)return;
   const G=mz7Geo(W,H),px=fx*W,py=fy*H,B=mz7Btn(W,H);
   if(px>=B.x&&px<=B.x+B.w&&py>=B.y&&py<=B.y+B.h){s.rm=!s.rm;s.ev.push({k:'rot'});return}
   for(let k=0;k<MZ7.HAND;k++){
-    const x=G.hx,y=G.hy+k*G.hg;
+    const {x,y}=G.hp(k);
     if(px>=x-6*G.u&&px<=x+G.ht+6*G.u&&py>=y-4*G.u&&py<=y+G.ht+4*G.u){
       if(s.hand[k]){s.sel=k;s.rm=false;s.dg={k,x:px,y:py,sx:px,sy:py,mv:false}}
       return;
@@ -281,8 +285,8 @@ function mz7Fond(s,W,H){
   g.strokeStyle='rgba(120,170,210,.1)';g.lineWidth=1;for(let c=0;c<=s.C;c++){g.beginPath();g.moveTo(G.ox+c*cs,G.oy);g.lineTo(G.ox+c*cs,G.oy+G.bh);g.stroke()}for(let r=0;r<=s.R;r++){g.beginPath();g.moveTo(G.ox,G.oy+r*cs);g.lineTo(G.ox+G.bw,G.oy+r*cs);g.stroke()}
   g.fillStyle='#cfd8e0';for(const [px,py] of [[-6,-6],[G.bw+6,-6],[-6,G.bh+6],[G.bw+6,G.bh+6]]){g.beginPath();g.arc(G.ox+px*u,G.oy+py*u,3.4*u,0,6.283);g.fill()}
   // panneau de la main
-  g.fillStyle='rgba(8,16,26,.8)';rrect(g,G.hx-22*u,G.hy-36*u,G.ht+44*u,5*G.hg+8*u,16*u);g.fill();
-  g.fillStyle='#9fc4e6';g.font=`bold ${19*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('PIÈCES',G.hx+G.ht/2,G.hy-17*u);
+  if(G.port){g.fillStyle='rgba(8,16,26,.8)';rrect(g,G.hx-14*u,G.hy-34*u,4*G.hg+G.ht+28*u,G.ht+56*u,14*u);g.fill()}else{g.fillStyle='rgba(8,16,26,.8)';rrect(g,G.hx-22*u,G.hy-36*u,G.ht+44*u,5*G.hg+8*u,16*u);g.fill()}
+  g.fillStyle='#9fc4e6';g.font=`bold ${19*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('PIÈCES',G.port?W/2:G.hx+G.ht/2,G.hy-17*u);
   s.bg=cv;return cv;
 }
 function mz7Draw(g,s,W,H,tm){
@@ -325,7 +329,7 @@ function mz7Draw(g,s,W,H,tm){
   g.fillStyle='rgba(150,220,255,.92)';for(const p of s.fx){g.globalAlpha=Math.max(0,1-p.age/p.life);g.beginPath();g.arc(G.ox+p.x*cs,G.oy+p.y*cs,3.2*u,0,6.283);g.fill()}g.globalAlpha=1;
   // main : les pièces à poser
   for(let k=0;k<MZ7.HAND;k++){
-    const h=s.hand[k],x=G.hx,y=G.hy+k*G.hg,sel=k===s.sel&&!s.rm;
+    const h=s.hand[k],{x,y}=G.hp(k),sel=k===s.sel&&!s.rm;
     g.fillStyle=sel?'rgba(255,214,90,.2)':'rgba(255,255,255,.05)';rrect(g,x-8*u,y-6*u,G.ht+16*u,G.ht+12*u,12*u);g.fill();
     g.strokeStyle=sel?'#ffd24a':'rgba(160,190,220,.35)';g.lineWidth=(sel?3.5:1.5)*u;rrect(g,x-8*u,y-6*u,G.ht+16*u,G.ht+12*u,12*u);g.stroke();
     if(h)mz7Pipe(g,x,y,G.ht,mz7Mask(h.t,h.r),false);
@@ -345,9 +349,26 @@ function mz7Draw(g,s,W,H,tm){
   if(s.al>0&&!s.rev)mz2AlerteDessin(g,s,W,H,tm);
 }
 function mz7Hud(g,s,W,H,me,tm){
-  const u=H/720;mjHudNom(g,PLAYERS[me],W,H);
-  const pc=Math.round(Math.min(1,(s.rev?s.fl:mz7Niv(s))/s.R)*100);
-  mjHudPastille(g,W,H,310*u,s.rev?'Solution : '+Math.min(s.rev.k,s.rev.plan.length)+'/'+s.rev.plan.length:'💧 '+pc+' %',null,pc>=75?'#ff8a80':'#fff');
+  const G=mz7Geo(W,H),u=G.u,pc=Math.round(Math.min(1,(s.rev?s.fl:mz7Niv(s))/s.R)*100);
+  const txtPc=s.rev?'Solution : '+Math.min(s.rev.k,s.rev.plan.length)+'/'+s.rev.plan.length:'💧 '+pc+' %',colPc=pc>=75?'#ff8a80':'#fff';
+  if(G.port){
+    // en-tête vertical : joueur, chrono (runner) ; pourcentage + bouton Retirer ; bandeaux juste au-dessus du plateau
+    g.fillStyle='rgba(8,14,46,.65)';rrect(g,72*u,14*u,206*u,56*u,28*u);g.fill();
+    g.font=`${36*u}px sans-serif`;g.textBaseline='middle';g.textAlign='left';g.fillStyle='#fff';avDraw(g,PLAYERS[me],82*u,42*u,36*u);
+    g.font=`bold ${27*u}px Georgia,serif`;g.fillText(PLAYERS[me].name,126*u,43*u);
+    g.fillStyle='rgba(8,14,46,.65)';rrect(g,72*u,84*u,150*u,46*u,23*u);g.fill();g.fillStyle=colPc;g.font=`bold ${24*u}px Georgia,serif`;g.fillText(txtPc,84*u,108*u);
+    const B=mz7Btn(W,H);g.fillStyle=s.rm?'rgba(200,60,40,.92)':'rgba(8,14,46,.65)';rrect(g,B.x,B.y,B.w,B.h,23*u);g.fill();
+    g.strokeStyle=s.rm?'#ffd24a':'rgba(160,190,220,.4)';g.lineWidth=2*u;rrect(g,B.x,B.y,B.w,B.h,23*u);g.stroke();
+    g.fillStyle='#fff';g.font=`bold ${19*u}px Georgia,serif`;g.textAlign='center';g.fillText(s.rm?'🧹 Touche un tuyau':'🧹 Retirer',B.x+B.w/2,B.y+B.h/2);
+    const bx=W/2,by=G.oy-26*u;
+    const ban=(txt,c1,w,fs)=>{g.fillStyle=c1;rrect(g,bx-w/2,by-20*u,w,40*u,20*u);g.fill();g.fillStyle='#fff';g.font=`bold ${fs*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,bx,by)};
+    if(s.rev)ban('⏱ Temps écoulé ! Voici la solution…','rgba(120,10,10,.85)',380*u,19);
+    else if(s.al>0)ban('🚨 L\'eau monte ! Plus que '+Math.ceil(s.D-s.t)+' s',Math.floor(tm*6)%2===0?'rgba(210,0,0,.95)':'rgba(120,0,0,.95)',360*u,21);
+    else if(s.leak>0&&!s.win)ban('💦 Fuite ! L\'eau monte plus vite','rgba(20,90,160,.85)',330*u,19);
+    return;
+  }
+  mjHudNom(g,PLAYERS[me],W,H);
+  mjHudPastille(g,W,H,310*u,txtPc,null,colPc);
   const bx=(W-250*u)/2,by=H*.065;
   if(s.rev){g.fillStyle='rgba(120,10,10,.85)';rrect(g,bx-250*u,by-26*u,500*u,52*u,26*u);g.fill();g.fillStyle='#fff';g.font=`bold ${26*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('⏱ Temps écoulé ! Voici la solution…',bx,by)}
   else if(s.al>0){const f=Math.floor(tm*6)%2===0;g.fillStyle=f?'rgba(210,0,0,.95)':'rgba(120,0,0,.95)';rrect(g,bx-250*u,by-26*u,500*u,52*u,26*u);g.fill();g.fillStyle='#fff';g.font=`bold ${28*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('🚨 L\'eau monte ! Plus que '+Math.ceil(s.D-s.t)+' s',bx,by)}
@@ -361,7 +382,7 @@ function mz7Hud(g,s,W,H,me,tm){
 function mjCasse7(me){
   return mjRunner(me,{
     son:{pose:[['ob_metal',1.3,.5],['click',1.1,.4]],rot:[['click',1.6,.45]],nope:[['buzzer',1.8,.25]],alerte:[['alarme_warning',1,1]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]],grosse:[['explosion',.6,.9],['ob_break',.7,.7,.1]],fin:[['chime',1,.7],['fireworks',1,.5,.3],['bells_hit',1.2,.4,.45]]},
-    nouveau:mz7New,maj:mz7Update,dessin:mz7Draw,hud:mz7Hud,tap:mz7Tap,drag:mz7Drag,up:mz7Up,
-    intro:['Les tuyaux !','Attrape une pièce à gauche, glisse-la sur une case et lâche (un simple toucher la tourne)','Relie la source en bas à la sortie en haut avant que l\'eau recouvre tout !']
+    portrait:true,nouveau:mz7New,maj:mz7Update,dessin:mz7Draw,hud:mz7Hud,tap:mz7Tap,drag:mz7Drag,up:mz7Up,
+    intro:['Les tuyaux !','Attrape une pièce, glisse-la sur le plateau (un toucher la tourne)','Relie la source à la sortie avant que l\'eau monte !']
   });
 }
