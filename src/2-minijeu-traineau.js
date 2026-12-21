@@ -111,7 +111,8 @@ function mjRunner(me,cfg){
     const el=ov('<canvas class="mjc"></canvas>','mj'),cv=el.querySelector('canvas'),g=cv.getContext('2d');
     /* v3.220 : jeu « portrait » (cfg.portrait). Téléphone vraiment debout : image verticale. Application bloquée en paysage : l'image est tournée de 90° (CSS) et les gestes sont recalculés ; le bouton ↻ la retourne si elle est à l'envers (choix mémorisé). */
     const vert=window.innerHeight>window.innerWidth,rotOn=!!cfg.portrait&&!vert,port=!!cfg.portrait;
-    let rotS=1;try{rotS=localStorage.getItem('roue_rot')==='-1'?-1:1}catch(e){}
+    let rotS=-1;try{rotS=localStorage.getItem('roue_rot2')==='1'?1:-1}catch(e){}
+    if(port){try{screen.orientation.unlock()}catch(e){}}  /* v3.221 : on libère l'orientation (le plein écran la verrouillait en paysage au 1er toucher) */
     document.body.classList.toggle('mjPort',port);
     const H=port?Math.round(405*(rotOn?window.innerWidth/window.innerHeight:window.innerHeight/window.innerWidth)):720,W=port?405:Math.round(H*Math.max(1.5,BW/BH));
     const styleRot=()=>{if(rotOn)cv.style.cssText='position:absolute;inset:auto;left:50%;top:50%;width:'+window.innerHeight+'px;height:'+window.innerWidth+'px;transform:translate(-50%,-50%) rotate('+(rotS*90)+'deg);touch-action:none;display:block'};
@@ -121,7 +122,7 @@ function mjRunner(me,cfg){
       const cx=r.left+r.width/2,cy=r.top+r.height/2,cw=window.innerHeight,ch=window.innerWidth,sx=e.clientX-cx,sy=e.clientY-cy;
       const dx=rotS>0?sy:-sy,dy=rotS>0?-sx:sx;return[(cw/2+dx)/cw,(ch/2+dy)/ch]};
     if(rotOn){const rb=document.createElement('button');rb.textContent='↻';rb.setAttribute('aria-label','Retourner l\'image');rb.style.cssText='position:absolute;right:1.2%;top:42%;width:52px;height:52px;border-radius:50%;border:3px solid rgba(255,255,255,.9);background:rgba(8,14,46,.7);color:#fff;font:bold 28px sans-serif;z-index:7;cursor:pointer';
-      rb.addEventListener('pointerdown',e=>e.stopPropagation());rb.addEventListener('click',e=>{e.stopPropagation();rotS=-rotS;try{localStorage.setItem('roue_rot',String(rotS))}catch(_){}styleRot()});el.appendChild(rb)}
+      rb.addEventListener('pointerdown',e=>e.stopPropagation());rb.addEventListener('click',e=>{e.stopPropagation();rotS=-rotS;try{localStorage.setItem('roue_rot2',String(rotS))}catch(_){}styleRot()});el.appendChild(rb)}
     /* v3.115 : résolution adaptative. Le jeu se dessine toujours en W×H « logiques » ; seule la toile (pixels réels) rétrécit si le téléphone n'arrive pas à tenir ~45 images/s. */
     let fpsN=0,fpsT=0,fpsMax=0,fpsTxt='…';let rs=MJ.rsMem||1,accDt=0,nDt=0,calme=40;const applyRes=()=>{cv.width=Math.round(W*rs);cv.height=Math.round(H*rs)};applyRes();
     const pa=mjPauseBtn(el,'left:1.2%;top:3%');   /* v3.133 */
