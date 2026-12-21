@@ -1,0 +1,339 @@
+/* ============ CASSE-TÊTE 7 : « Les tuyaux du Père Noël » (v3.215, adultes seulement) — remplace « Le poids du cadeau »
+   Plateau vertical au centre de l'écran couché (6 colonnes × 8 lignes). L'eau arrive par la source en BAS et l'eau monte tout le plateau (le niveau
+   monte tout seul : une case sous l'eau n'est plus constructible). Le joueur choisit une pièce de sa main (à gauche), la tourne en la retouchant,
+   puis la pose sur une case libre : droit, coude, T (dérivation), croix. Il faut relier la source à la sortie du HAUT avant que l'eau ne recouvre tout.
+   L'eau circule déjà dans les tuyaux reliés à la source (un bout ouvert = une fuite : le niveau monte plus vite). Un tuyau mouillé ne se touche plus.
+   Chaque partie : un chemin tiré au hasard (jamais le même), pièces fixes (acier), rochers, pièces en trop dans la pioche.
+   Fin du chrono : l'eau recouvre tout, puis la solution est posée pièce par pièce (règle commune des casse-têtes). */
+const MZ7={C:6,R:8,DX:[0,1,0,-1],DY:[-1,0,1,0],BASE:[5,3,7,15],START:8,HAND:5};   // directions : 0 haut, 1 droite, 2 bas, 3 gauche ; masque : 1 haut, 2 droite, 4 bas, 8 gauche
+function mz7Rot(m,r){for(let k=0;k<(r&3);k++)m=((m<<1)|(m>>3))&15;return m}
+function mz7Mask(t,r){return mz7Rot(MZ7.BASE[t],r)}
+function mz7Niveau(){
+  const k=(typeof MJK==='function'?MJK():1);
+  if(k>=1.37)return{minL:14,fix:.22,rocks:9,deco:3,up:.4,D:Math.round(100/Math.pow(k,.8))};
+  if(k>1.1)return{minL:13,fix:.3,rocks:8,deco:3,up:.3,D:Math.round(100/Math.pow(k,.8))};
+  return{minL:11,fix:.4,rocks:6,deco:2,up:.2,D:100};
+}
+function mz7Shuf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function mz7Type(straight,up){
+  const r=Math.random();
+  if(r<1-up)return straight?0:1;
+  return r<1-up*.28?2:3;
+}
+/* chemin au hasard de la source (bas) à la sortie (haut) : monte, ou va de côté (3 cases de côté au plus de suite), jamais en arrière */
+function mz7Gen(P){
+  const C=MZ7.C,R=MZ7.R;
+  for(let att=0;att<500;att++){
+    const sc=Math.floor(Math.random()*C),path=[{x:sc,y:R-1}],seen=new Set([(R-1)*C+sc]),mv=[];let run=0,last=-1,ok=true;
+    while(path[path.length-1].y>0){
+      const p=path[path.length-1],opts=[];
+      for(const d of [0,1,3]){
+        const nx=p.x+MZ7.DX[d],ny=p.y+MZ7.DY[d];
+        if(nx<0||nx>=C||ny<0||seen.has(ny*C+nx))continue;
+        if((d===1||d===3)&&last===d&&run>=2)continue;
+        for(let k=0;k<(d===0?3:2);k++)opts.push(d);
+      }
+      if(!opts.length){ok=false;break}
+      const d=opts[Math.floor(Math.random()*opts.length)];
+      if(d===0){run=0;last=0}else{run=(d===last)?run+1:1;last=d}
+      mv.push(d);const q={x:p.x+MZ7.DX[d],y:p.y+MZ7.DY[d]};path.push(q);seen.add(q.y*C+q.x);
+    }
+    if(!ok||(path.length<P.minL&&att<480))continue;
+    const sol=[];
+    for(let k=0;k<path.length;k++){
+      const inb=k===0?2:(mv[k-1]+2)&3,out=k===path.length-1?0:mv[k],need=(1<<inb)|(1<<out),straight=((inb+2)&3)===out,t=mz7Type(straight,P.up);
+      const rs=[0,1,2,3].filter(r=>(mz7Mask(t,r)&need)===need),r=rs[Math.floor(Math.random()*rs.length)];
+      sol.push({i:path[k].y*C+path[k].x,t,r,need,fix:k===0||Math.random()<P.fix});
+    }
+    return{sc,ei:sol[sol.length-1].i,sol};
+  }
+  const sol=[];for(let y=MZ7.R-1;y>=0;y--)sol.push({i:y*C+3,t:0,r:0,fix:y===MZ7.R-1});
+  return{sc:3,ei:3,sol};
+}
+function mz7New(easy){
+  const P=mz7Niveau(),C=MZ7.C,R=MZ7.R,N=C*R;let s=null;
+  for(let essai=0;essai<20&&!s;essai++){
+    const g=mz7Gen(P),cell=new Array(N).fill(null),rock=new Array(N).fill(false),onp=new Set(g.sol.map(e=>e.i));
+    for(const e of g.sol)if(e.fix)cell[e.i]={t:e.t,r:e.r,fix:true};
+    const libre=mz7Shuf([...Array(N).keys()].filter(i=>!onp.has(i)));
+    for(let k=0;k<P.rocks&&k<libre.length;k++)rock[libre[k]]=true;
+    let dc=0;for(let k=P.rocks;k<libre.length&&dc<P.deco;k++){const i=libre[k];if(Math.floor(i/C)>5)continue;cell[i]={t:Math.floor(Math.random()*3),r:Math.floor(Math.random()*4),fix:true};dc++}
+    const need=g.sol.filter(e=>!e.fix).map(e=>({t:e.t,r:Math.floor(Math.random()*4)}));
+    const dk=Math.ceil(need.length*.4)+2,decoys=[];
+    for(let k=0;k<dk;k++){const r=Math.random();decoys.push({t:r<.3?0:r<.65?1:r<.85?2:3,r:Math.floor(Math.random()*4)})}
+    const head=need.slice(0,3),rest=mz7Shuf(need.slice(3).concat(decoys)),first=mz7Shuf(head.concat(rest.splice(0,2)));
+    const deck=first.concat(rest),hand=deck.splice(0,MZ7.HAND);
+    s={easy:false,D:P.D,t:0,al:0,bip:99,ev:[],done:0,C,R,N,cell,rock,sol:g.sol,sx:g.sc,ei:g.ei,st:(R-1)*C+g.sc,deck,hand,sel:0,rm:false,
+       wet:{},leak:0,leaks:[],win:null,rev:null,fx:[],flash:0,shake:0,fl:0,pu:new Array(N).fill(0),nope:0,msg:'',msgT:0,placed:0,reach:null};
+    s.reach=mz7Reach(s);
+    if(s.reach.ok)s=null;   // jamais déjà résolu au départ
+  }
+  return s;
+}
+function mz7Reach(s){
+  const C=s.C,R=s.R,seen=new Set(),c0=s.cell[s.st];
+  if(!c0||!(mz7Mask(c0.t,c0.r)&4))return{ok:false,set:seen};
+  const q=[s.st];seen.add(s.st);
+  while(q.length){
+    const i=q.pop(),c=s.cell[i],m=mz7Mask(c.t,c.r),x=i%C,y=(i/C)|0;
+    for(let d=0;d<4;d++)if(m&(1<<d)){
+      const nx=x+MZ7.DX[d],ny=y+MZ7.DY[d];if(nx<0||ny<0||nx>=C||ny>=R)continue;
+      const j=ny*C+nx,cj=s.cell[j];if(!cj||seen.has(j))continue;
+      if(mz7Mask(cj.t,cj.r)&(1<<((d+2)&3))){seen.add(j);q.push(j)}
+    }
+  }
+  const ce=s.cell[s.ei];
+  return{ok:seen.has(s.ei)&&!!ce&&(mz7Mask(ce.t,ce.r)&1)>0,set:seen};
+}
+/* le niveau de l'eau (en lignes) selon le temps ; une ligne est « sous l'eau » quand l'eau en recouvre plus de la moitié */
+function mz7Niv(s){return s.rev?s.fl:s.R*Math.max(0,Math.min(1,(s.t-8)/(s.D-8)))}
+function mz7Sub(s,y){return s.fl>(s.R-1-y)+.55}
+/* circulation de l'eau dans les tuyaux reliés à la source */
+function mz7Flow(s,dt,vite){
+  const C=s.C,R=s.R,sp=(vite?5:1.5),nouv=[];let leaks=[];
+  if(!s.wet[s.st]&&(s.t>1||s.rev)){const c=s.cell[s.st];if(c&&(mz7Mask(c.t,c.r)&4))s.wet[s.st]={e:2,p:0}}
+  for(const k in s.wet){
+    const w=s.wet[k],i=+k,c=s.cell[i];if(!c)continue;
+    if(w.p<1)w.p=Math.min(1,w.p+dt*sp);
+    if(w.p<1)continue;
+    const m=mz7Mask(c.t,c.r),x=i%C,y=(i/C)|0;
+    for(let d=0;d<4;d++){
+      if(!(m&(1<<d))||d===w.e)continue;
+      const nx=x+MZ7.DX[d],ny=y+MZ7.DY[d];
+      if(nx<0||ny<0||nx>=C||ny>=R){if(!(i===s.ei&&d===0))leaks.push({i,d});continue}
+      const j=ny*C+nx,cj=s.cell[j];
+      if(cj&&(mz7Mask(cj.t,cj.r)&(1<<((d+2)&3)))){if(!s.wet[j])nouv.push([j,(d+2)&3])}
+      else leaks.push({i,d});
+    }
+  }
+  for(const [j,e] of nouv)if(!s.wet[j])s.wet[j]={e,p:0};
+  s.leaks=leaks;s.leak=leaks.length;
+}
+function mz7Fx(s,dt){
+  const R=Math.random;
+  s.flash=Math.max(0,s.flash-dt*2.4);s.shake=Math.max(0,s.shake-dt*1.5);s.nope=Math.max(0,s.nope-dt*3);s.msgT=Math.max(0,s.msgT-dt);
+  for(let i=0;i<s.N;i++)if(s.pu[i]>0)s.pu[i]=Math.max(0,s.pu[i]-dt*3.2);
+  if(!s.win&&!s.rev)for(const l of s.leaks)if(R()<dt*9){const x=l.i%s.C+.5+MZ7.DX[l.d]*.5,y=((l.i/s.C)|0)+.5+MZ7.DY[l.d]*.5;s.fx.push({x,y,vx:(R()-.5)*.8+MZ7.DX[l.d]*.9,vy:MZ7.DY[l.d]*.9-.2,age:0,life:.5+R()*.5})}
+  if(s.win){
+    const w=s.wet[s.ei];
+    if(w&&w.p>=1&&R()<dt*70){const a=(R()-.5)*1.1;s.fx.push({x:(s.ei%s.C)+.5,y:-.1,vx:Math.sin(a)*3,vy:-7-R()*3,age:0,life:.9+R()*.7})}
+  }
+  for(const p of s.fx){p.age+=dt;p.vy+=15*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
+  s.fx=s.fx.filter(p=>p.age<p.life);if(s.fx.length>360)s.fx.splice(0,s.fx.length-360);
+}
+function mz7Update(s,dt){
+  mz7Fx(s,dt);
+  if(s.done)return;
+  if(s.win){s.win.t+=dt;mz7Flow(s,dt,true);const w=s.wet[s.ei];if(s.win.t>2.8&&((w&&w.p>=1)||s.win.t>6))s.done='win';return}
+  if(s.rev){mz7RevMaj(s,dt);return}
+  s.t+=dt*(s.leak>0?1.35:1);s.fl=mz7Niv(s);
+  mz7Flow(s,dt,false);
+  if(s.reach&&s.reach.ok){s.win={t:0};s.ev.push({k:'fin'});s.flash=.8;return}
+  if(s.t>=s.D){s.t=s.D;s.fl=s.R;s.al=0;mz7Grosse(s);mz7Revele(s);return}
+  mz2Alerte(s,dt);
+}
+/* temps écoulé : l'eau recouvre tout, puis se retire ; la solution est posée pièce par pièce depuis la source */
+function mz7Grosse(s){
+  const R=Math.random;s.flash=1.2;s.shake=2;s.ev.push({k:'grosse'});
+  for(let k=0;k<160;k++)s.fx.push({x:R()*s.C,y:s.R*.4+R()*s.R*.6,vx:(R()-.5)*5,vy:-4-R()*8,age:0,life:.8+R()*1.2});
+}
+function mz7Plan(s){
+  const plan=[];
+  for(const e of s.sol){if(e.fix)continue;const c=s.cell[e.i];if(c&&c.t===e.t&&c.r===e.r)continue;plan.push({i:e.i,t:e.t,r:e.r})}
+  return plan;
+}
+function mz7Revele(s){s.wet={};s.win=null;s.rev={plan:mz7Plan(s),k:0,t:-1.9,fin:false,ft:0,w:0};s.msg='';}
+function mz7RevMaj(s,dt){
+  const R=s.rev;R.t+=dt;
+  s.fl=Math.max(0,s.fl-dt*s.R/1.6);
+  if(R.fin){R.ft+=dt;mz7Flow(s,dt,true);if(R.ft>2.4)s.done='temps';return}
+  if(R.t<0)return;
+  mz7Flow(s,dt,true);
+  if(R.k<R.plan.length){
+    if(R.t>=.42){R.t=0;const e=R.plan[R.k++];s.cell[e.i]={t:e.t,r:e.r,fix:false};s.pu[e.i]=1;s.ev.push({k:'pose'});s.reach=mz7Reach(s)}
+    return;
+  }
+  R.w+=dt;s.reach=mz7Reach(s);
+  if(s.reach.ok||R.w>1.5){R.fin=true;if(s.reach.ok)s.ev.push({k:'fin'})}
+}
+/* une pièce couvre un besoin si l'une de ses rotations contient les deux ouvertures voulues (renvoie la rotation, ou -1) */
+function mz7Covers(h,need){if(!h)return -1;for(let r=0;r<4;r++)if((mz7Mask(h.t,r)&need)===need)return r;return -1}
+/* pioche : la main contient toujours de quoi poser la prochaine case du chemin (sinon on sort de la pioche la pièce voulue) */
+function mz7Refill(s,k){
+  const nxt=s.sol.find(e=>!e.fix&&(!s.cell[e.i]||mz7Covers(s.cell[e.i],e.need)<0)&&!s.rock[e.i]);
+  let h=null;
+  if(nxt&&!s.hand.some((x,j)=>j!==k&&mz7Covers(x,nxt.need)>=0)){
+    const d=s.deck.findIndex(x=>mz7Covers(x,nxt.need)>=0);
+    if(d>=0)h=s.deck.splice(d,1)[0];else h={t:nxt.t,r:Math.floor(Math.random()*4)};
+  }
+  s.hand[k]=h||(s.deck.length?s.deck.shift():{t:[0,0,1,1,1,2,3][Math.floor(Math.random()*7)],r:Math.floor(Math.random()*4)});
+}
+/* ---- géométrie et gestes ---- */
+function mz7Geo(W,H){
+  const u=H/720,cs=68*u,ox=(W-250*u)/2-3*cs+70*u,oy=100*u,hx=ox-150*u;
+  return{u,cs,ox,oy,hx,ht:80*u,hg:98*u,hy:110*u,bw:6*cs,bh:8*cs};
+}
+function mz7Btn(W,H){const u=H/720,c=mjCol(W,H);return{x:c.r-210*u,y:440*u,w:210*u,h:52*u}}
+function mz7Tap(s,fx,fy,W,H){
+  if(s.done||s.win||s.rev)return;
+  const G=mz7Geo(W,H),px=fx*W,py=fy*H,B=mz7Btn(W,H);
+  if(px>=B.x&&px<=B.x+B.w&&py>=B.y&&py<=B.y+B.h){s.rm=!s.rm;s.ev.push({k:'rot'});return}
+  for(let k=0;k<MZ7.HAND;k++){
+    const x=G.hx,y=G.hy+k*G.hg;
+    if(px>=x-6*G.u&&px<=x+G.ht+6*G.u&&py>=y-4*G.u&&py<=y+G.ht+4*G.u){
+      if(s.sel===k&&s.hand[k]){s.hand[k].r=(s.hand[k].r+1)&3;s.ev.push({k:'rot'})}else{s.sel=k;s.rm=false;s.ev.push({k:'rot'})}
+      return;
+    }
+  }
+  const c=Math.floor((px-G.ox)/G.cs),r=Math.floor((py-G.oy)/G.cs);
+  if(c<0||r<0||c>=s.C||r>=s.R)return;
+  mz7Case(s,r*s.C+c);
+}
+function mz7Case(s,i){
+  const y=(i/s.C)|0,c=s.cell[i],non=()=>{s.nope=1;s.ev.push({k:'nope'});return false};
+  if(s.rock[i]||mz7Sub(s,y))return non();
+  if(s.rm){if(c&&!c.fix&&!s.wet[i]){s.cell[i]=null;s.pu[i]=1;s.ev.push({k:'pose'});s.reach=mz7Reach(s);return true}return non()}
+  if(!c){
+    const h=s.hand[s.sel];if(!h)return non();
+    s.cell[i]={t:h.t,r:h.r,fix:false};s.pu[i]=1;s.placed++;
+    mz7Refill(s,s.sel);
+    s.ev.push({k:'pose'});s.reach=mz7Reach(s);return true;
+  }
+  if(!c.fix&&!s.wet[i]){c.r=(c.r+1)&3;s.pu[i]=.6;s.ev.push({k:'rot'});s.reach=mz7Reach(s);return true}
+  return non();
+}
+/* ---- dessin ---- */
+const MZ7_COL={cuivre:['#5a2f10','#c97d36','#f6c27a'],acier:['#1c2733','#7d90a3','#d4e0ea']};
+function mz7Pipe(g,x,y,cs,mask,fix,glow){
+  const cx=x+cs/2,cy=y+cs/2,tw=cs*.34,col=fix?MZ7_COL.acier:MZ7_COL.cuivre;
+  const seg=(w,st)=>{g.strokeStyle=st;g.lineWidth=w;g.beginPath();for(let d=0;d<4;d++)if(mask&(1<<d)){g.moveTo(cx,cy);g.lineTo(cx+MZ7.DX[d]*cs/2,cy+MZ7.DY[d]*cs/2)}g.stroke()};
+  g.lineCap='butt';
+  seg(tw+cs*.1,'#0b0f14');seg(tw,col[1]);
+  g.save();g.translate(-tw*.16,-tw*.16);seg(tw*.26,col[2]);g.restore();
+  const hub=mask===5||mask===10?0:1;
+  if(hub){g.fillStyle='#0b0f14';g.beginPath();g.arc(cx,cy,tw*.78,0,6.283);g.fill();g.fillStyle=col[1];g.beginPath();g.arc(cx,cy,tw*.62,0,6.283);g.fill();g.fillStyle=col[2];g.beginPath();g.arc(cx-tw*.16,cy-tw*.16,tw*.2,0,6.283);g.fill()}
+  const fw=tw*1.5,fh=cs*.085;
+  for(let d=0;d<4;d++)if(mask&(1<<d)){
+    const ex=cx+MZ7.DX[d]*(cs/2-fh/2-cs*.012),ey=cy+MZ7.DY[d]*(cs/2-fh/2-cs*.012),hz=d&1?[fh,fw]:[fw,fh];
+    g.fillStyle='#0b0f14';g.fillRect(ex-hz[0]/2-1,ey-hz[1]/2-1,hz[0]+2,hz[1]+2);g.fillStyle=col[0];g.fillRect(ex-hz[0]/2,ey-hz[1]/2,hz[0],hz[1]);
+    g.fillStyle=col[1];g.fillRect(ex-hz[0]/2+1,ey-hz[1]/2+1,hz[0]-2,hz[1]*.45);
+  }
+  if(fix){g.fillStyle='#e9f1f7';for(const [bx,by] of [[-1,-1],[1,-1],[-1,1],[1,1]]){g.beginPath();g.arc(cx+bx*cs*.3,cy+by*cs*.3,cs*.025,0,6.283);g.fill()}}
+}
+function mz7Wet(g,x,y,cs,mask,e,p){
+  const cx=x+cs/2,cy=y+cs/2,ww=cs*.2,ex=cx+MZ7.DX[e]*cs/2,ey=cy+MZ7.DY[e]*cs/2;
+  g.lineCap='butt';
+  const line=(ax,ay,bx,by,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke()};
+  for(const [w,c] of [[ww,'#2aa1e8'],[ww*.45,'#9fe3ff']]){
+    if(p<.5){const q=p*2;line(ex,ey,ex+(cx-ex)*q,ey+(cy-ey)*q,w,c)}
+    else{
+      line(ex,ey,cx,cy,w,c);const q=(p-.5)*2;
+      for(let d=0;d<4;d++)if((mask&(1<<d))&&d!==e)line(cx,cy,cx+MZ7.DX[d]*cs/2*q,cy+MZ7.DY[d]*cs/2*q,w,c);
+    }
+  }
+  if(p>=.5){g.fillStyle='#2aa1e8';g.beginPath();g.arc(cx,cy,ww*.52,0,6.283);g.fill()}
+}
+function mz7Rock(g,x,y,cs,i){
+  const cx=x+cs/2,cy=y+cs*.56,r=cs*.4;g.save();
+  g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(cx,cy+r*.62,r*1.05,r*.3,0,0,6.283);g.fill();
+  g.beginPath();const n=9;for(let k=0;k<=n;k++){const a=k/n*6.283,w=1+.18*Math.sin(i*3.1+k*2.3)+.1*Math.cos(i+k*1.7);const px=cx+Math.cos(a)*r*w*1.08,py=cy+Math.sin(a)*r*w*.78;k?g.lineTo(px,py):g.moveTo(px,py)}g.closePath();
+  const gr=g.createLinearGradient(cx-r,cy-r,cx+r,cy+r);gr.addColorStop(0,'#9aa7b3');gr.addColorStop(1,'#46515c');g.fillStyle=gr;g.fill();g.strokeStyle='#1b2229';g.lineWidth=cs*.03;g.stroke();
+  g.fillStyle='rgba(255,255,255,.85)';g.beginPath();g.ellipse(cx-r*.1,cy-r*.45,r*.62,r*.22,-.1,0,6.283);g.fill();g.restore();
+}
+function mz7Fond(s,W,H){
+  if(s.bg&&s.bg.width===W&&s.bg.height===H)return s.bg;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d'),G=mz7Geo(W,H),cs=G.cs,u=G.u;
+  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#0e2236');gr.addColorStop(1,'#071522');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.strokeStyle='rgba(120,170,210,.06)';g.lineWidth=1;
+  for(let y=0;y<H;y+=44*u){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+  for(let r=0,y=0;y<H;y+=44*u,r++)for(let x=(r%2)*60*u;x<W;x+=120*u){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+44*u);g.stroke()}
+  // tuyau d'arrivée (bas) et de sortie (haut)
+  const sx=G.ox+(s.sx+.5)*cs,ex=G.ox+((s.ei%s.C)+.5)*cs,by=G.oy+G.bh;
+  const tube=(x,y0,y1)=>{g.fillStyle='#0b0f14';g.fillRect(x-cs*.22,y0,cs*.44,y1-y0);g.fillStyle=MZ7_COL.cuivre[1];g.fillRect(x-cs*.17,y0,cs*.34,y1-y0);g.fillStyle=MZ7_COL.cuivre[2];g.fillRect(x-cs*.1,y0,cs*.07,y1-y0)};
+  tube(sx,by-2,Math.min(H,by+cs*.78));g.fillStyle='#2aa1e8';g.fillRect(sx-cs*.11,by-2,cs*.22,cs*.78);
+  g.fillStyle='#b3261e';g.beginPath();g.arc(sx+cs*.38,by+cs*.34,cs*.2,0,6.283);g.fill();g.strokeStyle='#4a0f0c';g.lineWidth=cs*.04;g.stroke();g.fillStyle='#e9e1d8';g.fillRect(sx+cs*.38-cs*.03,by+cs*.34-cs*.18,cs*.06,cs*.36);g.fillRect(sx+cs*.2,by+cs*.34-cs*.03,cs*.36,cs*.06);
+  tube(ex,G.oy-cs*.55,G.oy+2);g.fillStyle=MZ7_COL.cuivre[0];g.beginPath();g.moveTo(ex-cs*.34,G.oy-cs*.62);g.lineTo(ex+cs*.34,G.oy-cs*.62);g.lineTo(ex+cs*.2,G.oy-cs*.5);g.lineTo(ex-cs*.2,G.oy-cs*.5);g.closePath();g.fill();
+  // cadre et grille
+  const fr=g.createLinearGradient(G.ox,G.oy,G.ox+G.bw,G.oy+G.bh);fr.addColorStop(0,'#4d5d6c');fr.addColorStop(1,'#26323d');
+  g.fillStyle='#05090e';rrect(g,G.ox-16*u,G.oy-16*u,G.bw+32*u,G.bh+32*u,14*u);g.fill();g.fillStyle=fr;rrect(g,G.ox-12*u,G.oy-12*u,G.bw+24*u,G.bh+24*u,12*u);g.fill();
+  g.fillStyle='#0f1a25';g.fillRect(G.ox,G.oy,G.bw,G.bh);
+  for(let r=0;r<s.R;r++)for(let c=0;c<s.C;c++){g.fillStyle=(r+c)&1?'#14202d':'#112030';g.fillRect(G.ox+c*cs,G.oy+r*cs,cs,cs)}
+  g.strokeStyle='rgba(120,170,210,.1)';g.lineWidth=1;for(let c=0;c<=s.C;c++){g.beginPath();g.moveTo(G.ox+c*cs,G.oy);g.lineTo(G.ox+c*cs,G.oy+G.bh);g.stroke()}for(let r=0;r<=s.R;r++){g.beginPath();g.moveTo(G.ox,G.oy+r*cs);g.lineTo(G.ox+G.bw,G.oy+r*cs);g.stroke()}
+  g.fillStyle='#cfd8e0';for(const [px,py] of [[-6,-6],[G.bw+6,-6],[-6,G.bh+6],[G.bw+6,G.bh+6]]){g.beginPath();g.arc(G.ox+px*u,G.oy+py*u,3.4*u,0,6.283);g.fill()}
+  // panneau de la main
+  g.fillStyle='rgba(8,16,26,.8)';rrect(g,G.hx-22*u,G.hy-36*u,G.ht+44*u,5*G.hg+8*u,16*u);g.fill();
+  g.fillStyle='#9fc4e6';g.font=`bold ${19*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('PIÈCES',G.hx+G.ht/2,G.hy-17*u);
+  s.bg=cv;return cv;
+}
+function mz7Draw(g,s,W,H,tm){
+  const G=mz7Geo(W,H),cs=G.cs,u=G.u,ok=!!s.win,sk=Math.max(s.shake*s.shake,s.al>0?Math.pow(s.al,2.2)*1.1:0);
+  g.save();if(sk>0)g.translate(Math.sin(tm*97)*sk*9*u,Math.cos(tm*83)*sk*7*u);
+  g.drawImage(mz7Fond(s,W,H),0,0);
+  // flèche d'arrivée d'eau et de sortie
+  const sx=G.ox+(s.sx+.5)*cs,ex=G.ox+((s.ei%s.C)+.5)*cs,bounce=Math.sin(tm*5)*4*u;
+  g.fillStyle='#7dd3fc';g.font=`bold ${24*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';
+  g.fillText('💧',sx,G.oy+G.bh+cs*.78+16*u+bounce);
+  g.fillText(ok?'🎁':'⬆',ex,G.oy-cs*.8-(ok?Math.abs(Math.sin(tm*6))*16*u:0));
+  // rochers et pièces
+  for(let i=0;i<s.N;i++){
+    const x=G.ox+(i%s.C)*cs,y=G.oy+((i/s.C)|0)*cs;
+    if(s.rock[i]){mz7Rock(g,x,y,cs,i);continue}
+    const c=s.cell[i];if(!c)continue;
+    const pu=s.pu[i],m=mz7Mask(c.t,c.r);
+    g.save();if(pu>0){g.translate(x+cs/2,y+cs/2);const k=1+.22*Math.sin(pu*Math.PI);g.scale(k,k);g.translate(-x-cs/2,-y-cs/2)}
+    mz7Pipe(g,x,y,cs,m,c.fix);
+    const w=s.wet[i];if(w)mz7Wet(g,x,y,cs,m,w.e,w.p);
+    g.restore();
+  }
+  // sortie / source : le flux de départ dans le tuyau du bas
+  g.fillStyle='rgba(42,161,232,.9)';g.fillRect(sx-cs*.09,G.oy+G.bh-1,cs*.18,cs*.04);
+  // case refusée
+  if(s.nope>0){g.fillStyle='rgba(255,60,40,'+(.2*s.nope)+')';g.fillRect(G.ox,G.oy,G.bw,G.bh)}
+  // le niveau de l'eau
+  const fl=s.rev?s.fl:mz7Niv(s);
+  if(fl>.01){
+    const yS=G.oy+G.bh-Math.min(fl,s.R)*cs;g.save();g.beginPath();g.rect(G.ox,G.oy,G.bw,G.bh);g.clip();
+    g.beginPath();g.moveTo(G.ox,G.oy+G.bh);g.lineTo(G.ox,yS);
+    for(let x=0;x<=G.bw;x+=8*u)g.lineTo(G.ox+x,yS+Math.sin(tm*2.4+x*.035/u)*3.2*u);
+    g.lineTo(G.ox+G.bw,G.oy+G.bh);g.closePath();
+    const wg=g.createLinearGradient(0,yS,0,G.oy+G.bh);wg.addColorStop(0,'rgba(70,170,240,.55)');wg.addColorStop(1,'rgba(10,60,150,.78)');g.fillStyle=wg;g.fill();
+    g.strokeStyle='rgba(190,235,255,.8)';g.lineWidth=2.2*u;g.beginPath();for(let x=0;x<=G.bw;x+=8*u){const yy=yS+Math.sin(tm*2.4+x*.035/u)*3.2*u;x?g.lineTo(G.ox+x,yy):g.moveTo(G.ox+x,yy)}g.stroke();
+    g.fillStyle='rgba(220,245,255,.5)';for(let k=0;k<9;k++){const bx=G.ox+((k*83+tm*14*(1+k%3))%G.bw),by=G.oy+G.bh-((k*47+tm*30*(1+k%2))%Math.max(10,G.oy+G.bh-yS));g.beginPath();g.arc(bx,by,(2+k%3)*u,0,6.283);g.fill()}
+    g.restore();
+  }
+  // gouttes et jets
+  g.fillStyle='rgba(150,220,255,.92)';for(const p of s.fx){g.globalAlpha=Math.max(0,1-p.age/p.life);g.beginPath();g.arc(G.ox+p.x*cs,G.oy+p.y*cs,3.2*u,0,6.283);g.fill()}g.globalAlpha=1;
+  // main : les pièces à poser
+  for(let k=0;k<MZ7.HAND;k++){
+    const h=s.hand[k],x=G.hx,y=G.hy+k*G.hg,sel=k===s.sel&&!s.rm;
+    g.fillStyle=sel?'rgba(255,214,90,.2)':'rgba(255,255,255,.05)';rrect(g,x-8*u,y-6*u,G.ht+16*u,G.ht+12*u,12*u);g.fill();
+    g.strokeStyle=sel?'#ffd24a':'rgba(160,190,220,.35)';g.lineWidth=(sel?3.5:1.5)*u;rrect(g,x-8*u,y-6*u,G.ht+16*u,G.ht+12*u,12*u);g.stroke();
+    if(h)mz7Pipe(g,x,y,G.ht,mz7Mask(h.t,h.r),false);
+    if(sel){g.fillStyle='#ffd24a';g.font=`bold ${22*u}px Georgia,serif`;g.textAlign='left';g.textBaseline='middle';g.fillText('↻',x+G.ht-12*u,y+10*u)}
+  }
+  if(ok){g.fillStyle='rgba(255,255,255,'+Math.max(0,.5-s.win.t)+')';g.fillRect(0,0,W,H)}
+  if(s.flash>0){g.fillStyle='rgba(255,255,255,'+Math.min(.8,s.flash*.5)+')';g.fillRect(0,0,W,H)}
+  g.restore();
+  if(s.al>0&&!s.rev)mz2AlerteDessin(g,s,W,H,tm);
+}
+function mz7Hud(g,s,W,H,me,tm){
+  const u=H/720;mjHudNom(g,PLAYERS[me],W,H);
+  const pc=Math.round(Math.min(1,(s.rev?s.fl:mz7Niv(s))/s.R)*100);
+  mjHudPastille(g,W,H,310*u,s.rev?'Solution : '+Math.min(s.rev.k,s.rev.plan.length)+'/'+s.rev.plan.length:'💧 '+pc+' %',null,pc>=75?'#ff8a80':'#fff');
+  const bx=(W-250*u)/2,by=H*.065;
+  if(s.rev){g.fillStyle='rgba(120,10,10,.85)';rrect(g,bx-250*u,by-26*u,500*u,52*u,26*u);g.fill();g.fillStyle='#fff';g.font=`bold ${26*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('⏱ Temps écoulé ! Voici la solution…',bx,by)}
+  else if(s.al>0){const f=Math.floor(tm*6)%2===0;g.fillStyle=f?'rgba(210,0,0,.95)':'rgba(120,0,0,.95)';rrect(g,bx-250*u,by-26*u,500*u,52*u,26*u);g.fill();g.fillStyle='#fff';g.font=`bold ${28*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('🚨 L\'eau monte ! Plus que '+Math.ceil(s.D-s.t)+' s',bx,by)}
+  else if(s.leak>0&&!s.win){g.fillStyle='rgba(20,90,160,.85)';rrect(g,bx-200*u,by-22*u,400*u,44*u,22*u);g.fill();g.fillStyle='#e1f5fe';g.font=`bold ${22*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('💦 Fuite ! L\'eau monte plus vite',bx,by)}
+  const c=mjCol(W,H);g.fillStyle='rgba(8,14,46,.65)';rrect(g,c.r-210*u,372*u,210*u,52*u,26*u);g.fill();
+  g.fillStyle='#7dd3fc';g.font=`bold ${22*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(s.rev?'Regarde bien !':'Relie la source ➜',c.r-105*u,399*u);
+  const B=mz7Btn(W,H);g.fillStyle=s.rm?'rgba(200,60,40,.92)':'rgba(8,14,46,.65)';rrect(g,B.x,B.y,B.w,B.h,26*u);g.fill();
+  g.strokeStyle=s.rm?'#ffd24a':'rgba(160,190,220,.4)';g.lineWidth=2*u;rrect(g,B.x,B.y,B.w,B.h,26*u);g.stroke();
+  g.fillStyle='#fff';g.font=`bold ${22*u}px Georgia,serif`;g.fillText(s.rm?'🧹 Touche un tuyau':'🧹 Retirer',B.x+B.w/2,B.y+B.h/2);
+}
+function mjCasse7(me){
+  return mjRunner(me,{
+    son:{pose:[['ob_metal',1.3,.5],['click',1.1,.4]],rot:[['click',1.6,.45]],nope:[['buzzer',1.8,.25]],alerte:[['alarme_warning',1,1]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]],grosse:[['explosion',.6,.9],['ob_break',.7,.7,.1]],fin:[['chime',1,.7],['fireworks',1,.5,.3],['bells_hit',1.2,.4,.45]]},
+    nouveau:mz7New,maj:mz7Update,dessin:mz7Draw,hud:mz7Hud,tap:mz7Tap,
+    intro:['Les tuyaux !','Choisis une pièce à gauche (touche-la encore pour la tourner), puis touche une case libre','Relie la source en bas à la sortie en haut avant que l\'eau recouvre tout !']
+  });
+}
