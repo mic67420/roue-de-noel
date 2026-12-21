@@ -396,7 +396,7 @@ if (!ok) process.exitCode = 1;
         for (let q = 0; q < 42; q++) { T.mz7Update(s, 1 / 60); s.ev.length = 0; }
         if (s.done) break;
       }
-      for (let q = 0; q < 60 * 8 && !s.done; q++) { T.mz7Update(s, 1 / 60); s.ev.length = 0; }
+      for (let q = 0; q < 60 * 20 && !s.done; q++) { T.mz7Update(s, 1 / 60); s.ev.length = 0; }
       if (!fail && s.done === 'win') bot++;
     } else if (n % 6 === 1) {   // une case sur un rocher refusée
       const r = s.rock.indexOf(true); const av = s.placed; T.mz7Case(s, r); if (s.placed === av && !s.cell[r]) nope++;
