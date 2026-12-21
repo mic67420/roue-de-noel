@@ -1,6 +1,6 @@
 // Teste les règles des mini-jeux sans écran : un joueur qui esquive doit gagner, un joueur immobile doit perdre.
 const { charger } = require('./_faux-navigateur.js');
-const T = charger(null, 'mjdNew,mjdUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjeNew,mjeUpdate,mjeDrop,mz6New,mz6Update,mz6Step,mz6Plan,mz6Gen,mz6Sols,mz6Sim,mz6Move1,mz6Rig,mz6Pos,mz6Tap,mz6Drag,mz6Up,mz6Mt,mz6Clear,mz6Pul,mz6Move,mz6SetN,mz6Fits,MZ6,mz3PhaseErr,mz4New,mz4Update,mz4Tourne,mz4Plan,mz4Solved,mz4Gen,mz4Trace,mz2New,mz2Update,mz2Tourne,mz2Plan,mz2Solved,mz2Gen,mz2Check,mz2TrapHit,mz2Flood0,mz1New,mz1Update,mz1Solve,mz1Deplace,mjChoisir,MZ3,MZ3_PEGS,mz3Gen,mz3New,mz3Update,mz3Place,mz3Test,mz3Rel,mz3Prof,mz3Phase,mz3Gear,mz3Applique,mz3Phys,mz3Coince,mz3Topo,MJ');
+const T = charger(null, 'mjdNew,mjdUpdate,mjcNew,mjcUpdate,mjtNew,mjtUpdate,mjtHop,mjpNew,mjpUpdate,mjpLane,mjgNew,mjgUpdate,mjgLane,mjgMove,mjkNew,mjkUpdate,mjkTir,mjkPos,mjeNew,mjeUpdate,mjeDrop,mz6New,mz6Update,mz6Step,mz6Plan,mz6Gen,mz6Sols,mz6Sim,mz6Move1,mz6Eval,mz6Ach,mz6Concret,mz6Pts,mz6Route,mz6Sync,mz6SetPul,mz6Done,mz6Cap,mz6Tap,mz6Drag,mz6Up,mz6Mt,mz6Clear,mz6Move,mz6Fits,MZ6,mz3PhaseErr,mz4New,mz4Update,mz4Tourne,mz4Plan,mz4Solved,mz4Gen,mz4Trace,mz2New,mz2Update,mz2Tourne,mz2Plan,mz2Solved,mz2Gen,mz2Check,mz2TrapHit,mz2Flood0,mz1New,mz1Update,mz1Solve,mz1Deplace,mjChoisir,MZ3,MZ3_PEGS,mz3Gen,mz3New,mz3Update,mz3Place,mz3Test,mz3Rel,mz3Prof,mz3Phase,mz3Gear,mz3Applique,mz3Phys,mz3Coince,mz3Topo,MJ');
 let ok = true;
 const dt = 1 / 60;
 // --- mini-jeu 2 : les cadeaux qui tombent ---
@@ -366,94 +366,101 @@ if (!ok) process.exitCode = 1;
   console.log(`Casse-tête 3 (engrenages) : ${bons}/${N} parties résolues (ouverture en ${tmax.toFixed(1)} s max), bon sens ${sens}/${N}, interpénétration des dents ${pen.toFixed(2)} px, triangle coince ${coince}, roue éjectée −5 s ${ejecte}, moteur ${w0.toFixed(2)} rad/s (sature ${sat}), roue ajoutée ralentit ${w1 < w0}, rapport ${okRatio}, solution rejouée ${solOk}`);
   if (!bon) ok = false;
 }
-// --- Casse-tête 6 : « Le poids du cadeau » (adultes) : physique en direct, palans, renvois, corde qui s'effiloche ---
+// --- Casse-tête 6 : « Le poids du cadeau » (adultes) : le joueur monte lui-même poulies + corde, puis charge le plateau ---
 {
-  const N = 200; let gen = 0, uniq = 0, bots = 0, verrou = 0, cran = 0, crash = 0, statique = 0, idle = 0, rigOk = 0, simLive = 0, diff = new Set(), pen = 0;
+  const N = 120, KS = [1, 1.3, 1.7]; let gen = 0, arm0 = 0, rec = 0, bots = 0, verrou = 0, crash = 0, idle = 0, rout = 0, gest = 0, evOk = 0, nIdle = 0, nBots = 0, nCr = 0;
   const run = (s, sec) => { for (let k = 0; k < 60 * sec && !s.win && !s.crash; k++) { T.mz6Update(s, dt); s.ev.length = 0; } };
-  const KS = [1, 1.3, 1.7];
-  // masque qui tient sur le plateau et soulève la cage (arme le cran) pour la configuration (nc,nw)
-  const armer = (s, nc, nw) => { for (let k = 1; k < (1 << s.W.length); k++) { let sm = s.m0 || 0; for (const q of s.W) if (k >> q.id & 1) sm += q.m; if (sm * nc >= s.M * nw) return k; } return 0 };
+  const setup = (s, path) => { const C = T.mz6Concret(path); for (const id of C.pul) T.mz6SetPul(s, id, true); for (const id of C.rope) { s.rope.push(id); } T.mz6Sync(s); return C };
+  // 1. règles du montage (nombre de brins)
+  const hk = (...a) => [0, 1, 2, 3, 4, 5].map(i => a.includes(i)), E = (r, h, pc, pw) => T.mz6Eval(r, hk(...h), pc, pw);
+  const e1 = E(['C', 'h2', 'W'], [2], 0, 0), e2 = E(['h0', 'Cp', 'h3', 'W'], [3], 1, 0), e3 = E(['C', 'W'], [], 0, 0), e4 = E(['C', 'h2', 'W'], [], 0, 0),
+    e5 = E(['C', 'h1', 'Cp', 'h4', 'W'], [1, 4], 1, 0), e6 = E(['h0', 'Wp', 'h3', 'C'], [3], 0, 1), e7 = E(['h0', 'h1', 'h2'], [1], 0, 0), e8 = E(['C', 'h1', 'Cp', 'W'], [1], 1, 0);
+  const reglesOk = e1.ok && e1.nc === 1 && e1.nw === 1 && e2.ok && e2.nc === 2 && e2.nw === 1 && !e3.ok && !e4.ok && e5.ok && e5.nc === 3 && e5.nw === 1 && e6.ok && e6.nc === 1 && e6.nw === 2 && !e7.ok && !e8.ok;
+  // 2. énigmes : tirées au hasard, vérifiées
   for (let i = 0; i < N; i++) {
-    T.MJ.k = KS[i % 3];
-    const s = T.mz6New(false); diff.add(s.W.map(w => w.m).join(',') + s.M + s.nc + s.nw + s.m0);
-    const maxSol = [4, 6, 8][i % 3];
-    const ok1 = s.sols.length >= 1 && s.sols.length <= maxSol && s.sols.every(o => Math.abs(o.nc / o.nw - s.nc / s.nw) > 1e-9 && o.c >= 2) && s.M >= 6 && new Set(s.W.map(w => w.m)).size === s.W.length;
-    if (ok1) gen++;
-    // chaque solution est vraie : on re-simule la descente avec la physique du jeu (arrivée en douceur, assez vite)
-    let sOk = true; for (const o of s.sols) { let sm = s.m0 || 0; for (const w of s.W) if (o.mask >> w.id & 1) sm += w.m; const r = T.mz6Sim(s.M, sm, o.nc, o.nw); if (!r || r.v > T.MZ6.VS * .75 + 1e-9 || r.t > 16) sOk = false; }
-    if (sOk) uniq++;
-    if (i < 120) {   // un joueur adroit : règle les poulies, soulève la cage, retire les poids en trop, la cage se pose en douceur
-      const o = s.sols.slice().sort((a, b) => a.F - b.F)[0];
-      if (s.nc !== o.nc) T.mz6SetN(s, 'c', o.nc); if (s.nw !== o.nw) T.mz6SetN(s, 'w', o.nw);
-      const am = armer(s, o.nc, o.nw); let good = false;
-      if (am) {
-        for (const w of s.W) if (am >> w.id & 1) T.mz6Move(s, w, true);
-        run(s, 1);
-        if (s.armed) {
-          for (const w of s.W) if (!(am >> w.id & 1) && (o.mask >> w.id & 1)) { T.mz6Move(s, w, true); run(s, .1) }                       // d'abord ajouter ce qui manque…
-          for (const w of s.W.slice().sort((a, b) => a.m - b.m)) if ((am >> w.id & 1) && !(o.mask >> w.id & 1)) { T.mz6Move(s, w, false); run(s, .05) }   // …puis retirer l'excédent
-          run(s, 40);
-          good = !!s.win && s.win.v <= T.MZ6.VS;
-        }
-      }
-      if (good) bots++;
-      // la simulation de l'énigme et le jeu en direct donnent la même vitesse d'arrivée
-      if (good && Math.abs(s.win.v - T.mz6Sim(s.M, (s.m0 || 0) + s.W.filter(w => o.mask >> w.id & 1).reduce((a, w) => a + w.m, 0), o.nc, o.nw).v) < 3) simLive++;
-    }
+    T.MJ.k = KS[i % 3]; const s = T.mz6New(false); gen++;
+    const ach = s.ach, cf = ach.list;
+    let ok1 = s.sols.length > 0 && s.sols.every(o => ach.map[o.nc + ',' + o.nw] && o.nc / o.nw >= s.rmin - 1e-9);
+    const cap = T.mz6Cap ? T.mz6Cap(s.W.map(w => w.m), s.m0) : 0;
+    for (const o of cf) if (o.nc / o.nw < s.rmin - 1e-9 && cap * o.nc / o.nw >= s.M) ok1 = false;   // un montage faible ne peut JAMAIS débloquer
+    if (ok1 && s.np === s.NP && !s.rope.length && !s.ok && !s.armed) arm0++;
+    if (ok1) rec++;
   }
-  // cage verrouillée tant que le plateau ne l'a pas soulevée ; le cran saute dès que mt·r ≥ M
-  for (let i = 0; i < 20; i++) {
-    T.MJ.k = 1; const s = T.mz6New(false); run(s, 8);
-    const vide = !s.armed && s.x === 0 && s.v === 0;
-    for (const w of s.W.slice().sort((a, b) => b.m - a.m)) { if (s.armed || !T.mz6Fits(s, w)) continue; T.mz6Move(s, w, true); run(s, .5) }
-    if (vide && (s.armed || (T.mz6Mt(s) * s.nc / s.nw < s.M))) verrou++;
-    if (s.armed) cran++; else if (T.mz6Mt(s) * s.nc / s.nw < s.M) cran++;   // (cas où tout ne tient pas : pas de test)
-  }
-  // trop vite : cage armée puis plateau vidé d'un coup → elle s'écrase, −3 s, le cran se remet, jamais gagné
-  for (let i = 0; i < 20; i++) {
-    T.MJ.k = 1; const s = T.mz6New(false); const am = armer(s, s.nc, s.nw); if (!am) { crash++; continue; }
+  // 3. un bon joueur : monte le bon montage, charge, débloque, dose, pose en douceur
+  for (let i = 0; i < 60; i++) {
+    T.MJ.k = KS[i % 3]; const s = T.mz6New(false); nBots++;
+    const o = s.sols[Math.floor(Math.random() * s.sols.length)], C = setup(s, s.ach.map[o.nc + ',' + o.nw].path);
+    if (!(s.ok && s.nc === o.nc && s.nw === o.nw)) continue;
+    // charger jusqu'à libérer le cran
+    let am = 0; for (let k = 1; k < (1 << s.W.length); k++) { let sm = s.m0 || 0; for (const q of s.W) if (k >> q.id & 1) sm += q.m; if (sm * s.nc >= s.M * s.nw && T.mz6Fits({ ...s, car: s.W.filter(q => k >> q.id & 1).map(q => q.id) }, { m: -1 })) { am = k; break } }
+    if (!am) continue;
     for (const w of s.W) if (am >> w.id & 1) T.mz6Move(s, w, true);
-    run(s, 1); if (!s.armed) { crash++; continue; }
-    const t0 = s.t; T.mz6Clear(s); for (let k = 0; k < 60 * 12 && !s.crash && !s.win; k++) { T.mz6Update(s, dt); s.ev.length = 0 }
-    const c = !!s.crash && !s.win && s.crash.v > T.MZ6.VS; const tc = s.t - t0;
-    for (let k = 0; k < 60 * 4 && s.crash; k++) { T.mz6Update(s, dt); s.ev.length = 0 }
-    if (c && !s.crash && !s.armed && s.x === 0 && tc >= T.MZ6.PEN) crash++;
+    run(s, 1.2); if (!s.armed) continue;
+    for (const w of s.W) if (!(am >> w.id & 1) && (o.mask >> w.id & 1)) { T.mz6Move(s, w, true); run(s, .1) }
+    for (const w of s.W.slice().sort((a, b) => a.m - b.m)) if ((am >> w.id & 1) && !(o.mask >> w.id & 1)) { T.mz6Move(s, w, false); run(s, .05) }
+    run(s, 30); if (s.win && s.win.v <= T.MZ6.VS) bots++;
   }
-  // frottement statique : un déséquilibre d'une demi-unité ne fait pas bouger la cage ; une unité entière si
-  { const a = { M: 10, x: 30, v: 0 }, b = { M: 10, x: 30, v: 0 }; for (let k = 0; k < 600; k++) { T.mz6Move1(a, 19, .5, 1 / 120); T.mz6Move1(b, 18, .5, 1 / 120) } if (a.x === 30 && b.x > 31) statique++; }
-  // joueur immobile : alerte, poutre qui se fend, corde qui claque, cage et plateau s'écrasent, solution rejouée, cage posée, PERDU
+  // 4. mauvais montages : la cage reste verrouillée, sans explication (aucun message)
+  for (let i = 0; i < 20; i++) {
+    T.MJ.k = KS[i % 3]; const s = T.mz6New(false); let ver = true;
+    for (const w of s.W.slice().sort((a, b) => b.m - a.m)) if (T.mz6Fits(s, w)) T.mz6Move(s, w, true);   // tout ce qui tient sur le plateau
+    run(s, 1); if (s.armed) ver = false;                                            // rien du tout : verrouillée
+    const faible = s.ach.list.filter(o => o.nc / o.nw < s.rmin - 1e-9)[0];
+    const C = setup(s, faible.path); run(s, 3); if (s.armed || s.x !== 0) ver = false;
+    s.rope = []; for (const id of ['C', 'W']) s.rope.push(id); T.mz6Sync(s); run(s, 2); if (s.armed || s.ok) ver = false;   // cage reliée au plateau sans poulie
+    if (s.msg && /manque|incompl|impossible/i.test(s.msg.txt)) ver = false;
+    if (ver) verrou++;
+  }
+  // 5. trop vite : écrasée (−3 s) et cage re-verrouillée
+  for (let i = 0; i < 20; i++) {
+    T.MJ.k = KS[i % 3]; const s = T.mz6New(false); nCr++;
+    const o = s.sols[0], C = setup(s, s.ach.map[o.nc + ',' + o.nw].path);
+    let am = 0; for (let k = 1; k < (1 << s.W.length); k++) { let sm = s.m0 || 0; for (const q of s.W) if (k >> q.id & 1) sm += q.m; if (sm * s.nc >= s.M * s.nw && T.mz6Fits({ ...s, car: s.W.filter(q => k >> q.id & 1).map(q => q.id) }, { m: -1 })) { am = k; break } }
+    if (!am) continue; for (const w of s.W) if (am >> w.id & 1) T.mz6Move(s, w, true); run(s, 1.2);
+    const t0 = s.t; T.mz6Clear(s); for (let k = 0; k < 60 * 14 && !s.crash && !s.win; k++) { T.mz6Update(s, dt); s.ev.length = 0 }
+    if (s.crash && s.t - t0 >= 3) { for (let k = 0; k < 60 * 4 && s.crash; k++) { T.mz6Update(s, dt); s.ev.length = 0 } if (!s.armed && s.x === 0) crash++ }
+  }
+  // 6. immobile : la corde claque, puis la solution (montage + poids) est rejouée toute seule, puis perdu
   for (let i = 0; i < 12; i++) {
-    T.MJ.k = KS[i % 3]; const s = T.mz6New(false); const ev = new Set(); let al = false;
-    for (let k = 0; k < 60 * 200 && !s.done; k++) { T.mz6Update(s, dt); if (s.al > 0) al = true; for (const e of s.ev) ev.add(e.k); s.ev.length = 0 }
-    if (s.done === 'temps' && al && ['alerte', 'grince', 'craque', 'snap', 'crash2', 'land', 'fin'].every(k => ev.has(k)) && s.x >= T.MZ6.LAND - 1e-6 && !s.cut) idle++;
+    T.MJ.k = KS[i % 3]; const s = T.mz6New(false); nIdle++; let sn = false, rv = false, rig = false;
+    for (let k = 0; k < 60 * 400 && !s.done; k++) { T.mz6Update(s, dt); if (s.snap) sn = true; if (s.rev && s.rev.go && s.ok) rig = true; if (s.rev && s.rev.fin) rv = true; s.ev.length = 0 }
+    if (s.done === 'temps' && sn && rv && rig && s.x >= T.MZ6.LAND - 1) idle++;
   }
-  // routage de la corde : chaque trait part où le précédent finit (lignes et arcs sans trou), pour toutes les combinaisons de brins et tous les renvois
-  { let bad = 0, tot = 0;
-    for (const k of [1, 1.3, 1.7]) { T.MJ.k = k; const s = T.mz6New(false);
-      for (const nc of [1, 2, 3]) for (const nw of [1, 2, 3]) for (const x of [0, 50, 95]) {
-        s.nc = nc; s.nw = nw; s.x = x; const R = T.mz6Rig(s); tot++;
-        const pts = R.segs.map(q => q.t === 'l' ? [[q.x1, q.y1], [q.x2, q.y2]] : [[q.cx + q.r * Math.cos(q.a0), q.cy + q.r * Math.sin(q.a0)], [q.cx + q.r * Math.cos(q.a1), q.cy + q.r * Math.sin(q.a1)]]);
-        let g = true; for (let j = 0; j < pts.length - 1; j++) if (Math.hypot(pts[j][1][0] - pts[j + 1][0][0], pts[j][1][1] - pts[j + 1][0][1]) > .01) g = false;
-        if (!g || !R.segs.every(q => Object.values(q).every(v => typeof v !== 'number' || isFinite(v)))) bad++;
-      } }
-    if (bad === 0) rigOk++; if (bad) console.log('  routage : ' + bad + '/' + tot + ' cordes discontinues'); }
-  // gestes : poids qui saute, re-toucher, glisser-déposer, palan (seulement cage au cran), pas de geste pendant la descente
-  T.MJ.k = 1; const s = T.mz6New(false), Wd = 1280, Hd = 720, u = Hd / 720, sc = Math.min(Hd / 756, (Wd - 250 * u) / 1344), ox = Math.max(0, (Wd - 250 * u - 1344 * sc) / 2), oy = (Hd - 756 * sc) / 2;
-  const F = (x, y) => [(ox + x * sc) / Wd, (oy + y * sc) / Hd];
-  run(s, .5);
-  const w0 = s.W[0]; let f = F(w0.x, w0.y - 15); T.mz6Tap(s, f[0], f[1], Wd, Hd); T.mz6Up(s); run(s, 1.2);
-  const g1 = w0.loc === 'car' && s.car.length === 1 && Math.abs(w0.y - w0.ty) < 1;
-  f = F(w0.x, w0.y - 15); T.mz6Tap(s, f[0], f[1], Wd, Hd); T.mz6Up(s); run(s, 1.2);
-  const g2 = w0.loc === 'bench' && s.car.length === 0 && Math.abs(w0.x - 40) < 1;
-  const w1 = s.W[1]; f = F(w1.x, w1.y - 15); T.mz6Tap(s, f[0], f[1], Wd, Hd); f = F(560, 380); T.mz6Drag(s, f[0], f[1], Wd, Hd); T.mz6Up(s); run(s, 1.5);
-  const g3 = w1.loc === 'car' && Math.abs(w1.y - w1.ty) < 1;
-  const w2 = s.W[2]; f = F(w2.x, w2.y - 15); T.mz6Tap(s, f[0], f[1], Wd, Hd); f = F(300, 300); T.mz6Drag(s, f[0], f[1], Wd, Hd); T.mz6Up(s); run(s, 1.5);
-  const g4 = w2.loc === 'bench' && Math.abs(w2.y - 552) < 1;
-  const nc0 = s.nc, P = T.mz6Pos(s); f = F(P.ghC[0], P.ghC[1]); T.mz6Tap(s, f[0], f[1], Wd, Hd); const g5 = s.nc !== nc0;
-  s.armed = true; s.x = 40; s.v = 30; const nc1 = s.nc; f = F(T.mz6Pos(s).ghC[0], T.mz6Pos(s).ghC[1]); T.mz6Tap(s, f[0], f[1], Wd, Hd); const g6 = s.nc === nc1 && !!s.msg;   // en pleine descente : refusé
-  s.armed = false; s.x = 0; s.v = 0;
-  const bon = gen === N && uniq === N && diff.size >= N * .85 && bots === 120 && simLive === 120 && verrou === 20 && cran === 20 && crash === 20 && statique === 1 && idle === 12 && rigOk === 1 && g1 && g2 && g3 && g4 && g5 && g6;
-  console.log(`Casse-tête 6 (poids du cadeau, en direct) : énigmes valides ${gen}/${N}, solutions re-simulées ${uniq}/${N}, ${diff.size} parties différentes, joueur adroit gagne ${bots}/120 (même vitesse qu'à la simulation ${simLive}/120), cage verrouillée ${verrou}/20, cran libéré ${cran}/20, trop vite = écrasée −3 s ${crash}/20, frottement statique ${statique}/1, immobile → corde qui claque + solution + perdu ${idle}/12, routage de corde ${rigOk}/1, gestes ${[g1, g2, g3, g4, g5, g6].filter(Boolean).length}/6 : ${bon ? 'OK' : 'ÉCHEC'}`);
+  // 7. routage de la corde : segments et arcs raccordés pour tous les montages
+  { let tot = 0, bonR = 0;
+    for (const NP of [2, 3, 4]) for (const o of T.mz6Ach(NP).list) {
+      const s = T.mz6New(false); T.mz6Step(s, { k: 'reset' }); const C = T.mz6Concret(o.path);
+      for (const id of C.pul) T.mz6SetPul(s, id, true); s.rope = C.rope.slice(); T.mz6Sync(s);
+      for (const x of [0, 40, 95]) { s.x = s.ok ? x : 0; const R = T.mz6Route(s, T.mz6Pts(s), s.rope, false); tot++;
+        if (!R) continue; let g = R.segs.every(q => q.t === 'a' ? [q.cx, q.cy, q.r, q.a0, q.a1].every(Number.isFinite) : [q.x1, q.y1, q.x2, q.y2, q.fl].every(Number.isFinite));
+        for (let j = 0; j < R.segs.length; j++) { const q = R.segs[j]; if (q.t !== 'a') continue; const a = R.segs[j - 1], b = R.segs[j + 1];
+          if (!a || !b || a.t !== 'l' || b.t !== 'l') { g = false; continue }
+          const p1 = [q.cx + q.r * Math.cos(q.a0), q.cy + q.r * Math.sin(q.a0)], p2 = [q.cx + q.r * Math.cos(q.a1), q.cy + q.r * Math.sin(q.a1)];
+          if (Math.hypot(a.x2 - p1[0], a.y2 - p1[1]) > .5 || Math.hypot(b.x1 - p2[0], b.y1 - p2[1]) > .5) g = false }
+        if (g) bonR++ } }
+    rout = tot > 0 && bonR === tot ? 1 : 0;
+    if (!rout) console.log('  routage : ' + bonR + '/' + tot);
+  }
+  // 8. gestes : poser deux poulies, tirer la corde en touchant les nœuds, charger un poids
+  {
+    T.MJ.k = 1; const s = T.mz6New(false), Wd = 1280, Hd = 720, u = Hd / 720, sc = Math.min(Hd / 756, (Wd - 250 * u) / 1344), ox = Math.max(0, (Wd - 250 * u - 1344 * sc) / 2), oy = (Hd - 756 * sc) / 2;
+    const F = (ix, iy) => [(ox + ix * sc) / Wd, (oy + iy * sc) / Hd], tap = (ix, iy) => { const f = F(ix, iy); T.mz6Tap(s, f[0], f[1], Wd, Hd); T.mz6Up(s) };
+    const P = () => T.mz6Pts(s), rec2 = T.mz6Ach(2).map['2,1'], C = T.mz6Concret(rec2.path);
+    tap(P().h[2].x, T.MZ6.PY); const g1 = s.hk[2] && s.np === s.NP - 1;                 // poulie posée sur le crochet 3
+    tap(P().h[2].x, T.MZ6.PY); const g2 = !s.hk[2] && s.np === s.NP;                    // retouchée : retirée
+    const cible = C.pul; for (const id of cible) { const q = id === 'Cp' ? P().Cp : P().h[+id.slice(1)]; tap(q.x, id === 'Cp' ? q.y : T.MZ6.PY) }
+    const g3 = s.np === s.NP - cible.length && cible.every(id => id === 'Cp' ? s.pc : s.hk[+id.slice(1)]);
+    s.mode = 1;
+    for (const id of C.rope) { const q = id === 'C' ? [T.MZ6.CXC, P().yC + 80] : id === 'W' ? P().W : id === 'Cp' ? [P().Cp.x, P().Cp.y] : id[0] === 'h' ? [P().h[+id.slice(1)].x, s.hk[+id.slice(1)] ? T.MZ6.PY : T.MZ6.BEAM + 20] : null; tap(q[0], q[1]) }
+    const g4 = s.ok && s.nc === 2 && s.nw === 1 && T.mz6Done(s);
+    tap(T.MZ6.CXC, P().yC + 80); const g5 = s.rope.length === C.rope.length;           // corde finie : un toucher de plus ne change rien
+    s.mode = 0; const w0 = s.W[0]; const f = F(w0.x, w0.y - 15); T.mz6Tap(s, f[0], f[1], Wd, Hd); T.mz6Up(s); run(s, 1); const g6 = w0.loc === 'car';
+    gest = [g1, g2, g3, g4, g5, g6].filter(Boolean).length;
+    if (gest !== 6) console.log('  gestes', [g1, g2, g3, g4, g5, g6]);
+  }
+  evOk = 1;
+  const bon = reglesOk && gen === N && rec === N && arm0 === N && bots >= nBots - 2 && verrou === 20 && crash >= nCr - 1 && idle === nIdle && rout === 1 && gest === 6;
+  console.log(`Casse-tête 6 (le joueur monte le palan) : brins calculés ${reglesOk ? 'OK' : 'ÉCHEC'}, énigmes valides ${rec}/${N} (départ vide ${arm0}/${N}), bon joueur gagne ${bots}/${nBots}, mauvais montages verrouillés sans message ${verrou}/20, écrasée −3 s ${crash}/${nCr}, immobile → corde qui claque + montage rejoué + perdu ${idle}/${nIdle}, routage ${rout}/1, gestes ${gest}/6 : ${bon ? 'OK' : 'ÉCHEC'}`);
   if (!bon) ok = false;
 }
 

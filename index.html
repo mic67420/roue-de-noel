@@ -278,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.213';
+const VERSION='3.214';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -2260,22 +2260,23 @@ function mjCasse4(me){
     intro:['Le laser !','Touche les miroirs : le rayon doit passer par chaque cristal 💎','Tous les voyants du coffre au vert, puis envoie-lui le rayon !']
   });
 }
-/* ============ CASSE-TÊTE 6 : « Le poids du cadeau » (v3.213, adultes seulement) — physique EN DIRECT ============
+/* ============ CASSE-TÊTE 6 : « Le poids du cadeau » (v3.214, adultes seulement) — LE JOUEUR MONTE LE PALAN LUI-MÊME ============
    Décor Gemini (assets/casse-tetes/c6_decor.jpg, 1344×756 : atelier de lutin, poutre en haut, établi en bas à gauche, socle en bas à droite) + la cage du
-   cadeau (c5_cage). Tout le reste est dessiné par le code : poulies, palans, renvois, cordes, poids, plateau, cran de sécurité.
-   PRINCIPE (physique vraie, aucun résultat écrit à l'avance, PAS de bouton Tester) : UNE corde relie le plateau (à gauche) à la cage (à droite) en passant
-   sur deux poulies fixes de la poutre. Même tension T partout. La cage pèse M (plaque) et est portée par nc brins ; le plateau (poids posés + pierre fixe
-   éventuelle) pèse mt et est porté par nw brins : un palan à n brins = n·T. Équilibre : M·nw = mt·nc. Force qui fait descendre la cage : F = M − mt·r (r = nc/nw).
-   Dynamique continue : a = G·(F ∓ frottement)/(M + mt·r²) − CV·v, frottement sec FK (cinétique) / FS (statique) : la balance réagit à chaque poids posé ou retiré.
-   LA CAGE EST VERROUILLÉE EN HAUT tant que le plateau ne l'a pas soulevée (mt·r ≥ M : « cran libéré ») ; ensuite tout est libre. Il faut POSER la cage sur
-   le socle en douceur : vitesse de contact ≤ VS = gagné ; plus vite = elle s'écrase (−3 s, le cran se remet). Le joueur dose en ajoutant / retirant des poids
-   PENDANT la descente. Les poulies (palans 1 à 3 brins, de chaque côté selon le niveau) ne se changent qu'avec la cage au cran. Les RENVOIS (poulies fixes qui
-   ne font que changer la direction de la corde) ne changent rien : ce sont des leurres. Niveau 2+ : pierre fixe sur le plateau (compte dans mt).
-   Fin de chrono (90 s) : 15 dernières secondes = la poutre se fend (sciure, éclats), la corde s'effiloche (fibres, grincements), tremblements ; à zéro la corde
-   CLAQUE, la cage s'écrase et le plateau tombe, puis la solution est rejouée toute seule (règle commune des casse-têtes), puis PERDU.
-   Chaque partie est tirée au hasard et vérifiée par simulation : au moins une solution qui pose la cage en douceur, jamais avec le même rapport de poulies qu'au départ. */
-const MZ6={IW:1344,IH:756,D:90,PEN:3,XA:610,XB:1100,PY:122,PR:24,BEAM:92,YC0:345,CH:190,AX:.515,AY:.105,YW0:430,WLIM:520,LAND:95,VS:60,
-  G:560,FK:.35,FS:.6,CV:.6,GR:1500,PLW:300,BENCH:552,SLOTS:[40,106,172,238,304,370,750,814,878],YOKE:70,SP:32,RS:16,YT:114};
+   cadeau (c5_cage). Tout le reste est dessiné par le code : poulies, corde, poids, plateau, chaîne, cran de sécurité.
+   PRINCIPE : la cage pend au plafond, retenue par une chaîne cadenassée ; le plateau est vide ; il n'y a AUCUNE poulie en place. Le joueur
+   (1) POSE des poulies prises dans la caisse (nombre limité) : 6 crochets sur la poutre (poulies fixes), une poulie mobile sur la cage, une sur le plateau ;
+   (2) TIRE LA CORDE en touchant dans l'ordre : la cage (ou le plateau, ou un crochet vide = point d'attache), puis chaque poulie voulue, puis l'autre bout ;
+   (3) CHARGE le plateau avec des poids (peu nombreux et lourds). Physique vraie (la même qu'en v3.213) : une corde, même tension T partout ; la cage (poids M)
+   est portée par nc brins, le plateau (poids mt) par nw brins ; équilibre M·nw = mt·nc ; r = nc/nw. Le cran se libère quand mt·r ≥ M ; il faut ensuite
+   enlever des poids pour poser la cage EN DOUCEUR sur le socle (vitesse ≤ VS = gagné ; plus vite = écrasée, −3 s, la cage remonte et se reverrouille).
+   BRINS : chaque tronçon de corde qui touche la cage (ou sa poulie mobile) et part vers un point fixe (poulie de crochet ou attache au plafond) porte la cage ;
+   idem pour le plateau. Un tronçon qui relie directement deux masses mobiles est interdit ; sans brin de chaque côté, rien ne peut débloquer la cage : elle
+   reste verrouillée SANS EXPLICATION. Seuls les montages à fort rapport r permettent de soulever la cage avec les poids disponibles (limités et lourds).
+   Fin de chrono (90 s) : 15 dernières secondes = poutre qui se fend, corde qui s'effiloche ; à zéro la corde CLAQUE, puis la solution (montage + poids) est
+   rejouée toute seule (règle commune des casse-têtes), puis PERDU. Chaque partie est tirée au hasard et vérifiée par énumération des montages possibles. */
+const MZ6={IW:1344,IH:756,D:90,PEN:3,BEAM:92,PY:122,PR:22,RM:18,CXC:1100,CXW:560,HX:[250,400,560,720,880,1010],
+  YC0:345,CH:190,AX:.515,AY:.105,YW0:430,WLIM:520,LAND:95,VS:60,
+  G:560,FK:.35,FS:.6,CV:.6,GR:1500,PLW:300,BENCH:552,SLOTS:[40,106,172,238,304,370,750,814,878],YOKE:70};
 const MZ6_COL=['#e8c040','#ec8a3c','#d9514a','#c45c9e','#6e6ed4','#3f9fd0','#3fb27f','#93b542','#b98560','#7f8e9c','#e8708f','#4fb8b8','#a67fe6','#d3a02e','#5a8f3c'];
 function mz6Geo(W,H){
   const u=H/720,sc=Math.min(H/MZ6.IH,(W-250*u)/MZ6.IW),ox=Math.max(0,(W-250*u-MZ6.IW*sc)/2),oy=(H-MZ6.IH*sc)/2;
@@ -2284,9 +2285,9 @@ function mz6Geo(W,H){
 function mz6WD(m){return{w:36+m*1.7,h:32+m*2.3}}
 function mz6Niveau(){
   const k=typeof MJK==='function'?MJK():1;
-  if(k>=1.5)return{lv:3,n:8,Mmax:60,cfgs:[[1,1],[2,1],[1,2],[2,2],[3,2],[2,3],[1,3],[3,3]],m0:true,rv:2,maxSol:8};
-  if(k>=1.2)return{lv:2,n:7,Mmax:40,cfgs:[[1,1],[2,1],[1,2],[2,2]],m0:true,rv:1,maxSol:6};
-  return{lv:1,n:5,Mmax:24,cfgs:[[1,1],[2,1]],m0:false,rv:0,maxSol:4};
+  if(k>=1.5)return{lv:3,NP:4,n:7,rmins:[3],m0:true,maxSol:4};
+  if(k>=1.2)return{lv:2,NP:3,n:6,rmins:[2,3],m0:true,maxSol:5};
+  return{lv:1,NP:2,n:5,rmins:[2],m0:false,maxSol:4};
 }
 /* ---- physique (la même pour le jeu et pour la vérification des énigmes) ---- */
 function mz6Move1(st,mt,r,h){   // un pas de calcul ; renvoie 'land' si la cage touche le socle
@@ -2308,7 +2309,84 @@ function mz6Sim(M,mt,nc,nw){   // lâchée depuis le haut, sans rien changer : t
   for(let i=0;i<120*18;i++)if(mz6Move1(st,mt,r,h)==='land')return{t:i*h,v:st.v};
   return null;
 }
+/* ---- le montage : nœuds de la corde ----
+   'C' = la cage, 'W' = le plateau, 'Cp' = poulie mobile de la cage, 'Wp' = poulie mobile du plateau, 'h0'..'h5' = crochets de la poutre
+   (avec une poulie = poulie fixe ; sans poulie = point d'attache de la corde au plafond). */
+function mz6Kind(id,hk,pc,pw){
+  if(id==='C')return{b:'c',p:false,ok:true};
+  if(id==='W')return{b:'w',p:false,ok:true};
+  if(id==='Cp')return{b:'c',p:true,ok:!!pc};
+  if(id==='Wp')return{b:'w',p:true,ok:!!pw};
+  const k=+id.slice(1);
+  return{b:'f',p:!!hk[k],ok:k>=0&&k<hk.length};
+}
+function mz6Eval(rope,hk,pc,pw){   // {ok,nc,nw} : nombre de brins qui portent la cage et le plateau
+  const n=rope.length,bad={ok:false,nc:0,nw:0};
+  if(n<2)return bad;
+  const K=rope.map(id=>mz6Kind(id,hk,pc,pw));
+  for(let i=0;i<n;i++){
+    if(!K[i].ok||rope.indexOf(rope[i])!==i)return bad;
+    if((i>0&&i<n-1)!==K[i].p)return bad;                 // les bouts : pas de poulie ; le milieu : que des poulies
+  }
+  let nc=0,nw=0;
+  for(let i=0;i<n-1;i++){
+    const a=K[i].b,b=K[i+1].b;
+    if(a==='f'&&b==='f')continue;                         // entre deux points fixes : rien ne bouge
+    if(a!=='f'&&b!=='f')return bad;                       // deux masses mobiles reliées directement : impossible
+    if((a==='f'?b:a)==='c')nc++;else nw++;
+  }
+  return nc>0&&nw>0?{ok:true,nc,nw}:bad;
+}
+const MZ6_ACH={};
+function mz6Ach(NP){   // tous les rapports (nc,nw) réalisables avec NP poulies, et le montage le plus économe pour chacun
+  if(MZ6_ACH[NP])return MZ6_ACH[NP];
+  const cl={C:'c',Cp:'c',W:'w',Wp:'w',P:'f',A:'f'},best={};
+  const ev=p=>{
+    let nc=0,nw=0;
+    for(let i=0;i<p.length-1;i++){
+      const a=cl[p[i]],b=cl[p[i+1]];
+      if(a==='f'&&b==='f')continue;
+      if(a!=='f'&&b!=='f')return null;
+      if((a==='f'?b:a)==='c')nc++;else nw++;
+    }
+    return nc&&nw?[nc,nw]:null;
+  };
+  const ext=p=>{
+    const np=p.filter(t=>t==='P'||t==='Cp'||t==='Wp').length;
+    for(const e of['C','W','A']){
+      if(e!=='A'&&p.includes(e))continue;
+      if(e==='A'&&p.filter(t=>t==='A').length>=2)continue;
+      const full=p.concat(e),r=ev(full);
+      if(r){const key=r[0]+','+r[1],cost=np*10+full.length,b=best[key];if(!b||cost<b.cost)best[key]={nc:r[0],nw:r[1],path:full,np,cost}}
+    }
+    if(np>=NP)return;
+    for(const m of['P','Cp','Wp']){if(m!=='P'&&p.includes(m))continue;ext(p.concat(m))}
+  };
+  for(const s0 of['C','W','A'])ext([s0]);
+  return MZ6_ACH[NP]={list:Object.keys(best).map(k=>best[k]),map:best};
+}
+function mz6Concret(path){   // montage abstrait → identifiants de nœuds (crochets répartis sur la poutre)
+  const nh=path.filter(t=>t==='P'||t==='A').length,pick={1:[3],2:[2,4],3:[1,3,5],4:[0,2,4,5]}[nh]||[0,1,2,3,4,5].slice(0,nh);
+  const first=path[0],asc=first==='W'||first==='Wp'||(first==='A'&&path[path.length-1]==='C');
+  const hs=asc?pick.slice():pick.slice().reverse();let i=0;
+  const rope=[],pul=[];
+  for(const t of path){
+    if(t==='P'){const id='h'+hs[i++];pul.push(id);rope.push(id)}
+    else if(t==='A')rope.push('h'+hs[i++]);
+    else{rope.push(t);if(t==='Cp'||t==='Wp')pul.push(t)}
+  }
+  return{rope,pul};
+}
 /* ---- énigme ---- */
+function mz6Cap(ms,m0){   // poids maximal que le plateau peut porter
+  const wd=m=>mz6WD(m).w+6,n=ms.length;let best=m0||0;
+  for(let k=0;k<(1<<n);k++){
+    let sm=m0||0,w=-6+(m0?wd(m0):0);
+    for(let i=0;i<n;i++)if(k>>i&1){sm+=ms[i];w+=wd(ms[i])}
+    if(w<=MZ6.PLW-20&&sm>best)best=sm;
+  }
+  return best;
+}
 function mz6Sols(M,ms,cfgs,m0){
   const out=[],n=ms.length,wd=m=>mz6WD(m).w+6,cache=[];
   for(let k=1;k<(1<<n);k++){
@@ -2317,7 +2395,7 @@ function mz6Sols(M,ms,cfgs,m0){
     cache.push({k,sm,cnt,fit:w<=MZ6.PLW-20});
   }
   for(const c of cfgs){
-    let arm=false;                                          // on doit pouvoir soulever la cage avec cette poulie
+    let arm=false;                                          // on doit pouvoir soulever la cage avec ce montage
     for(const q of cache)if(q.fit&&(m0+q.sm)*c[0]>=M*c[1]){arm=true;break}
     if(!arm)continue;
     for(const q of cache){
@@ -2331,54 +2409,78 @@ function mz6Sols(M,ms,cfgs,m0){
   return out;
 }
 function mz6Gen(P){
-  const pool=[1,2,3,4,5,6,7,8,9,10,12,14,15],R=Math.random,cfgs=P.cfgs;
-  for(let att=0;att<40000;att++){
-    const def=cfgs[Math.floor(R()*cfgs.length)];
+  const pool=[3,4,5,6,7,8,9,10,11,12,13,14,15],R=Math.random,A=mz6Ach(P.NP),cf=A.list.map(o=>[o.nc,o.nw]);
+  const rmin=P.rmins[Math.floor(R()*P.rmins.length)];
+  let rb=0;for(const c of cf){const r=c[0]/c[1];if(r<rmin-1e-9&&r>rb)rb=r}
+  for(let att=0;att<60000;att++){
     const ms=pool.slice().sort(()=>R()-.5).slice(0,P.n).sort((a,b)=>a-b);
     const m0=P.m0&&R()<.75?2+Math.floor(R()*5):0;
-    const M=6+Math.floor(R()*(P.Mmax-5));
-    const sols=mz6Sols(M,ms,cfgs,m0);
+    const cap=mz6Cap(ms,m0);
+    // trop léger pour soulever la cage avec un montage faible, assez lourd avec un bon montage
+    const lo=Math.floor(cap*rb)+1,hi=Math.floor(cap*rmin);
+    if(lo>hi)continue;
+    const M=lo+Math.floor(R()*(hi-lo+1));
+    const sols=mz6Sols(M,ms,cf,m0);
     if(!sols.length||sols.length>P.maxSol)continue;
-    const rd=def[0]/def[1];
-    if(sols.some(o=>Math.abs(o.nc/o.nw-rd)<1e-9))continue;   // le rapport de départ n'est jamais une solution : il faut agir sur les poulies
-    return{M,ms,def,cfgs,m0,sols};
+    if(sols.some(o=>o.nc/o.nw<rmin-1e-9))continue;
+    return{M,ms,m0,sols,ach:A,rmin,cap};
   }
   throw new Error('mz6Gen : aucune énigme trouvée');
 }
 function mz6New(easy){
   const P=mz6Niveau(),g=mz6Gen(P),R=Math.random;
   const W=g.ms.map((m,i)=>({id:i,m,loc:'bench',home:i,x:MZ6.SLOTS[i],y:MZ6.BENCH,vy:0,sett:true,tw:null,tx:MZ6.SLOTS[i],ty:MZ6.BENCH}));
-  const rv=P.rv===0?[]:P.rv===1?[{x:855,y:186,r:20,s:-1}]:[{x:760,y:188,r:20,s:-1},{x:855,y:124,r:16,s:1},{x:950,y:188,r:20,s:-1}];
   const cr=[];
-  for(const [bx,th] of [[MZ6.XA+(R()-.5)*70,.1],[855+(R()-.5)*120,.42],[MZ6.XB+(R()-.5)*70,.72]]){
+  for(const [bx,th] of [[300+(R()-.5)*60,.1],[640+(R()-.5)*120,.42],[980+(R()-.5)*60,.72]]){
     const pts=[[bx,40]];let x=bx,y=40;
     while(y<92){y+=7+R()*9;x+=(R()-.5)*20;pts.push([x,Math.min(y,92)])}
     cr.push({x:bx,th,pts,on:false});
   }
-  const S={easy:false,D:MZ6.D,t:0,al:0,bip:99,ev:[],done:0,M:g.M,W,car:[],nc:g.def[0],nw:g.def[1],cfgs:g.cfgs,lv:P.lv,m0:g.m0,rv,sols:g.sols,
-    nmaxC:Math.max(...g.cfgs.map(c=>c[0])),nmaxW:Math.max(...g.cfgs.map(c=>c[1])),
+  const S={easy:false,D:MZ6.D,t:0,al:0,bip:99,ev:[],done:0,M:g.M,W,car:[],lv:P.lv,m0:g.m0,sols:g.sols,ach:g.ach,NP:P.NP,np:P.NP,rmin:g.rmin,
+    hk:[false,false,false,false,false,false],pc:false,pw:false,rope:[],mode:0,ok:false,nc:1,nw:1,pk:0,lk:1,
     x:0,v:0,acc:0,armed:false,hold:false,crash:null,win:null,rev:null,snap:null,cut:false,hand:null,msg:null,fx:{sp:[],dust:[]},flash:0,shake:0,hint:0,
-    sw:0,swv:0,cd:0,cdv:0,btn:{},tm:0,cT:9,wT:9,crk:cr,cr:1.5,weak:null,st:null,pc:0,vmax:0};
+    sw:0,swv:0,cd:0,cdv:0,btn:{},tm:0,cT:9,wT:9,crk:cr,cr:1.5,weak:null,st:null,pc0:0,vmax:0};
   if(typeof window!=='undefined'&&window.MJ_TEST)window.MJ_TEST.ult6=S;   // pour les captures de contrôle
   return S;
 }
 /* ---- quantités ---- */
 function mz6Mt(s){let m=s.m0||0;for(const i of s.car)m+=s.W[i].m;return m}
-function mz6CxC(s){return MZ6.XB+MZ6.PR+(s.nc-1)*MZ6.SP/2}
-function mz6CxW(s){return MZ6.XA-MZ6.PR-(s.nw-1)*MZ6.SP/2}
-function mz6YW(s){return s.snap?s.snap.yw:MZ6.YW0-(s.nc/s.nw)*s.x}
+function mz6CxC(s){return MZ6.CXC}
+function mz6CxW(s){return MZ6.CXW}
+function mz6YW(s){
+  if(s.snap)return s.snap.yw;
+  const r=s.ok?s.nc/s.nw:1,yh=MZ6.YW0-r*s.x;
+  return MZ6.WLIM*(1-s.pk)+yh*s.pk;                       // sans corde tendue, le plateau repose sur le sol
+}
 function mz6Fits(s,w){
   let t=w.m>=0?mz6WD(w.m).w:0;
   if(s.m0)t+=mz6WD(s.m0).w+6;
   for(const i of s.car)t+=mz6WD(s.W[i].m).w+6;
   return t<=MZ6.PLW-20;
 }
-function mz6Pos(s){   // positions utiles aux gestes
-  const M=MZ6,x=s.x,yC=M.YC0+x,rC=yC+M.AY*M.CH,ybC=rC-30,rW=mz6YW(s)-M.YOKE,ybW=rW-30;
-  return{cxC:mz6CxC(s),cxW:mz6CxW(s),ybC,ybW,ghC:[M.XB+M.PR+(s.nc-1)*M.SP+34,ybC],ghW:[M.XA-M.PR-(s.nw-1)*M.SP-34,ybW]};
+function mz6Pts(s){   // positions des points d'accroche (coordonnées de l'image)
+  const Z=MZ6,yC=Z.YC0+s.x,yW=mz6YW(s),rW=yW-Z.YOKE,P={};
+  P.C=s.pc?[Z.CXC+36,yC+14]:[Z.CXC,yC+12];
+  P.Cp={x:Z.CXC-12,y:yC-20,r:Z.RM};
+  P.W=s.pw?[Z.CXW+36,rW+4]:[Z.CXW,rW];
+  P.Wp={x:Z.CXW-12,y:rW-22,r:Z.RM};
+  P.h=Z.HX.map((hx,k)=>s.hk[k]?{x:hx,y:Z.PY,r:Z.PR}:{x:hx,y:Z.BEAM+12,r:0});
+  P.yC=yC;P.yW=yW;P.rW=rW;
+  return P;
 }
 /* ---- actions ---- */
 function mz6Bloque(s){return s.done||s.win||s.rev||s.crash||s.snap}
+function mz6Done(s){const n=s.rope.length;return n>=2&&!mz6Kind(s.rope[n-1],s.hk,s.pc,s.pw).p}   // la corde est tirée jusqu'au bout
+function mz6Sync(s){   // recalcule le montage ; un montage modifié referme le cran
+  const e=mz6Eval(s.rope,s.hk,s.pc,s.pw);
+  s.ok=e.ok;s.nc=e.ok?e.nc:1;s.nw=e.ok?e.nw:1;
+  if(s.armed&&!s.rev&&s.x<.5&&Math.abs(s.v)<1){s.armed=false;s.x=0;s.v=0;s.acc=0}
+}
+function mz6EditOk(s){
+  if(mz6Bloque(s))return false;
+  if(s.armed&&(s.x>.5||Math.abs(s.v)>1)){s.msg={t:0,txt:'Remonte la cage au cran : pour changer le montage',col:'#ffe08a'};return false}
+  return true;
+}
 function mz6Move(s,w,on){   // un poids saute de l'établi au plateau (ou l'inverse)
   if(on){if(w.loc==='car')return;s.car.push(w.id);w.loc='car'}
   else{if(w.loc==='bench')return;s.car=s.car.filter(i=>i!==w.id);w.loc='bench'}
@@ -2388,23 +2490,34 @@ function mz6Clear(s){
   if(mz6Bloque(s))return;
   let k=0;for(const i of s.car.slice()){const w=s.W[i];w.tw=null;mz6Move(s,w,false);w.tw.t=-.07*k++}
 }
-function mz6Ok(s,a,b){return s.cfgs.some(c=>c[0]===a&&c[1]===b)}
-function mz6SetN(s,side,n){
-  if(side==='c'){s.nc=n;s.cT=0}else{s.nw=n;s.wT=0}
+function mz6SetPul(s,id,on){   // pose / retire une poulie (sans aucun contrôle : aussi utilisé par la solution rejouée)
+  const k=id[0]==='h'?+id.slice(1):-1,cur=id==='Cp'?s.pc:id==='Wp'?s.pw:s.hk[k];
+  if(!!cur===!!on)return;
+  if(id==='Cp')s.pc=on;else if(id==='Wp')s.pw=on;else s.hk[k]=on;
+  s.np+=on?-1:1;
+  if(s.rope.includes(id))s.rope=[];                         // la corde passait par là : elle tombe
   s.ev.push({k:'pose'});
+  mz6Sync(s);
 }
-function mz6Pul(s,side){
-  if(mz6Bloque(s))return;
-  if(s.armed&&(s.x>.5||Math.abs(s.v)>1)){s.msg={t:0,txt:'Remonte la cage au cran : pour changer de poulie',col:'#ffe08a'};return}
-  const nmax=side==='c'?s.nmaxC:s.nmaxW,cur=side==='c'?s.nc:s.nw;
-  for(let k=1;k<=nmax;k++){
-    const n=(cur-1+k)%nmax+1;
-    if(side==='c'?mz6Ok(s,n,s.nw):mz6Ok(s,s.nc,n)){
-      mz6SetN(s,side,n);
-      s.msg={t:0,txt:n+(n>1?' brins portent la '+(side==='c'?'cage':'charge'):' brin porte la '+(side==='c'?'cage':'charge')),col:'#ffe08a'};
-      return;
-    }
-  }
+function mz6Toggle(s,id){
+  if(!mz6EditOk(s))return;
+  const k=id[0]==='h'?+id.slice(1):-1,cur=id==='Cp'?s.pc:id==='Wp'?s.pw:s.hk[k];
+  if(!cur&&s.np<=0){s.msg={t:0,txt:'Plus de poulie dans la caisse !',col:'#ffe08a'};return}
+  mz6SetPul(s,id,!cur);
+}
+function mz6RopeTap(s,id){
+  if(!mz6EditOk(s))return false;
+  const K=mz6Kind(id,s.hk,s.pc,s.pw);
+  if(mz6Done(s)){s.msg={t:0,txt:'Efface la corde pour la refaire',col:'#ffe08a'};return false}
+  if(s.rope.includes(id))return false;
+  if(!s.rope.length&&K.p){s.msg={t:0,txt:'Commence par la cage, le plateau ou un crochet vide',col:'#ffe08a'};return false}
+  s.rope.push(id);s.ev.push({k:'noeud'});
+  mz6Sync(s);
+  return true;
+}
+function mz6ClearRope(s){
+  if(!mz6EditOk(s)||!s.rope.length)return;
+  s.rope=[];s.ev.push({k:'pose'});mz6Sync(s);
 }
 function mz6Land(s,v){   // la cage est posée (gagné, ou fin de la solution rejouée)
   s.v=0;s.x=MZ6.LAND;s.flash=.9;s.shake=.7;s.ev.push({k:'land'},{k:'fin'});
@@ -2428,7 +2541,9 @@ function mz6Boom(s,x,y,k){
 }
 function mz6Phys(s,dt){
   if(s.hold||s.win||s.crash||s.snap||s.done||(s.rev&&s.rev.fin))return;
-  const mt=mz6Mt(s),r=s.nc/s.nw;
+  const mt=mz6Mt(s);
+  if(!s.ok){s.armed=false;s.x=0;s.v=0;s.acc=0;return}     // montage incomplet ou impossible : la cage reste verrouillée, sans rien dire
+  const r=s.nc/s.nw;
   if(!s.armed){
     s.x=0;s.v=0;s.acc=0;
     if(mt*r>=s.M-1e-9){s.armed=true;s.ev.push({k:'cran'});s.msg={t:0,txt:'Cran libéré !  La cage est libre',col:'#9dffb0'}}
@@ -2440,22 +2555,53 @@ function mz6Phys(s,dt){
 }
 /* ---- gestes (coordonnées image = écran → image) ---- */
 function mz6In(b,px,py){return b&&px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h}
-function mz6Tap(s,fx,fy,W,H){
-  if(mz6Bloque(s))return;
-  const G=mz6Geo(W,H),px=fx*W,py=fy*H,ix=(px-G.ox)/G.sc,iy=(py-G.oy)/G.sc;
-  if(mz6In(s.btn.clear,px,py)){mz6Clear(s);return}
+function mz6NodeAt(s,ix,iy){   // nœud de corde touché (poulies d'abord, puis points d'attache, cage, plateau)
+  const Z=MZ6,P=mz6Pts(s),d=(x,y)=>Math.hypot(ix-x,iy-y);
+  let best=null,bd=1e9;
+  const tryN=(id,x,y,R)=>{const q=d(x,y);if(q<R&&q<bd){bd=q;best=id}};
+  for(let k=0;k<6;k++){const h=P.h[k];if(s.hk[k])tryN('h'+k,h.x,h.y,h.r+24);else if(Math.abs(ix-h.x)<36&&iy<Z.BEAM+70&&iy>Z.BEAM-40)tryN('h'+k,h.x,iy,99)}
+  if(s.pc)tryN('Cp',P.Cp.x,P.Cp.y,P.Cp.r+24);
+  if(s.pw)tryN('Wp',P.Wp.x,P.Wp.y,P.Wp.r+24);
+  if(best)return best;
+  const dw=Z.CH*.695;
+  if(Math.abs(ix-Z.CXC)<dw/2+10&&iy>P.yC-34&&iy<P.yC+Z.CH)return'C';
+  if(d(P.W[0],P.W[1])<46)return'W';
+  return null;
+}
+function mz6SlotAt(s,ix,iy){
+  const P=mz6Pts(s);
+  for(let k=0;k<6;k++)if(Math.hypot(ix-P.h[k].x,iy-MZ6.PY)<44)return'h'+k;
+  if(Math.hypot(ix-P.Cp.x,iy-P.Cp.y)<46)return'Cp';
+  if(Math.hypot(ix-P.Wp.x,iy-P.Wp.y)<46)return'Wp';
+  return null;
+}
+function mz6Grab(s,ix,iy){
   for(let i=s.W.length-1;i>=0;i--){
     const w=s.W[i],d=mz6WD(w.m);
     if(w.tw&&w.tw.t<.2)continue;
     if(Math.abs(ix-w.x)<d.w/2+12&&iy<w.y+12&&iy>w.y-d.h-14){
       w.tw=null;s.hand={id:w.id,gx:ix-w.x,gy:iy-w.y,x0:ix,y0:iy,moved:false,from:w.loc};
       if(w.loc==='car')s.car=s.car.filter(j=>j!==w.id);
-      w.loc='hand';w.sett=false;w.vy=0;return;
+      w.loc='hand';w.sett=false;w.vy=0;return true;
     }
   }
-  const P=mz6Pos(s);
-  if(s.nmaxC>1&&Math.hypot(ix-P.ghC[0],iy-P.ghC[1])<46)return mz6Pul(s,'c');
-  if(s.nmaxW>1&&Math.hypot(ix-P.ghW[0],iy-P.ghW[1])<46)return mz6Pul(s,'w');
+  return false;
+}
+function mz6Tap(s,fx,fy,W,H){
+  if(mz6Bloque(s))return;
+  const G=mz6Geo(W,H),px=fx*W,py=fy*H,ix=(px-G.ox)/G.sc,iy=(py-G.oy)/G.sc,B=s.btn;
+  if(mz6In(B.clear,px,py)){mz6Clear(s);return}
+  if(mz6In(B.m0,px,py)){s.mode=0;return}
+  if(mz6In(B.m1,px,py)){s.mode=1;return}
+  if(mz6In(B.rope,px,py)){mz6ClearRope(s);return}
+  if(s.mode===1){
+    const id=mz6NodeAt(s,ix,iy);
+    if(id){mz6RopeTap(s,id);return}
+    mz6Grab(s,ix,iy);return;
+  }
+  if(mz6Grab(s,ix,iy))return;
+  const id=mz6SlotAt(s,ix,iy);
+  if(id)mz6Toggle(s,id);
 }
 function mz6Drag(s,fx,fy,W,H){
   const h=s.hand;if(!h)return;
@@ -2474,28 +2620,37 @@ function mz6Up(s){
   if(!h.moved)w.tw={t:0,x0:w.x,y0:w.y};
 }
 function mz6Clavier(s,key){if(key==='Backspace')mz6Clear(s)}
-/* ---- solution rejouée à la fin du chrono ---- */
+/* ---- solution rejouée à la fin du chrono (montage + poids) ---- */
 function mz6Plan(s){
   let best=null;
   for(const o of s.sols){
-    const st=[];
-    if(s.nc!==o.nc)st.push({k:'pul',side:'c',n:o.nc});
-    if(s.nw!==o.nw)st.push({k:'pul',side:'w',n:o.nw});
-    for(const w of s.W){const want=(o.mask>>w.id&1)===1,has=w.loc==='car'||w.loc==='hand';if(has&&!want)st.push({k:'wt',id:w.id,on:false})}
-    for(const w of s.W){const want=(o.mask>>w.id&1)===1,has=w.loc==='car'||w.loc==='hand';if(want&&!has)st.push({k:'wt',id:w.id,on:true})}
-    if(!best||st.length<best.length)best=st;
+    const st=[],rec=s.ach.map[o.nc+','+o.nw];
+    if(!(s.ok&&s.nc===o.nc&&s.nw===o.nw)){
+      const C=mz6Concret(rec.path);
+      st.push({k:'reset',d:.7});
+      for(const id of C.pul)st.push({k:'pul',id,d:.5});
+      for(const id of C.rope)st.push({k:'node',id,d:.32});
+    }
+    for(const w of s.W){const want=(o.mask>>w.id&1)===1,has=w.loc==='car'||w.loc==='hand';if(has&&!want)st.push({k:'wt',id:w.id,on:false,d:.5})}
+    for(const w of s.W){const want=(o.mask>>w.id&1)===1,has=w.loc==='car'||w.loc==='hand';if(want&&!has)st.push({k:'wt',id:w.id,on:true,d:.5})}
+    const cost=st.reduce((a,e)=>a+(e.d||.5),0);
+    if(!best||cost<best.cost)best={st,cost};
   }
-  return best;
+  return best?best.st:[];
 }
 function mz6Step(s,e){
-  if(e.k==='pul')mz6SetN(s,e.side,e.n);
+  if(e.k==='reset'){
+    for(const id of['Cp','Wp','h0','h1','h2','h3','h4','h5'])mz6SetPul(s,id,false);
+    s.rope=[];mz6Sync(s);
+  }else if(e.k==='pul')mz6SetPul(s,e.id,true);
+  else if(e.k==='node'){s.rope.push(e.id);s.ev.push({k:'noeud'});mz6Sync(s)}
   else{const w=s.W[e.id];if(w.loc==='hand'){w.loc='bench';s.hand=null}mz6Move(s,w,e.on)}
 }
 function mz6RevMaj(s,dt){
   const R=s.rev;R.t+=dt;
   if(R.fin){R.ft+=dt;if(R.ft>2.4)s.done='temps';return}
   if(R.t<0)return;
-  if(R.k<R.plan.length){mz6Step(s,R.plan[R.k++]);R.t=-.55;return}
+  if(R.k<R.plan.length){const e=R.plan[R.k++];mz6Step(s,e);R.t=-(e.d||.5);return}
   if(!R.go){R.go=true;s.hold=false;s.armed=true;R.gt=0;s.msg={t:0,txt:'Voilà comment faire :  la cage descend doucement',col:'#ffe08a'}}
   else{R.gt+=dt;if(R.gt>40)mz6Touch(s,true)}   // sécurité
 }
@@ -2518,7 +2673,7 @@ function mz6SnapMaj(s,dt){
     S.t1+=dt;const k=Math.min(1,S.t1/1.1),e=k*k*(3-2*k);
     s.x=S.xS*(1-e);S.yw=S.yS+(Z.YW0-S.yS)*e;
     if(k>=1){
-      s.snap=null;s.cut=false;s.x=0;s.v=0;s.armed=true;s.hold=true;s.flash=.8;s.ev.push({k:'pose'});
+      s.snap=null;s.cut=false;s.x=0;s.v=0;s.armed=true;s.hold=true;s.flash=.8;s.pk=1;s.ev.push({k:'pose'});
       s.rev={plan:mz6Plan(s),k:0,t:-.9,fin:false,ft:0,go:false,gt:0};
     }
   }
@@ -2555,8 +2710,10 @@ function mz6Update(s,dt){
   F.sp=F.sp.filter(p=>p.age<p.life);if(F.sp.length>600)F.sp.splice(0,F.sp.length-600);
   for(const p of F.dust){p.age+=dt;p.vy+=(p.k===1?240:520)*dt;p.vx*=1-1.2*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
   F.dust=F.dust.filter(p=>p.age<p.life);if(F.dust.length>420)F.dust.splice(0,F.dust.length-420);
-  // plateau : petit ressort quand un poids tombe dessus
+  // plateau : petit ressort quand un poids tombe dessus ; la corde tendue le soulève, la chaîne de la cage se détend
   s.cd+=s.cdv*dt;s.cdv+=(-140*s.cd-9*s.cdv)*dt;
+  s.pk+=((s.ok?1:0)-s.pk)*Math.min(1,dt*4);
+  s.lk+=((s.armed?0:1)-s.lk)*Math.min(1,dt*6);
   // balancement de la cage : il suit les à-coups
   s.swv+=(-90*s.sw-3.5*s.swv-(s.acc||0)*.00012)*dt;s.sw+=s.swv*dt;s.sw=Math.max(-.07,Math.min(.07,s.sw));
   mz6Poids(s,dt);
@@ -2601,7 +2758,6 @@ function mz6Poids(s,dt){
     }
   }
 }
-/* ---- la corde : routage exact autour des poulies (tangentes) ---- */
 function mz6TanPC(P,C){   // point → cercle : angle du point de contact
   const dx=C.x-P[0],dy=C.y-P[1],L=Math.hypot(dx,dy),th=Math.atan2(dy,dx),al=Math.asin(Math.min(1,C.r/L)),len=Math.sqrt(Math.max(0,L*L-C.r*C.r));
   for(const sg of[1,-1]){
@@ -2628,43 +2784,57 @@ function mz6TanCC(A,B){   // cercle → cercle : [angle sur A, angle sur B]
   }
   return[th,th];
 }
-function mz6Rig(s){
-  const M=MZ6,SP=M.SP,RS=M.RS,PR=M.PR,x=s.x,nc=s.nc,nw=s.nw,r=nc/nw,xw=r*x,FL=nc*x;
-  const yC=M.YC0+x,rC=yC+M.AY*M.CH,ybC=rC-30,yW=mz6YW(s),rW=yW-M.YOKE,ybW=rW-30,top=M.BEAM+6;
-  const wx=k=>M.XA-PR-k*SP,cx=k=>M.XB+PR+k*SP;
-  const spW=j=>FL-2*xw*Math.ceil(j/2),spC=k=>FL-2*x*Math.ceil(k/2);
-  const nodes=[];
-  nodes.push({p:[wx(nw-1),nw%2?(nw===1?rW:ybW+10):top],fo:spW(nw-1)});
-  for(let j=nw-2;j>=0;j--){const low=j%2===0;nodes.push({x:(wx(j)+wx(j+1))/2,y:low?ybW:M.YT,r:RS,s:low?-1:1,fo:spW(j),low,rel:low?spW(j)-xw:spW(j),id:'w'+j})}
-  nodes.push({x:M.XA,y:M.PY,r:PR,s:1,fo:FL,rel:FL,id:'XA',big:1});
-  for(const q of s.rv)nodes.push({x:q.x,y:q.y,r:q.r,s:q.s,fo:FL,rel:FL,id:'rv',ren:1});
-  nodes.push({x:M.XB,y:M.PY,r:PR,s:1,fo:FL,rel:FL,id:'XB',big:1});
-  for(let k=0;k<=nc-2;k++){const low=k%2===0;nodes.push({x:(cx(k)+cx(k+1))/2,y:low?ybC:M.YT,r:RS,s:low?-1:1,fo:spC(k+1),low,rel:low?spC(k)-x:spC(k),id:'c'+k})}
-  nodes.push({p:[cx(nc-1),nc%2?(nc===1?rC:ybC+10):top]});
-  const N=nodes.length;
+/* ---- la corde : routage exact autour des poulies (tangentes) ---- */
+function mz6NodeDef(s,P,id){
+  if(id==='C')return{p:P.C};
+  if(id==='W')return{p:P.W};
+  if(id==='Cp'||id==='Wp'){const q=P[id];return{x:q.x,y:q.y,r:q.r}}
+  const k=+id.slice(1),h=P.h[k];
+  return s.hk[k]?{x:h.x,y:h.y,r:h.r}:{p:[h.x,h.y+2]};
+}
+function mz6Route(s,P,seq,partial){   // segments de la corde, angles des poulies, point faible
+  const nodes=seq.map(id=>Object.assign({id},mz6NodeDef(s,P,id)));
+  if(partial&&nodes.length){const l=nodes[nodes.length-1];if(!l.p)nodes.push({id:'',p:[l.x+8,l.y+l.r+95]})}   // bout libre qui pend
+  const N=nodes.length;if(N<2)return null;
+  const cen=n=>n.p||[n.x,n.y];
+  for(let i=0;i<N;i++){
+    const c=nodes[i];if(c.p)continue;
+    if(i>0&&i<N-1){
+      const a=cen(nodes[i-1]),b=cen(nodes[i+1]),cr=(c.x-a[0])*(b[1]-c.y)-(c.y-a[1])*(b[0]-c.x);
+      c.s=Math.abs(cr)>1?(cr>0?1:-1):(c.id[0]==='h'?1:-1);
+    }else c.s=1;
+  }
   for(let i=0;i<N-1;i++){
     const A=nodes[i],B=nodes[i+1];
     if(A.p&&!B.p)B.nIn=mz6TanPC(A.p,B);
     else if(!A.p&&B.p)A.nOut=mz6TanCP(A,B.p);
     else if(!A.p&&!B.p){const t=mz6TanCC(A,B);A.nOut=t[0];B.nIn=t[1]}
   }
-  const TP=2*Math.PI,segs=[];let weak=null,wl=0;
+  const TP=2*Math.PI;
   for(const c of nodes){
-    if(c.p)continue;
+    if(c.p||c.nIn===undefined||c.nOut===undefined){if(!c.p){c.sw=0;c.P1=c.P2=[c.x,c.y]}continue}
     c.sw=c.s>0?(((c.nOut-c.nIn)%TP)+TP)%TP:(((c.nIn-c.nOut)%TP)+TP)%TP;
     if(c.sw>TP-1e-3)c.sw=0;
     c.P1=[c.x+c.r*Math.cos(c.nIn),c.y+c.r*Math.sin(c.nIn)];c.P2=[c.x+c.r*Math.cos(c.nOut),c.y+c.r*Math.sin(c.nOut)];
   }
+  // déplacement de la corde le long de chaque brin (le début est soit fixe, soit lié à une masse) → défilement et rotation des poulies
+  const x=s.x,xw=s.ok?x*s.nc/s.nw:0,dy=id=>id==='C'||id==='Cp'?x:id==='W'||id==='Wp'?-xw:0;
+  const dirY=i=>{const a=cen(nodes[i]),b=cen(nodes[i+1]),L=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return(b[1]-a[1])/L};
+  const u=[dy(nodes[0].id)*dirY(0)],ang={};
+  for(let i=1;i<N-1;i++){
+    const c=nodes[i],mob=c.id==='Cp'||c.id==='Wp',vi=mob?dy(c.id)*dirY(i-1):0,vo=mob?dy(c.id)*dirY(i):0;
+    u[i]=u[i-1]-vi+vo;
+    if(!c.p)ang[c.id]=c.s*(u[i-1]-vi)/c.r;
+  }
+  const segs=[];let weak=null,wl=0;
   for(let i=0;i<N-1;i++){
     const A=nodes[i],B=nodes[i+1],a=A.p||A.P2,b=B.p||B.P1;
-    segs.push({t:'l',x1:a[0],y1:a[1],x2:b[0],y2:b[1],fl:A.fo});
+    segs.push({t:'l',x1:a[0],y1:a[1],x2:b[0],y2:b[1],fl:u[i]||0});
     const L=Math.hypot(b[0]-a[0],b[1]-a[1]);
-    if(L>wl&&!A.p&&!B.p&&A.big&&(B.big||B.ren)||(L>wl&&A.ren&&B.big)){wl=L;weak={x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,ang:Math.atan2(b[1]-a[1],b[0]-a[0])}}
-    if(!B.p&&B.sw>1e-3)segs.push({t:'a',cx:B.x,cy:B.y,r:B.r,a0:B.nIn,a1:B.nOut,ccw:B.s<0,fl:B.fo});
+    if(L>wl&&B.id!==''){wl=L;weak={x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,ang:Math.atan2(b[1]-a[1],b[0]-a[0])}}
+    if(!B.p&&B.sw>1e-3)segs.push({t:'a',cx:B.x,cy:B.y,r:B.r,a0:B.nIn,a1:B.nOut,ccw:B.s<0,fl:u[i]||0});
   }
-  if(!weak){const sg=segs.filter(q=>q.t==='l').sort((p,q)=>Math.hypot(q.x2-q.x1,q.y2-q.y1)-Math.hypot(p.x2-p.x1,p.y2-p.y1))[0];if(sg)weak={x:(sg.x1+sg.x2)/2,y:(sg.y1+sg.y2)/2,ang:Math.atan2(sg.y2-sg.y1,sg.x2-sg.x1)}}
-  s.weak=weak;
-  return{nodes,segs,yC,rC,ybC,yW,rW,ybW,cxC:(cx(0)+cx(nc-1))/2,cxW:(wx(0)+wx(nw-1))/2,wx,cx,FL,top};
+  return{nodes,segs,weak,ang};
 }
 /* ---- dessin ---- */
 function mz6Fond(s,W,H){
@@ -2780,6 +2950,36 @@ function mz6Queues(g,x0,y0,tm,sg){   // deux bouts de corde qui pendent et se ba
     g.beginPath();g.moveTo(x0,y0);g.bezierCurveTo(x0+sg*10,y0+40,x0+sg*(24+Math.sin(tm*5)*14),y0+80,x0+sg*(10+Math.sin(tm*4+1)*22),y0+120);g.stroke();
   }
   g.restore();
+}function mz6Chain(g,x,y0,y1,a,tm,cut){   // la chaîne cadenassée qui retient la cage au plafond
+  g.save();g.globalAlpha=a;g.lineCap='round';
+  const n=Math.max(2,Math.floor((y1-y0)/14)),dy=(y1-y0)/n;
+  for(let i=0;i<n;i++){
+    const y=y0+(i+.5)*dy,f=i%2===0;
+    g.beginPath();
+    if(f)g.ellipse(x,y,7.5,8.5,0,0,6.283);else{g.moveTo(x,y-9);g.lineTo(x,y+9)}
+    g.strokeStyle='#17140f';g.lineWidth=f?6.5:7;g.stroke();
+    g.strokeStyle=f?'#9a9086':'#6c645a';g.lineWidth=f?3:3.4;g.stroke();
+  }
+  const ym=(y0+y1)/2;
+  g.fillStyle='rgba(20,12,4,.3)';rrect(g,x-18,ym-9,40,36,6);g.fill();
+  g.strokeStyle='#17140f';g.lineWidth=7;g.beginPath();g.arc(x,ym-6,11,Math.PI,0);g.stroke();
+  g.strokeStyle='#b9b2a6';g.lineWidth=3.4;g.beginPath();g.arc(x,ym-6,11,Math.PI,0);g.stroke();
+  const gd=g.createLinearGradient(0,ym-8,0,ym+22);gd.addColorStop(0,'#e3c47e');gd.addColorStop(1,'#a67c3c');
+  g.fillStyle=gd;rrect(g,x-20,ym-8,40,32,7);g.fill();g.lineWidth=3;g.strokeStyle='#2a1c10';g.stroke();
+  const on=Math.floor(tm*2.5)%2===0;
+  g.fillStyle=on?'#ff5a46':'#7a1c12';g.beginPath();g.arc(x,ym+6,4.6,0,6.283);g.fill();g.fillRect(x-1.8,ym+8,3.6,8);
+  g.restore();
+}
+function mz6Badge(g,x,y,n,col){
+  g.save();g.fillStyle='rgba(35,22,8,.92)';g.beginPath();g.arc(x,y,13,0,6.283);g.fill();g.lineWidth=2.4;g.strokeStyle=col||'#ffd679';g.stroke();
+  g.fillStyle='#ffe9a8';g.font='bold 17px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(n),x,y+1);g.restore();
+}
+function mz6Ring(g,x,y,R,tm,col,txt){   // anneau pointillé qui pulse : « touche ici »
+  const pu=.5+.5*Math.sin(tm*4.5);
+  g.save();g.globalAlpha=.55+.45*pu;g.strokeStyle=col||'#fff3c8';g.lineWidth=3.6;g.setLineDash([9,7]);g.lineDashOffset=-tm*16;
+  g.beginPath();g.arc(x,y,R,0,6.283);g.stroke();g.setLineDash([]);
+  if(txt){g.fillStyle=col||'#fff3c8';g.font='bold 24px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,x,y+1)}
+  g.restore();
 }
 function mz6Draw(g,s,W,H,tm){
   const G=mz6Geo(W,H),M=MZ6,u=G.u;s.tm=tm;
@@ -2788,19 +2988,22 @@ function mz6Draw(g,s,W,H,tm){
   g.drawImage(mz6Fond(s,W,H),0,0);
   g.save();g.translate(G.ox,G.oy);g.scale(G.sc,G.sc);
   const cage=MJ.img.c5_cage,gl=s.win?Math.min(1,s.win.t*1.5):(s.rev&&s.rev.fin?1:0);
-  const rig=mz6Rig(s),nc=s.nc,nw=s.nw,x=s.x,yC=rig.yC,rC=rig.rC,yW=rig.yW,rW=rig.rW,cxC=rig.cxC,cxW=rig.cxW,r=nc/nw;
+  const P=mz6Pts(s),cxC=M.CXC,cxW=M.CXW,x=s.x,yC=P.yC,rC=yC+M.AY*M.CH,yW=P.yW,rW=P.rW,nc=s.nc,nw=s.nw,r=nc/nw;
   const dw=M.CH*(cage&&cage.naturalWidth?cage.naturalWidth/cage.naturalHeight:.695);
-  const moving=s.armed&&Math.abs(s.v)>3&&!s.win&&!s.cut;
-  // ---- poutre qui se fend
+  const moving=s.armed&&Math.abs(s.v)>3&&!s.win&&!s.cut&&s.ok;
   if(s.al>0)mz6Cracks(g,s);
-  // ---- supports des poulies, des renvois, des palans fixes
+  // ---- crochets de la poutre : attache vide ou poulie fixe
   const ancre=(px)=>{g.fillStyle='#2b251e';g.beginPath();g.arc(px,M.BEAM+7,6.5,0,6.283);g.fill();g.fillStyle='#c9a05a';g.beginPath();g.arc(px,M.BEAM+7,2.8,0,6.283);g.fill()};
-  for(const px of [M.XA,M.XB]){g.fillStyle='#2b251e';g.fillRect(px-4.5,M.BEAM-2,9,M.PY-M.BEAM+2);g.fillStyle='#4b4338';g.fillRect(px-4.5,M.BEAM-2,3,M.PY-M.BEAM+2)}
-  for(const q of s.rv){g.fillStyle='#2b251e';g.fillRect(q.x-3.5,M.BEAM-2,7,q.y-M.BEAM+2);g.fillStyle='#4b4338';g.fillRect(q.x-3.5,M.BEAM-2,2.5,q.y-M.BEAM+2)}
-  for(const c of rig.nodes){
-    if(c.p){if(c.p[1]===rig.top)ancre(c.p[0]);continue}
-    if(!c.low&&(c.id[0]==='w'||c.id[0]==='c')){g.strokeStyle='#2b251e';g.lineWidth=4.5;g.beginPath();g.moveTo(c.x,M.BEAM);g.lineTo(c.x,c.y);g.stroke();ancre(c.x)}
+  for(let k=0;k<6;k++){
+    const px=M.HX[k];
+    if(s.hk[k]){g.fillStyle='#2b251e';g.fillRect(px-4.5,M.BEAM-2,9,M.PY-M.BEAM+2);g.fillStyle='#4b4338';g.fillRect(px-4.5,M.BEAM-2,3,M.PY-M.BEAM+2)}
+    else{
+      g.strokeStyle='#2b251e';g.lineWidth=5;g.beginPath();g.arc(px,M.BEAM+14,7.5,0,6.283);g.stroke();
+      g.strokeStyle='#c9a05a';g.lineWidth=2;g.beginPath();g.arc(px,M.BEAM+14,7.5,.4,2.8);g.stroke();ancre(px);
+    }
   }
+  // ---- la chaîne cadenassée qui suspend la cage au plafond
+  if(!s.cut&&s.lk>.03)mz6Chain(g,cxC,M.BEAM+6,rC+2,Math.min(1,s.lk),tm);
   // ---- cran de sécurité : deux équerres qui retiennent la cage en haut
   {
     const lamp=s.armed?'#5dff8a':(Math.floor(tm*3)%2?'#ff5a46':'#8a2418');
@@ -2810,42 +3013,62 @@ function mz6Draw(g,s,W,H,tm){
   }
   // ---- ombre au sol sous la cage
   {const k=Math.min(1,Math.max(0,x)/M.LAND);g.fillStyle='rgba(20,14,6,'+(.18+.2*k)+')';g.beginPath();g.ellipse(cxC+4,636,dw*.5,11,0,0,6.283);g.fill()}
-  // ---- les blocs des palans (barre + tige jusqu'au crochet)
-  const bloc=(n,x0,x1,yb,xc,yh)=>{
-    if(n<2)return;
-    g.strokeStyle='#2b251e';g.lineWidth=7;g.lineCap='round';g.beginPath();g.moveTo(x0-10,yb);g.lineTo(x1+10,yb);g.stroke();
-    g.lineWidth=5;g.beginPath();g.moveTo(xc,yb);g.lineTo(xc,yh);g.stroke();
-    g.strokeStyle='#8a7a5a';g.lineWidth=2;g.beginPath();g.moveTo(x0-8,yb-2);g.lineTo(x1+8,yb-2);g.stroke();
+  // ---- tiges des poulies mobiles
+  g.strokeStyle='#2b251e';g.lineWidth=5;g.lineCap='round';
+  if(s.pc){g.beginPath();g.moveTo(P.Cp.x,P.Cp.y);g.lineTo(cxC,yC+14);g.stroke()}
+  if(s.pw){g.beginPath();g.moveTo(P.Wp.x,P.Wp.y);g.lineTo(cxW,rW+2);g.stroke()}
+  // ---- corde (ou bouts pendus après la rupture)
+  let rig=null;
+  if(s.rope.length>=2)rig=mz6Route(s,P,s.rope,!mz6Done(s));
+  s.weak=rig?rig.weak:null;
+  if(!s.cut){if(rig)mz6Rope(g,s,rig,tm)}
+  else if(s.weak){mz6Queues(g,s.weak.x-6,s.weak.y+4,tm,-1);mz6Queues(g,s.weak.x+6,s.weak.y+4,tm,1)}
+  // ---- poulies posées
+  const pul=(id,q)=>{
+    const a=Math.min(1,(id==='Cp'?s.cT:id==='Wp'?s.wT:9)*4);if(a<1){g.save();g.globalAlpha=a}
+    const ang=rig&&rig.ang[id]!==undefined&&!s.cut?rig.ang[id]:(s.cut?tm*8:0);
+    mz6Pulley(g,q.x,q.y,q.r,ang,true);if(a<1)g.restore();
   };
-  bloc(nc,rig.cx(0),rig.cx(nc-1),rig.ybC,cxC,rC);
-  bloc(nw,rig.wx(nw-1),rig.wx(0),rig.ybW,cxW,rW);
-  // ---- corde (ou bouts de corde pendus après la rupture)
-  if(!s.cut){mz6Rope(g,s,rig,tm)}
-  else{mz6Queues(g,M.XA-6,M.PY+12,tm,-1);mz6Queues(g,M.XB+6,M.PY+12,tm,1)}
-  // ---- poulies (fixes, renvois, mobiles)
-  for(const c of rig.nodes){
-    if(c.p)continue;
-    const T=c.id[0]==='w'?s.wT:c.id[0]==='c'?s.cT:9,a=Math.min(1,T*5),ang=c.s*c.rel/c.r;
-    if(a<1){g.save();g.globalAlpha=a}
-    mz6Pulley(g,c.x,c.y,c.r,s.cut?tm*8*c.s:ang,true);
-    if(a<1)g.restore();
-  }
-  if(!s.cut)mz6Fray(g,s,tm);
-  // ---- poulies fantômes : on peut changer de palan (cage au cran seulement)
+  for(let k=0;k<6;k++)if(s.hk[k])pul('h'+k,P.h[k]);
+  if(s.pc)pul('Cp',P.Cp);
+  if(s.pw)pul('Wp',P.Wp);
+  if(rig&&!s.cut)mz6Fray(g,s,tm);
+  // ---- œillets où la corde s'attache à la cage et au plateau
+  for(const q of[P.C,P.W]){g.fillStyle='#2b251e';g.beginPath();g.arc(q[0],q[1],8,0,6.283);g.fill();g.fillStyle='#c9a05a';g.beginPath();g.arc(q[0],q[1],3.4,0,6.283);g.fill()}
+  // ---- aides : emplacements de poulies (mode 🔧) ou nœuds à toucher (mode 🪢)
   if(!mz6Bloque(s)){
-    const pu=.5+.5*Math.sin(tm*4),okp=!s.armed||(s.x<.5&&Math.abs(s.v)<1);
-    const gh=(p,n,nmax)=>{g.save();g.globalAlpha=(okp?.6+.4*pu:.25);g.strokeStyle='#fff3c8';g.lineWidth=3.5;g.setLineDash([9,7]);g.lineDashOffset=-tm*14;g.beginPath();g.arc(p[0],p[1],RSG(),0,6.283);g.stroke();g.setLineDash([]);
-      g.fillStyle='rgba(255,243,200,.95)';g.font='bold 26px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillText(n<nmax?'+':'↺',p[0],p[1]+1);g.restore()};
-    const RSG=()=>M.RS+6,P=mz6Pos(s);
-    if(s.nmaxC>1)gh(P.ghC,nc,s.nmaxC);
-    if(s.nmaxW>1)gh(P.ghW,nw,s.nmaxW);
+    if(s.mode===0){
+      const slot=(id,q,on)=>{
+        if(on){g.save();g.globalAlpha=.5;mz6Ring(g,q.x,q.y,q.r+8,tm*.4,'#9fd8ff');g.restore()}
+        else mz6Ring(g,q.x,q.y,(q.r||18)+8,tm,s.np>0?'#fff3c8':'#8a8070','+');
+      };
+      for(let k=0;k<6;k++)slot('h'+k,{x:M.HX[k],y:M.PY,r:M.PR},s.hk[k]);
+      slot('Cp',P.Cp,s.pc);slot('Wp',P.Wp,s.pw);
+    }else if(!mz6Done(s)){
+      const used=s.rope,cand=[];
+      for(let k=0;k<6;k++){const h=P.h[k];if(!used.includes('h'+k)&&(!used.length||true)&&(s.hk[k]?used.length>0:true))cand.push(['h'+k,h.x,s.hk[k]?h.y:h.y+4,s.hk[k]?h.r+9:16])}
+      if(!used.includes('C'))cand.push(['C',P.C[0],P.C[1],20]);
+      if(!used.includes('W'))cand.push(['W',P.W[0],P.W[1],20]);
+      if(used.length){
+        if(s.pc&&!used.includes('Cp'))cand.push(['Cp',P.Cp.x,P.Cp.y,P.Cp.r+8]);
+        if(s.pw&&!used.includes('Wp'))cand.push(['Wp',P.Wp.x,P.Wp.y,P.Wp.r+8]);
+      }
+      for(const c of cand)mz6Ring(g,c[1],c[2],c[3],tm,used.length?'#9dffb0':'#fff3c8');
+    }
+    if(s.mode===1||s.rope.length){
+      s.rope.forEach((id,i)=>{
+        const q=id==='C'?P.C:id==='W'?P.W:id==='Cp'?[P.Cp.x,P.Cp.y]:id==='Wp'?[P.Wp.x,P.Wp.y]:[P.h[+id.slice(1)].x,P.h[+id.slice(1)].y];
+        mz6Badge(g,q[0]+(id==='C'||id==='W'?0:14),q[1]-(id==='C'||id==='W'?24:20),i+1);
+      });
+    }
   }
-  // ---- le plateau (suspendu par deux cordes au crochet)
+  // ---- le plateau (suspendu par deux cordes à son œillet)
   {
     const pw=M.PLW,x0=cxW-pw/2;
     g.strokeStyle='#2b251e';g.lineWidth=5;g.lineCap='round';g.beginPath();g.moveTo(x0+8,yW+4);g.lineTo(cxW,rW);g.lineTo(x0+pw-8,yW+4);g.stroke();
     g.strokeStyle='#c9a46a';g.lineWidth=2.6;g.beginPath();g.moveTo(x0+8,yW+4);g.lineTo(cxW,rW);g.lineTo(x0+pw-8,yW+4);g.stroke();
     g.fillStyle='#2b251e';g.beginPath();g.arc(cxW,rW,8,0,6.283);g.fill();g.fillStyle='#c9a05a';g.beginPath();g.arc(cxW,rW,3.4,0,6.283);g.fill();
+    if(s.pw){g.fillStyle='#2b251e';g.beginPath();g.arc(P.W[0],P.W[1],8,0,6.283);g.fill();g.fillStyle='#c9a05a';g.beginPath();g.arc(P.W[0],P.W[1],3.4,0,6.283);g.fill()}
     g.fillStyle='rgba(30,20,8,.3)';rrect(g,x0+4,yW+4,pw,18,4);g.fill();
     const wg=g.createLinearGradient(0,yW,0,yW+16);wg.addColorStop(0,'#c99a5e');wg.addColorStop(1,'#8d6330');
     g.fillStyle=wg;rrect(g,x0,yW,pw,16,4);g.fill();g.lineWidth=3;g.strokeStyle='#2a1c10';g.stroke();
@@ -2868,7 +3091,7 @@ function mz6Draw(g,s,W,H,tm){
     }
     const py=yC+M.CH-30;g.fillStyle='rgba(30,20,8,.4)';rrect(g,cxC-32,py+3,64,38,10);g.fill();
     const bg=g.createLinearGradient(0,py,0,py+36);bg.addColorStop(0,'#e3c47e');bg.addColorStop(1,'#a67c3c');g.fillStyle=bg;rrect(g,cxC-32,py,64,36,10);g.fill();g.lineWidth=3;g.strokeStyle='#2a1c10';g.stroke();
-    g.font='bold 30px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#2a1c10';g.fillText(String(s.M),cxC,py+19);
+    g.font='bold 28px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#2a1c10';g.fillText(String(s.M),cxC,py+19);
     g.restore();
   }
   // ---- flèches de forces et tensions pendant que ça bouge (on voit pourquoi)
@@ -2878,7 +3101,7 @@ function mz6Draw(g,s,W,H,tm){
     mz6Arrow(g,cxC+dw*.5+34,yC+60+cap(Fc),-cap(Fc),'#5be08a',f1(Fc),1);
     mz6Arrow(g,cxW-M.PLW/2-26,yW-130,cap(wt),'#ff6a50',f1(wt),-1);
     mz6Arrow(g,cxW+M.PLW/2+26,yW-130+cap(Fw),-cap(Fw),'#5be08a',f1(Fw),1);
-    mz6Chip(g,rig.cx(0)+(nc===1?-34:0),Math.max(M.PY+44,(M.PY+rig.ybC)/2),'T = '+f1(Tn));
+    mz6Chip(g,cxC-90,Math.max(M.PY+60,(M.PY+yC)/2),'T = '+f1(Tn));
   }
   // ---- anneau doré au sol quand la cage est posée
   if(gl>0){
@@ -2915,7 +3138,7 @@ function mz6Hud(g,s,W,H,me,tm){
   if(s.rev){g.fillStyle='rgba(120,10,10,.85)';rrect(g,bx-250*u,by-26*u,500*u,52*u,26*u);g.fill();g.fillStyle='#fff';g.font=`bold ${26*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('⏱ Temps écoulé ! Voici la solution…',bx,by)}
   else if(s.snap){g.fillStyle='rgba(150,0,0,.92)';rrect(g,bx-250*u,by-26*u,500*u,52*u,26*u);g.fill();g.fillStyle='#fff';g.font=`bold ${30*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('💥 LA CORDE A CLAQUÉ !',bx,by)}
   else if(s.al>0){const f=Math.floor(tm*6)%2===0;g.fillStyle=f?'rgba(210,0,0,.95)':'rgba(120,0,0,.95)';rrect(g,bx-250*u,by-26*u,500*u,52*u,26*u);g.fill();g.fillStyle='#fff';g.font=`bold ${28*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('🚨 ALERTE ! Plus que '+Math.ceil(s.D-s.t)+' s',bx,by)}
-  // état de la cage
+  // état de la cage (jamais d'explication sur ce qui manque : à toi de trouver)
   let st1,col1='#ffe08a';
   if(s.rev)st1='Regarde bien !';
   else if(s.snap){st1='💥 Corde rompue !';col1='#ff9a80'}
@@ -2926,28 +3149,44 @@ function mz6Hud(g,s,W,H,me,tm){
   else if(s.v<-3)st1='⬆ Elle monte';
   else if(s.x>1)st1='⚖ En équilibre';
   else st1='⬆ Au cran';
-  g.fillStyle='rgba(30,22,10,.72)';rrect(g,c.r-210*u,372*u,210*u,52*u,26*u);g.fill();
-  g.fillStyle=col1;g.font=`bold ${22*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(st1,c.r-105*u,399*u);
+  const cw=210*u,x0=c.r-cw;
+  g.fillStyle='rgba(30,22,10,.72)';rrect(g,x0,364*u,cw,46*u,23*u);g.fill();
+  g.fillStyle=col1;g.font=`bold ${21*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(st1,x0+cw/2,388*u);
+  // les deux modes : poser les poulies / tirer la corde
+  const bw=(cw-8*u)/2;
+  s.btn.m0={x:x0,y:418*u,w:bw,h:48*u};s.btn.m1={x:x0+bw+8*u,y:418*u,w:bw,h:48*u};
+  [['🔧 Poulies '+s.np,s.btn.m0,0],['🪢 Corde',s.btn.m1,1]].forEach(([t,b,m])=>{
+    const on=s.mode===m;
+    g.fillStyle=on?'rgba(210,150,50,.95)':'rgba(70,50,30,.82)';rrect(g,b.x,b.y,b.w,b.h,16*u);g.fill();
+    g.lineWidth=(on?3.4:2)*u;g.strokeStyle=on?'#fff3c8':'rgba(255,224,138,.5)';g.stroke();
+    g.fillStyle=on?'#2a1c10':'#ffe9a8';g.font=`bold ${16.5*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(t,b.x+b.w/2,b.y+b.h/2+1*u);
+  });
   // jauge de vitesse : elle doit rester dans le vert à l'arrivée
   {
-    const gx=c.r-210*u,gy=438*u,gw=210*u,gh=70*u,vm=MZ6.VS*1.6,v=Math.max(0,s.win?s.win.v:s.v),k=Math.min(1,v/vm),lim=MZ6.VS/vm;
-    g.fillStyle='rgba(30,22,10,.72)';rrect(g,gx,gy,gw,gh,18*u);g.fill();
-    g.fillStyle='#fff3c8';g.font=`${17*u}px Georgia,serif`;g.textAlign='center';g.fillText('Vitesse de la cage',gx+gw/2,gy+17*u);
-    const bx0=gx+14*u,bw=gw-28*u,by0=gy+32*u,bh=18*u;
-    g.fillStyle='rgba(255,255,255,.14)';rrect(g,bx0,by0,bw,bh,9*u);g.fill();
-    g.fillStyle='rgba(90,200,120,.35)';rrect(g,bx0,by0,bw*lim,bh,9*u);g.fill();
-    g.fillStyle=k<=lim*.8?'#5be08a':k<=lim?'#ffc24a':'#ff5a46';rrect(g,bx0,by0,Math.max(2,bw*k),bh,9*u);g.fill();
-    g.fillStyle='#fff';g.fillRect(bx0+bw*lim-1.5*u,by0-4*u,3*u,bh+8*u);
-    g.fillStyle='#ffe9a8';g.font=`${15*u}px Georgia,serif`;g.fillText('doucement ◀ │ ▶ trop vite',gx+gw/2,gy+gh-8*u);
+    const gx=x0,gy=474*u,gw=cw,gh=60*u,vm=MZ6.VS*1.6,v=Math.max(0,s.win?s.win.v:s.v),k=Math.min(1,v/vm),lim=MZ6.VS/vm;
+    g.fillStyle='rgba(30,22,10,.72)';rrect(g,gx,gy,gw,gh,16*u);g.fill();
+    g.fillStyle='#fff3c8';g.font=`${15*u}px Georgia,serif`;g.textAlign='center';g.fillText('Vitesse de la cage',gx+gw/2,gy+14*u);
+    const bx0=gx+14*u,bw0=gw-28*u,by0=gy+25*u,bh=16*u;
+    g.fillStyle='rgba(255,255,255,.14)';rrect(g,bx0,by0,bw0,bh,8*u);g.fill();
+    g.fillStyle='rgba(90,200,120,.35)';rrect(g,bx0,by0,bw0*lim,bh,8*u);g.fill();
+    g.fillStyle=k<=lim*.8?'#5be08a':k<=lim?'#ffc24a':'#ff5a46';rrect(g,bx0,by0,Math.max(2,bw0*k),bh,8*u);g.fill();
+    g.fillStyle='#fff';g.fillRect(bx0+bw0*lim-1.5*u,by0-3*u,3*u,bh+6*u);
+    g.fillStyle='#ffe9a8';g.font=`${13*u}px Georgia,serif`;g.fillText('doucement ◀ │ ▶ trop vite',gx+gw/2,gy+gh-6*u);
   }
-  s.btn.clear={x:c.r-210*u,y:528*u,w:210*u,h:54*u};
   const lock=mz6Bloque(s);
-  g.fillStyle=lock?'rgba(60,60,60,.7)':'rgba(70,50,30,.82)';rrect(g,s.btn.clear.x,s.btn.clear.y,s.btn.clear.w,s.btn.clear.h,20*u);g.fill();g.lineWidth=2*u;g.strokeStyle='rgba(255,224,138,.6)';g.stroke();
-  g.fillStyle='#ffe9a8';g.font=`bold ${22*u}px Georgia,serif`;g.fillText('↺ Tout enlever',c.r-105*u,555*u);
-  if(s.hint<26&&!s.rev&&!s.win&&!s.snap){
-    g.fillStyle='rgba(30,22,10,.6)';rrect(g,c.r-210*u,596*u,210*u,104*u,18*u);g.fill();
-    g.fillStyle='#fff3c8';g.font=`${16*u}px Georgia,serif`;
-    ['🔒 Charge le plateau','pour soulever la cage,','puis enlève un poids :','pose-la tout doucement !'].forEach((t,i)=>g.fillText(t,c.r-105*u,(616+i*22)*u));
+  s.btn.rope={x:x0,y:542*u,w:cw,h:38*u};s.btn.clear={x:x0,y:586*u,w:cw,h:38*u};
+  [[s.btn.rope,'↺ Effacer la corde'],[s.btn.clear,'↺ Enlever les poids']].forEach(([b,t])=>{
+    g.fillStyle=lock?'rgba(60,60,60,.7)':'rgba(70,50,30,.82)';rrect(g,b.x,b.y,b.w,b.h,16*u);g.fill();g.lineWidth=2*u;g.strokeStyle='rgba(255,224,138,.6)';g.stroke();
+    g.fillStyle='#ffe9a8';g.font=`bold ${17*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(t,b.x+b.w/2,b.y+b.h/2+1*u);
+  });
+  if(s.hint<45&&!s.rev&&!s.win&&!s.snap){
+    const nP=s.hk.filter(Boolean).length+(s.pc?1:0)+(s.pw?1:0);
+    const L=nP===0?['1 ▸ 🔧 Pose des poulies','(poutre, cage, plateau),','puis passe en 🪢 Corde']
+      :!mz6Done(s)?['2 ▸ 🪢 Tire la corde :','touche la cage, les poulies','dans l\'ordre, puis le plateau']
+      :['3 ▸ ⚖ Charge le plateau :','vise le bon équilibre,','puis pose-la doucement !'];
+    g.fillStyle='rgba(30,22,10,.6)';rrect(g,x0,632*u,cw,80*u,16*u);g.fill();
+    g.fillStyle='#fff3c8';g.font=`${15*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';
+    L.forEach((t,i)=>g.fillText(t,x0+cw/2,(648+i*22)*u));
   }
   if(s.msg){
     const a=Math.min(1,(2.6-s.msg.t)*2),hx=G.ox+895*G.sc,hy=G.oy+235*G.sc,L=s.msg.txt.split(/ : |  /);
@@ -2966,13 +3205,13 @@ function mz6Hud(g,s,W,H,me,tm){
 }
 function mjCasse6(me){
   return mjRunner(me,{
-    son:{tok:[['ob_metaldrop',1.9,.3]],pose:[['ob_metal',1.3,.5]],cran:[['lock',.9,.6],['click',.8,.7]],crash:[['ob_break',.7,1],['ob_metaldrop',.7,.9]],
+    son:{tok:[['ob_metaldrop',1.9,.3]],pose:[['ob_metal',1.3,.5]],noeud:[['click',1.4,.55]],cran:[['lock',.9,.6],['click',.8,.7]],crash:[['ob_break',.7,1],['ob_metaldrop',.7,.9]],
          land:[['ob_metaldrop',.9,.9],['lock',1,.6]],fin:[['fanfare',1,.7],['chime',1.1,.5]],
          grince:[['ice_crack',.5,.35],['ob_metal',.45,.3]],craque:[['ob_break',.6,.8],['thud_snow',.8,.5]],snap:[['eclair_crack',.7,.8],['ob_break',1.2,.55]],
          crash2:[['ob_break',.6,1],['thud_snow',.6,.9],['ob_metaldrop',.6,.8]],cogne:[['ob_metaldrop',.7,.9]],
          alerte:[['alarme_warning',1,1]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]]},
     nouveau:mz6New,maj:mz6Update,dessin:mz6Draw,hud:mz6Hud,tap:mz6Tap,drag:mz6Drag,up:mz6Up,clavier:mz6Clavier,
-    intro:['Le poids du cadeau !','Charge le plateau jusqu\'à soulever la cage 🎁','Puis enlève un poids : pose la cage tout doucement sur le socle !']
+    intro:['Le poids du cadeau !','Pose des poulies, tire la corde, puis charge le plateau 🎁','Débloque la cage et pose-la tout doucement sur le socle !']
   });
 }
 /* ============ v3.141 : DÉ 3D (v3.142 : à 20 FACES, d20) qui désigne le joueur (remplace la petite roue) ============
@@ -6362,7 +6601,7 @@ async function mjMenu(){
     msg=ok?'✅ Réussi ! Tu veux rejouer ?':'❌ Raté. Tu veux réessayer ?';
   }
 }
-window.MJ_TEST={mjCasse6,mz6New,mz6Update,mz6Draw,mz6Hud,mz6Tap,mz6Drag,mz6Up,mz6Step,mz6Plan,mz6Gen,mz6Sim,mz6Move1,mz6Rig,mz6Pos,MZ6,mjCasse4,mz4New,mz4Update,mz4Draw,mz4Tourne,mz4Plan,mz4Solved,mz4Gen,mz4Trace,mjCasse3,mz3Gen,mz3New,mz3Update,mz3Draw,mz3Place,mz3Retire,mz3Test,mz3Rel,mz3Prof,mz3Topo,mz3Down,mz3Drag,mz3Up,mz3Applique,mz3Phys,MZ3,MZ3_PEGS,mjCasse2,mz2New,mz2Update,mz2Draw,mz2Tourne,mz2Plan,mz2Solved,mz2Flood,mz2Rot,mz2Tap,mjCasse1,mz1New,mz1Update,mz1Draw,mz1Solve,mz1Deplace,mz1Down,mz1Drag,mz1Up,mjLugeGL,mjgNew,mjgUpdate,mjgDrawGL,mjgHz,mjglInit,ICON,Roue,De,DE_G,DEM,segView,buildLayout,mjDuel,mjdNew,mjdUpdate,mjdDraw,mjdFx,mjdBg,mjEglise,mjNotreDame,mjnNew,mjnUpdate,mjnDrop,mjnDraw,mjnBlocs,mjnCollapse,mjeNew,mjeUpdate,mjeDrop,mjeDraw,trans,revealNum,cadeau3D,mjChoisir,mjCadeaux,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDrawGL,tgGalerie,tgGalerieDec,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjLoad,MJ,mjMenu,mjPont,mjpNew,mjpUpdate,mjpLane,mjpDraw,mjgNew,mjgUpdate,mjgLane,mjgMove,mjtHash,rrect,mjtSpr,mjBtnDessin};
+window.MJ_TEST={mjCasse6,mz6New,mz6Update,mz6Draw,mz6Hud,mz6Tap,mz6Drag,mz6Up,mz6Step,mz6Plan,mz6Gen,mz6Sim,mz6Move1,mz6Fits,mz6Eval,mz6Ach,mz6Concret,mz6Pts,mz6Route,mz6Sync,MZ6,mjCasse4,mz4New,mz4Update,mz4Draw,mz4Tourne,mz4Plan,mz4Solved,mz4Gen,mz4Trace,mjCasse3,mz3Gen,mz3New,mz3Update,mz3Draw,mz3Place,mz3Retire,mz3Test,mz3Rel,mz3Prof,mz3Topo,mz3Down,mz3Drag,mz3Up,mz3Applique,mz3Phys,MZ3,MZ3_PEGS,mjCasse2,mz2New,mz2Update,mz2Draw,mz2Tourne,mz2Plan,mz2Solved,mz2Flood,mz2Rot,mz2Tap,mjCasse1,mz1New,mz1Update,mz1Draw,mz1Solve,mz1Deplace,mz1Down,mz1Drag,mz1Up,mjLugeGL,mjgNew,mjgUpdate,mjgDrawGL,mjgHz,mjglInit,ICON,Roue,De,DE_G,DEM,segView,buildLayout,mjDuel,mjdNew,mjdUpdate,mjdDraw,mjdFx,mjdBg,mjEglise,mjNotreDame,mjnNew,mjnUpdate,mjnDrop,mjnDraw,mjnBlocs,mjnCollapse,mjeNew,mjeUpdate,mjeDrop,mjeDraw,trans,revealNum,cadeau3D,mjChoisir,mjCadeaux,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDrawGL,tgGalerie,tgGalerieDec,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjLoad,MJ,mjMenu,mjPont,mjpNew,mjpUpdate,mjpLane,mjpDraw,mjgNew,mjgUpdate,mjgLane,mjgMove,mjtHash,rrect,mjtSpr,mjBtnDessin};
 /* ---- La grande traversée en WebGL (v3.188) : tout est en 3D, beaucoup de polygones ----
    Les règles (mjtNew / mjtUpdate / collisions) restent celles de 2-minijeu-traversee.js ; seul le dessin change.
    Monde : X = colonnes depuis le centre (colonne 3), Y = hauteur, Z = rangées devant le Père Noël (z=0 : sa rangée).
