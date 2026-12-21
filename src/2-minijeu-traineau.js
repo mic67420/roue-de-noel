@@ -113,11 +113,12 @@ function mjRunner(me,cfg){
     let port=false;
     if(cfg.portrait){
       const vert=()=>window.innerHeight>window.innerWidth;
+      try{screen.orientation.lock('portrait').catch(()=>{})}catch(e){}
       if(!vert()){
         const inv=document.createElement('div');inv.style.cssText='position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;background:#070d2e;color:#ffe48a;font:900 5vh Georgia,serif;text-align:center;padding:4vh';
-        inv.innerHTML='<div>📱 Tiens le téléphone debout<br>pour ce jeu !</div><button style="font:bold 4vh Georgia,serif;padding:1.6vh 4vh;border-radius:4vh;border:.5vh solid #fff;background:rgba(40,120,200,.9);color:#fff">Jouer couché</button>';
+        inv.innerHTML='<div>📱 Tiens le téléphone debout<br>pour ce jeu !</div>';
         el.appendChild(inv);
-        await new Promise(r=>{const ok=()=>{window.removeEventListener('resize',h);inv.remove();r()};const h=()=>{if(vert())setTimeout(ok,250)};window.addEventListener('resize',h);inv.querySelector('button').addEventListener('click',ok)});
+        await new Promise(r=>{const ok=()=>{window.removeEventListener('resize',h);inv.remove();r()};const h=()=>{if(vert())setTimeout(ok,250)};window.addEventListener('resize',h)});
       }
       port=vert();
     }
@@ -152,7 +153,7 @@ function mjRunner(me,cfg){
     AE.init&&AE.init();AE.mode&&AE.mode('jeu');
     let croix=null;
     if(MJ.test){croix=document.createElement('button');croix.textContent='✕';croix.setAttribute('aria-label','Fermer');croix.style.cssText='position:absolute;left:1.2%;top:24%;width:56px;height:56px;border-radius:50%;border:3px solid #fff;background:rgba(190,30,30,.9);color:#fff;font:bold 30px sans-serif;z-index:5;cursor:pointer';croix.addEventListener('pointerdown',e=>{e.stopPropagation()});croix.addEventListener('click',e=>{e.stopPropagation();finish('x')});el.appendChild(croix)}
-    const finish=ok=>{AE.mode&&AE.mode('roue');MJ.active=false;document.body.classList.remove('mjOn','mjPort');cancelAnimationFrame(raf);window.removeEventListener('keydown',key);res(ok)};
+    const finish=ok=>{AE.mode&&AE.mode('roue');MJ.active=false;document.body.classList.remove('mjOn','mjPort');if(cfg.portrait){try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}cancelAnimationFrame(raf);window.removeEventListener('keydown',key);res(ok)};
     function countdown(){
       const left=state==='play'?Math.max(0,Math.ceil(s.D-s.t)):Math.round(s.D),u=port?.8:H/720,low=left<=5&&state==='play',pul=low?1+.12*Math.abs(Math.sin(tm*6)):1,cx=port?W-44:W-129*u,cy=port?46:250*u,r=40*u*pul;   // v3.108 : colonne de droite
       g.save();g.fillStyle=low?'rgba(190,30,30,.85)':'rgba(8,14,46,.7)';g.beginPath();g.arc(cx,cy,r,0,6.283);g.fill();

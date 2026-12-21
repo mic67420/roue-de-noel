@@ -5,14 +5,14 @@
    L'eau circule déjà dans les tuyaux reliés à la source (un bout ouvert = une fuite : le niveau monte plus vite). Un tuyau mouillé ne se touche plus.
    Chaque partie : un chemin tiré au hasard (jamais le même), pièces fixes (acier), rochers, pièces en trop dans la pioche.
    Fin du chrono : l'eau recouvre tout, puis la solution est posée pièce par pièce (règle commune des casse-têtes). */
-const MZ7={C:6,R:8,DX:[0,1,0,-1],DY:[-1,0,1,0],BASE:[5,3,7,15],START:8,HAND:5};   // directions : 0 haut, 1 droite, 2 bas, 3 gauche ; masque : 1 haut, 2 droite, 4 bas, 8 gauche
+const MZ7={C:6,R:8,DX:[0,1,0,-1],DY:[-1,0,1,0],BASE:[5,3,7,15,1],START:8,HAND:5};   // directions : 0 haut, 1 droite, 2 bas, 3 gauche ; masque : 1 haut, 2 droite, 4 bas, 8 gauche
 function mz7Rot(m,r){for(let k=0;k<(r&3);k++)m=((m<<1)|(m>>3))&15;return m}
 function mz7Mask(t,r){return mz7Rot(MZ7.BASE[t],r)}
 function mz7Niveau(){
   const k=(typeof MJK==='function'?MJK():1);
-  if(k>=1.37)return{minL:14,fix:.22,rocks:9,deco:3,up:.4,D:Math.round(100/Math.pow(k,.8))};
-  if(k>1.1)return{minL:13,fix:.3,rocks:8,deco:3,up:.3,D:Math.round(100/Math.pow(k,.8))};
-  return{minL:11,fix:.4,rocks:6,deco:2,up:.2,D:100};
+  if(k>=1.37)return{minL:14,fix:.22,rocks:9,deco:3,up:.4,D:Math.round(170/Math.pow(k,.8))};
+  if(k>1.1)return{minL:13,fix:.3,rocks:8,deco:3,up:.3,D:Math.round(170/Math.pow(k,.8))};
+  return{minL:11,fix:.4,rocks:6,deco:2,up:.2,D:170};
 }
 function mz7Shuf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function mz7Type(straight,up){
@@ -42,7 +42,8 @@ function mz7Gen(P){
     const sol=[];
     for(let k=0;k<path.length;k++){
       const inb=k===0?2:(mv[k-1]+2)&3,out=k===path.length-1?0:mv[k],need=(1<<inb)|(1<<out),straight=((inb+2)&3)===out,t=mz7Type(straight,P.up);
-      const rs=[0,1,2,3].filter(r=>(mz7Mask(t,r)&need)===need),r=rs[Math.floor(Math.random()*rs.length)];
+      const px=path[k].x,py=path[k].y,dedans=r=>{const m=mz7Mask(t,r);for(let d=0;d<4;d++)if(m&(1<<d)){const nx=px+MZ7.DX[d],ny=py+MZ7.DY[d];if(nx<0||ny<0||nx>=C||ny>=R)return false}return true};
+      let rs=[0,1,2,3].filter(r=>(mz7Mask(t,r)&need)===need);const rd=rs.filter(dedans);if(rd.length)rs=rd;const r=rs[Math.floor(Math.random()*rs.length)];
       sol.push({i:path[k].y*C+path[k].x,t,r,need,fix:k===0||Math.random()<P.fix});
     }
     return{sc,ei:sol[sol.length-1].i,sol};
@@ -60,7 +61,8 @@ function mz7New(easy){
     let dc=0;for(let k=P.rocks;k<libre.length&&dc<P.deco;k++){const i=libre[k];if(Math.floor(i/C)>5)continue;cell[i]={t:Math.floor(Math.random()*3),r:Math.floor(Math.random()*4),fix:true};dc++}
     const need=g.sol.filter(e=>!e.fix).map(e=>({t:e.t,r:Math.floor(Math.random()*4)}));
     const dk=Math.ceil(need.length*.4)+2,decoys=[];
-    for(let k=0;k<dk;k++){const r=Math.random();decoys.push({t:r<.3?0:r<.65?1:r<.85?2:3,r:Math.floor(Math.random()*4)})}
+    for(let k=0;k<dk;k++){const r=Math.random();decoys.push({t:r<.22?0:r<.46?1:r<.62?2:r<.72?3:4,r:Math.floor(Math.random()*4)})}
+    decoys.push({t:4,r:Math.floor(Math.random()*4)},{t:4,r:Math.floor(Math.random()*4)});
     const head=need.slice(0,3),rest=mz7Shuf(need.slice(3).concat(decoys)),first=mz7Shuf(head.concat(rest.splice(0,2)));
     const deck=first.concat(rest),hand=deck.splice(0,MZ7.HAND);
     s={easy:false,D:P.D,t:0,al:0,bip:99,ev:[],done:0,C,R,N,cell,rock,sol:g.sol,sx:g.sc,ei:g.ei,st:(R-1)*C+g.sc,deck,hand,sel:0,rm:false,
@@ -126,7 +128,7 @@ function mz7Update(s,dt){
   if(s.done)return;
   if(s.win){s.win.t+=dt;mz7Flow(s,dt,true);const w=s.wet[s.ei];if(s.win.t>2.8&&((w&&w.p>=1)||s.win.t>6))s.done='win';return}
   if(s.rev){mz7RevMaj(s,dt);return}
-  s.t+=dt*(s.leak>0?1.35:1);s.fl=mz7Niv(s);
+  s.t+=dt*(s.leak>0?1.2:1);s.fl=mz7Niv(s);
   mz7Flow(s,dt,false);
   if(s.reach&&s.reach.ok){s.win={t:0};s.ev.push({k:'fin'});s.flash=.8;return}
   if(s.t>=s.D){s.t=s.D;s.fl=s.R;s.al=0;mz7Grosse(s);mz7Revele(s);return}
@@ -159,14 +161,15 @@ function mz7RevMaj(s,dt){
 /* une pièce couvre un besoin si l'une de ses rotations contient les deux ouvertures voulues (renvoie la rotation, ou -1) */
 function mz7Covers(h,need){if(!h)return -1;for(let r=0;r<4;r++)if((mz7Mask(h.t,r)&need)===need)return r;return -1}
 /* pioche : la main contient toujours de quoi poser la prochaine case du chemin (sinon on sort de la pioche la pièce voulue) */
-function mz7Refill(s,k){
+function mz7Refill(s,k,pt){
   const nxt=s.sol.find(e=>!e.fix&&(!s.cell[e.i]||mz7Covers(s.cell[e.i],e.need)<0)&&!s.rock[e.i]);
   let h=null;
   if(nxt&&!s.hand.some((x,j)=>j!==k&&mz7Covers(x,nxt.need)>=0)){
     const d=s.deck.findIndex(x=>mz7Covers(x,nxt.need)>=0);
     if(d>=0)h=s.deck.splice(d,1)[0];else h={t:nxt.t,r:Math.floor(Math.random()*4)};
   }
-  s.hand[k]=h||(s.deck.length?s.deck.shift():{t:[0,0,1,1,1,2,3][Math.floor(Math.random()*7)],r:Math.floor(Math.random()*4)});
+  if(!h&&pt>=2&&!s.hand.some((x,j)=>j!==k&&x&&x.t===4))h={t:4,r:Math.floor(Math.random()*4)};   // v3.218 : un tuyau à 3 ou 4 branches = un bouchon dans la main
+  s.hand[k]=h||(s.deck.length?s.deck.shift():{t:[0,0,1,1,1,2,3,4,4][Math.floor(Math.random()*9)],r:Math.floor(Math.random()*4)});
 }
 /* ---- géométrie et gestes ---- */
 function mz7Geo(W,H){
@@ -191,7 +194,9 @@ function mz7Tap(s,fx,fy,W,H){
   }
   const c=Math.floor((px-G.ox)/G.cs),r=Math.floor((py-G.oy)/G.cs);
   if(c<0||r<0||c>=s.C||r>=s.R)return;
-  mz7Case(s,r*s.C+c);
+  const i=r*s.C+c,cc=s.cell[i];
+  if(!s.rm&&cc&&!cc.fix&&!s.wet[i]&&!s.rock[i]){s.dg={from:i,x:px,y:py,sx:px,sy:py,mv:false};return}   // v3.218 : une pièce posée et sèche se prend, se tourne ou se déplace
+  mz7Case(s,i);
 }
 /* glisser-déposer : on tient une pièce de la main et on la lâche sur une case ; un simple toucher la tourne de 90° */
 function mz7Cible(s,W,H){
@@ -206,6 +211,14 @@ function mz7Drag(s,fx,fy,W,H){
 function mz7Up(s){
   const d=s.dg;if(!d)return;s.dg=null;
   if(s.done||s.win||s.rev)return;
+  if(d.from!==undefined){
+    if(!d.mv){mz7Case(s,d.from);return}
+    const W=s.W||405,H=s.H||900;s.dg=d;const i=mz7Cible(s,W,H);s.dg=null;
+    if(i<0||i===d.from)return;
+    const c=s.cell[d.from];if(!c||s.wet[d.from])return;
+    if(s.cell[i]||s.rock[i]||mz7Sub(s,(i/s.C)|0)){s.nope=1;s.ev.push({k:'nope'});return}
+    s.cell[i]=c;s.cell[d.from]=null;s.pu[i]=1;s.ev.push({k:'pose'});s.reach=mz7Reach(s);return;
+  }
   const h=s.hand[d.k];if(!h)return;
   if(!d.mv){h.r=(h.r+1)&3;s.ev.push({k:'rot'});return}
   const W=s.W||1280,H=s.H||720;s.dg=d;const i=mz7Cible(s,W,H);s.dg=null;
@@ -220,7 +233,7 @@ function mz7Case(s,i){
   if(!c){
     const h=s.hand[s.sel];if(!h)return non();
     s.cell[i]={t:h.t,r:h.r,fix:false};s.pu[i]=1;s.placed++;
-    mz7Refill(s,s.sel);
+    mz7Refill(s,s.sel,h.t);
     s.ev.push({k:'pose'});s.reach=mz7Reach(s);return true;
   }
   if(!c.fix&&!s.wet[i]){c.r=(c.r+1)&3;s.pu[i]=.6;s.ev.push({k:'rot'});s.reach=mz7Reach(s);return true}
@@ -234,8 +247,9 @@ function mz7Pipe(g,x,y,cs,mask,fix,glow){
   g.lineCap='butt';
   seg(tw+cs*.1,'#0b0f14');seg(tw,col[1]);
   g.save();g.translate(-tw*.16,-tw*.16);seg(tw*.26,col[2]);g.restore();
-  const hub=mask===5||mask===10?0:1;
+  const hub=mask===5||mask===10?0:1,cap=mask===1||mask===2||mask===4||mask===8;
   if(hub){g.fillStyle='#0b0f14';g.beginPath();g.arc(cx,cy,tw*.78,0,6.283);g.fill();g.fillStyle=col[1];g.beginPath();g.arc(cx,cy,tw*.62,0,6.283);g.fill();g.fillStyle=col[2];g.beginPath();g.arc(cx-tw*.16,cy-tw*.16,tw*.2,0,6.283);g.fill()}
+  if(cap){g.fillStyle='#0b0f14';g.beginPath();g.arc(cx,cy,tw*.98,0,6.283);g.fill();g.fillStyle=col[1];g.beginPath();g.arc(cx,cy,tw*.86,0,6.283);g.fill();g.strokeStyle=col[0];g.lineWidth=tw*.16;g.beginPath();g.arc(cx,cy,tw*.62,0,6.283);g.stroke();g.fillStyle=col[2];g.beginPath();g.arc(cx-tw*.2,cy-tw*.2,tw*.24,0,6.283);g.fill()}
   const fw=tw*1.5,fh=cs*.085;
   for(let d=0;d<4;d++)if(mask&(1<<d)){
     const ex=cx+MZ7.DX[d]*(cs/2-fh/2-cs*.012),ey=cy+MZ7.DY[d]*(cs/2-fh/2-cs*.012),hz=d&1?[fh,fw]:[fw,fh];
@@ -303,6 +317,7 @@ function mz7Draw(g,s,W,H,tm){
     const x=G.ox+(i%s.C)*cs,y=G.oy+((i/s.C)|0)*cs;
     if(s.rock[i]){mz7Rock(g,x,y,cs,i);continue}
     const c=s.cell[i];if(!c)continue;
+    if(s.dg&&s.dg.mv&&s.dg.from===i)continue;
     const pu=s.pu[i],m=mz7Mask(c.t,c.r);
     g.save();if(pu>0){g.translate(x+cs/2,y+cs/2);const k=1+.22*Math.sin(pu*Math.PI);g.scale(k,k);g.translate(-x-cs/2,-y-cs/2)}
     mz7Pipe(g,x,y,cs,m,c.fix);
@@ -336,9 +351,9 @@ function mz7Draw(g,s,W,H,tm){
     if(sel){g.fillStyle='#ffd24a';g.font=`bold ${22*u}px Georgia,serif`;g.textAlign='left';g.textBaseline='middle';g.fillText('↻',x+G.ht-12*u,y+10*u)}
   }
   s.W=W;s.H=H;
-  if(s.dg&&s.dg.mv&&s.hand[s.dg.k]){
-    const i=mz7Cible(s,W,H),h=s.hand[s.dg.k];
-    if(i>=0){const c=i%s.C,r=(i/s.C)|0,ok2=!s.cell[i]&&!s.rock[i]&&!mz7Sub(s,r);
+  if(s.dg&&s.dg.mv&&(s.dg.from!==undefined?s.cell[s.dg.from]:s.hand[s.dg.k])){
+    const i=mz7Cible(s,W,H),h=s.dg.from!==undefined?s.cell[s.dg.from]:s.hand[s.dg.k];
+    if(i>=0){const c=i%s.C,r=(i/s.C)|0,ok2=(!s.cell[i]||i===s.dg.from)&&!s.rock[i]&&!mz7Sub(s,r);
       g.fillStyle=ok2?'rgba(80,220,120,.35)':'rgba(240,70,60,.4)';g.fillRect(G.ox+c*cs,G.oy+r*cs,cs,cs);
       g.strokeStyle=ok2?'#69f0ae':'#ff5252';g.lineWidth=3*u;g.strokeRect(G.ox+c*cs+1.5*u,G.oy+r*cs+1.5*u,cs-3*u,cs-3*u)}
     g.save();g.globalAlpha=.92;mz7Pipe(g,s.dg.x-cs/2,s.dg.y-56*u-cs/2,cs,mz7Mask(h.t,h.r),false);g.restore();
@@ -383,6 +398,6 @@ function mjCasse7(me){
   return mjRunner(me,{
     son:{pose:[['ob_metal',1.3,.5],['click',1.1,.4]],rot:[['click',1.6,.45]],nope:[['buzzer',1.8,.25]],alerte:[['alarme_warning',1,1]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]],grosse:[['explosion',.6,.9],['ob_break',.7,.7,.1]],fin:[['chime',1,.7],['fireworks',1,.5,.3],['bells_hit',1.2,.4,.45]]},
     portrait:true,nouveau:mz7New,maj:mz7Update,dessin:mz7Draw,hud:mz7Hud,tap:mz7Tap,drag:mz7Drag,up:mz7Up,
-    intro:['Les tuyaux !','Attrape une pièce, glisse-la sur le plateau (un toucher la tourne)','Relie la source à la sortie avant que l\'eau monte !']
+    intro:['Les tuyaux !','Glisse une pièce sur le plateau, touche-la pour la tourner','Bouche les bouts ouverts avec un bouchon, relie la source à la sortie !']
   });
 }

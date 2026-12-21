@@ -410,6 +410,25 @@ if (!ok) process.exitCode = 1;
   const bon = gen === N && vide === N && bot === nBot && nope >= 8 && idle === nIdle && diff.size === N && rocks === N && lenMin >= 8 && kinds.size === 4;
   console.log(`Casse-tête 7 (tuyaux) : ${gen}/${N} parties, départ jamais résolu ${vide}/${N}, robot gagne ${bot}/${nBot}, rochers refusés ${nope}, immobile → alerte + solution + perdu ${idle}/${nIdle}, ${diff.size} parties différentes, chemin ≥ ${lenMin} cases, 4 sortes de pièces ${kinds.size}/4 -> ${bon ? 'OK' : 'ÉCHEC'}`);
   if (!bon) ok = false;
+  // v3.218 : une pièce posée et sèche se déplace au doigt ; les bouchons existent
+  {
+    const s = T.mz7New(false), Wd = 405, Hd = 900, G = T.mz7Geo(Wd, Hd);
+    s.W = Wd; s.H = Hd;
+    const libre = [...Array(s.N).keys()].filter(i => !s.cell[i] && !s.rock[i] && i < s.C * 4);
+    const a = libre[0], b = libre[1];
+    s.cell[a] = { t: 0, r: 0, fix: false };
+    const ctr = i => [(G.ox + (i % s.C + .5) * G.cs), (G.oy + (((i / s.C) | 0) + .5) * G.cs)];
+    let [x, y] = ctr(a); T.mz7Tap(s, x / Wd, y / Hd, Wd, Hd);
+    const [x2, y2] = ctr(b); T.mz7Drag(s, x2 / Wd, (y2 + 56 * G.u) / Hd, Wd, Hd); T.mz7Up(s);
+    const moved = !s.cell[a] && !!s.cell[b];
+    [x, y] = ctr(b); T.mz7Tap(s, x / Wd, y / Hd, Wd, Hd); T.mz7Up(s);
+    const rot = s.cell[b].r === 1;
+    s.wet[b] = { e: 0, p: 1 }; [x, y] = ctr(b); T.mz7Tap(s, x / Wd, y / Hd, Wd, Hd); const mouille = !s.dg;
+    let caps = 0; for (let k = 0; k < 30; k++) { const q = T.mz7New(false); if (q.hand.concat(q.deck).some(h => h.t === 4)) caps++; }
+    const okm = moved && rot && mouille && caps >= 28;
+    console.log(`Casse-tête 7 : déplacer ${moved}, tourner ${rot}, mouillée verrouillée ${mouille}, bouchons ${caps}/30 -> ${okm ? 'OK' : 'ÉCHEC'}`);
+    if (!okm) ok = false;
+  }
 }
 
 // --- Casse-tête 4 : le laser (adultes) : miroirs à tourner, cristaux à allumer, rayon à envoyer dans le coffre ---
