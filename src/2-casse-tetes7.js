@@ -451,7 +451,7 @@ function mz7Hud(g,s,W,H,me,tm){
   g.fillStyle='#fff';g.font=`bold ${22*u}px Georgia,serif`;g.fillText(s.rm?'🧹 Touche un tuyau':'🧹 Retirer',B.x+B.w/2,B.y+B.h/2);
 }
 function mjCasse7(me){
-  return mjRunner(me,{portrait:true,
+  return mjRunner(me,{
     son:{pose:[['ob_metal',1.3,.5],['click',1.1,.4]],rot:[['click',1.6,.45]],nope:[['buzzer',1.8,.25]],alerte:[['alarme_warning',1,1]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]],grosse:[['explosion',.6,.9],['ob_break',.7,.7,.1]],fin:[['chime',1,.7],['fireworks',1,.5,.3],['bells_hit',1.2,.4,.45]]},
     nouveau:mz7New,maj:mz7Update,dessin:mz7Draw,hud:mz7Hud,tap:mz7Tap,drag:mz7Drag,up:mz7Up,
     intro:['Les tuyaux !','Glisse une pièce sur le plateau, touche-la pour la tourner','Relie la source au moulin : l\'eau le fait tourner et ouvre le coffre !']

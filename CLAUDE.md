@@ -668,3 +668,6 @@ Fichier `src/2-casse-tetes7.js` : la main (5 pièces à gauche) se manipule au d
 
 ## v3.221 : tuyaux portrait — image retournée de 180° par défaut, plus de bascule en paysage au 1er toucher (demande de Mic)
 Cause du bug : `goFull` (fichier 3) demandait le plein écran puis `screen.orientation.lock('landscape')` au premier toucher de la session : le téléphone debout basculait en paysage. Maintenant `goFull` ne fait rien tant que `body.mjPort` (jeu portrait en cours) et `mjRunner` appelle `screen.orientation.unlock()` au début d'un jeu portrait. Sens par défaut de la rotation inversé (`rotS` = −1) ; la mémoire du bouton ↻ utilise la nouvelle clé `roue_rot2` (l'ancienne `roue_rot` est ignorée).
+
+## v3.222 : tuyaux — retour en PAYSAGE (demande de Mic : « la version horizontale c'était mieux »)
+`mjCasse7` n'a plus `portrait:true` : mise en page de la v3.219 (paysage, moulin). Le code de rotation de `mjRunner` (`cfg.portrait`, ↻, `roue_rot2`) et la branche portrait de `mz7Geo` restent dans le dépôt mais ne sont plus appelés.
