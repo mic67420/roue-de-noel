@@ -199,9 +199,9 @@ function mz7Tourne(s){
   const d=s.dg;let o=null;
   if(d&&d.from!==undefined){const c=s.cell[d.from];if(c&&!c.fix&&!s.wet[d.from])o=c}
   else if(d&&d.k!==undefined)o=s.hand[d.k];
-  else o=s.hand[s.sel];
+  else{const l=s.last,c=l>=0?s.cell[l]:null;o=(c&&!c.fix&&!s.wet[l])?c:s.hand[s.sel]}   // v3.228 : on continue à tourner la dernière pièce posée tant que l'eau n'y est pas
   if(!o)return false;
-  o.r=(o.r+1)&3;s.rb=1;s.ev.push({k:'rot'});if(d&&d.from!==undefined)s.reach=mz7Reach(s);return true;
+  o.r=(o.r+1)&3;s.rb=1;s.ev.push({k:'rot'});if(!d||d.from!==undefined)s.reach=mz7Reach(s);return true;
 }
 function mz7Tap(s,fx,fy,W,H,id){
   if(s.done||s.rev)return;
@@ -211,7 +211,7 @@ function mz7Tap(s,fx,fy,W,H,id){
   for(let k=0;k<MZ7.HAND;k++){
     const {x,y}=G.hp(k);
     if(px>=x-6*G.u&&px<=x+G.ht+6*G.u&&py>=y-4*G.u&&py<=y+G.ht+4*G.u){
-      if(s.hand[k]){s.sel=k;s.rm=false;s.dg={k,x:px,y:py,sx:px,sy:py,mv:false,id}}
+      if(s.hand[k]){s.sel=k;s.last=-1;s.rm=false;s.dg={k,x:px,y:py,sx:px,sy:py,mv:false,id}}
       return;
     }
   }
@@ -241,7 +241,7 @@ function mz7Up(s,id){
     if(i<0||i===d.from)return;
     const c=s.cell[d.from];if(!c||s.wet[d.from])return;
     if(s.cell[i]||s.rock[i]||mz7Sub(s,(i/s.C)|0)){s.nope=1;s.ev.push({k:'nope'});return}
-    s.cell[i]=c;s.cell[d.from]=null;s.pu[i]=1;s.ev.push({k:'pose'});s.reach=mz7Reach(s);return;
+    s.cell[i]=c;s.cell[d.from]=null;s.last=i;s.pu[i]=1;s.ev.push({k:'pose'});s.reach=mz7Reach(s);return;
   }
   const h=s.hand[d.k];if(!h)return;
   if(!d.mv)return;   // v3.227 : un simple toucher choisit la pièce ; le bouton rond la tourne
@@ -257,7 +257,7 @@ function mz7Case(s,i){
   if(s.rm){if(c&&!c.fix&&!s.wet[i]){s.cell[i]=null;s.pu[i]=1;s.ev.push({k:'pose'});s.reach=mz7Reach(s);return true}return non()}
   if(!c){
     const h=s.hand[s.sel];if(!h)return non();
-    s.cell[i]={t:h.t,r:h.r,fix:false};s.pu[i]=1;s.placed++;
+    s.cell[i]={t:h.t,r:h.r,fix:false};s.pu[i]=1;s.placed++;s.last=i;
     mz7Refill(s,s.sel,h.t);
     s.ev.push({k:'pose'});s.reach=mz7Reach(s);return true;
   }
@@ -395,6 +395,7 @@ function mz7Draw(g,s,W,H,tm){
     g.save();if(pu>0){g.translate(x+cs/2,y+cs/2);const k=1+.22*Math.sin(pu*Math.PI);g.scale(k,k);g.translate(-x-cs/2,-y-cs/2)}
     mz7Pipe(g,x,y,cs,m,c.fix);
     const w=s.wet[i];if(w)mz7Wet(g,x,y,cs,m,w.e,w.p);
+    if(s.last===i&&!w&&!s.rm){g.strokeStyle='#fff';g.lineWidth=3*G.u;g.setLineDash([7*G.u,5*G.u]);g.strokeRect(x+2*G.u,y+2*G.u,cs-4*G.u,cs-4*G.u);g.setLineDash([])}
     if(s.rm&&w&&!c.fix&&mz7Tip(s,i)){g.strokeStyle='#ffd24a';g.lineWidth=3*G.u;g.setLineDash([6*G.u,4*G.u]);g.strokeRect(x+3*G.u,y+3*G.u,cs-6*G.u,cs-6*G.u);g.setLineDash([])}
     g.restore();
   }
@@ -453,6 +454,7 @@ function mz7RbDessin(g,s,W,H,tm){
 function mz7Hud(g,s,W,H,me,tm){
   const G=mz7Geo(W,H),u=G.u,pc=Math.round(Math.min(1,(s.rev?s.fl:mz7Niv(s))/s.R)*100);
   const txtPc=s.rev?'Solution : '+Math.min(s.rev.k,s.rev.plan.length)+'/'+s.rev.plan.length:'💧 '+pc+' %',colPc=pc>=75?'#ff8a80':'#fff';
+  mz7RbDessin(g,s,W,H,tm);   // v3.228 : le bouton existe dans les deux dispositions (avant il n'était dessiné qu'en portrait)
   if(G.port){
     // en-tête vertical : joueur, chrono (runner) ; pourcentage + bouton Retirer ; bandeaux juste au-dessus du plateau
     g.fillStyle='rgba(8,14,46,.65)';rrect(g,72*u,14*u,206*u,56*u,28*u);g.fill();
@@ -462,7 +464,6 @@ function mz7Hud(g,s,W,H,me,tm){
     const B=mz7Btn(W,H);g.fillStyle=s.rm?'rgba(200,60,40,.92)':'rgba(8,14,46,.65)';rrect(g,B.x,B.y,B.w,B.h,23*u);g.fill();
     g.strokeStyle=s.rm?'#ffd24a':'rgba(160,190,220,.4)';g.lineWidth=2*u;rrect(g,B.x,B.y,B.w,B.h,23*u);g.stroke();
     g.fillStyle='#fff';g.font=`bold ${19*u}px Georgia,serif`;g.textAlign='center';g.fillText(s.rm?'🧹 Touche un tuyau':'🧹 Retirer',B.x+B.w/2,B.y+B.h/2);
-    mz7RbDessin(g,s,W,H,tm);
     const bx=W/2,by=G.oy-26*u;
     const ban=(txt,c1,w,fs)=>{g.fillStyle=c1;rrect(g,bx-w/2,by-20*u,w,40*u,20*u);g.fill();g.fillStyle='#fff';g.font=`bold ${fs*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,bx,by)};
     if(s.rev)ban('⏱ Temps écoulé ! Voici la solution…','rgba(120,10,10,.85)',380*u,19);

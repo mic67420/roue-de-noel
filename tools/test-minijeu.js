@@ -426,6 +426,7 @@ if (!ok) process.exitCode = 1;
     const aucune = s.cell[b].r === 0;   // v3.227 : toucher le plateau ne tourne plus rien
     { const RB = T.mz7Rb(Wd, Hd); T.mz7Tap(s, x / Wd, y / Hd, Wd, Hd, 1); T.mz7Tap(s, RB.x / Wd, RB.y / Hd, Wd, Hd, 2); T.mz7Drag(s, .5, .5, Wd, Hd, 2); T.mz7Up(s, 2); T.mz7Up(s, 1); }   // main gauche sur le bouton, main droite tient la pièce
     const rot = aucune && s.cell[b].r === 1;
+    { const RB = T.mz7Rb(Wd, Hd), r0 = s.cell[b].r; s.last = b; T.mz7Tap(s, RB.x / Wd, RB.y / Hd, Wd, Hd); if (s.cell[b].r !== ((r0 + 1) & 3)) ok = false, console.log('bouton : dernière pièce posée non tournée'); s.wet[b] = { e: 0, p: 1 }; const r1 = s.cell[b].r; T.mz7Tap(s, RB.x / Wd, RB.y / Hd, Wd, Hd); if (s.cell[b].r !== r1) ok = false, console.log('bouton : pièce mouillée tournée'); delete s.wet[b]; s.last = -1; }
     { const h0 = s.hand[0].r, RB = T.mz7Rb(Wd, Hd); s.sel = 0; T.mz7Tap(s, RB.x / Wd, RB.y / Hd, Wd, Hd); if (s.hand[0].r !== ((h0 + 1) & 3)) ok = false, console.log('bouton : pièce de la main non tournée'); }
     s.wet[b] = { e: 0, p: 1 }; [x, y] = ctr(b); T.mz7Tap(s, x / Wd, y / Hd, Wd, Hd); const mouille = !s.dg;
     let caps = 0; for (let k = 0; k < 30; k++) { const q = T.mz7New(false); if (q.hand.concat(q.deck).some(h => h.t === 4)) caps++; }
