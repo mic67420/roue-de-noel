@@ -397,8 +397,22 @@ if (!ok) process.exitCode = 1;
         for (let q = 0; q < 42; q++) { T.mz7Update(s, 1 / 60); s.ev.length = 0; }
         if (s.done) break;
       }
-      for (let q = 0; q < 60 * 20 && !s.done; q++) { T.mz7Update(s, 1 / 60); s.ev.length = 0; }
-      if (!fail && s.done === 'win') bot++;
+      for (let pass = 0; pass < 12 && !s.done && !fail; pass++) {   // v3.232 : la pression dépend des fuites : le robot bouche chaque sortie ouverte avec un bouchon
+        if (!s.leaks.length) break;
+        const lk = s.leaks[0], ci = lk.i % 6, ri = Math.floor(lk.i / 6), dx = [0, 1, 0, -1][lk.d], dy = [-1, 0, 1, 0][lk.d], ni = (ri + dy) * 6 + ci + dx;
+        let k = s.hand.findIndex(h => h && h.t === 4);
+        if (k < 0 || ni < 0 || ni >= s.N || s.cell[ni]) { s.leaks.shift(); continue; }
+        const want = T.mz7Covers(s.hand[k], 1 << ((lk.d + 2) % 4)); if (want < 0) { s.leaks.shift(); continue; }
+        const hxy = kk => [(G.hx + G.ht / 2) / Wd, (G.hy + kk * G.hg + G.ht / 2) / Hd];
+        s.W = Wd; s.H = Hd;
+        T.mz7Tap(s, ...hxy(k), Wd, Hd); T.mz7Up(s);
+        { const RB = T.mz7Rb(Wd, Hd); for (let q = 0; q < 4 && s.hand[k].r !== want; q++) T.mz7Tap(s, RB.x / Wd, RB.y / Hd, Wd, Hd); }
+        const [cx, cy] = cellXY(ni), ft = hxy(k);
+        T.mz7Tap(s, ft[0], ft[1], Wd, Hd); T.mz7Drag(s, cx, (cy * Hd + 56 * G.u) / Hd, Wd, Hd); T.mz7Up(s);
+        for (let q = 0; q < 42; q++) { T.mz7Update(s, 1 / 60); s.ev.length = 0; }
+      }
+      for (let q = 0; q < 60 * 40 && !s.done; q++) { T.mz7Update(s, 1 / 60); s.ev.length = 0; }
+      if (!fail && s.done === 'win') bot++; else if (process.env.DBG7) console.log('ÉCHEC robot', fail, s.done, 'leaks', s.leaks.length, 'pr', s.pr.toFixed(2), 'mill', s.mill.toFixed(2), 'niv', T.mz7Niv ? 0 : 0, 'caps', s.hand.filter(h => h && h.t === 4).length, 'deck caps', s.deck.filter(h => h.t === 4).length);
     } else if (n % 6 === 1) {   // une case sur un rocher refusée
       const av = s.placed; for (let i = 0; i < s.N; i++) s.rock[i] = false; T.mz7Case(s, s.st); if (s.placed === av + 1) nope++;   // poser dans la case de départ marche
     }
