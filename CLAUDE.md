@@ -689,3 +689,6 @@ Correction de la v3.223 (mal comprise : les gouttes avaient été supprimées). 
 
 ## v3.228 : tuyaux — le bouton TOURNER s'affichait seulement en portrait (bug v3.227) + il tourne la dernière pièce posée (demande de Mic)
 **Bug** : `mz7RbDessin` n'était appelé que dans la branche portrait de `mz7Hud` (inutilisée) : en paysage Mic ne voyait aucun bouton. Maintenant appelé au début de `mz7Hud`, pour les deux dispositions. **Cible du bouton** (`mz7Tourne`) : 1) la pièce tenue au doigt ; 2) sinon la **dernière pièce posée ou déplacée** (`s.last`) tant qu'elle est sèche (liseré blanc pointillé dessiné dessus) ; 3) sinon la pièce choisie dans la main (toucher une pièce de la main remet `s.last=-1`). Une pièce mouillée n'est plus tournable. Test : `tools/test-minijeu.js`. **Leçon** : vérifier par capture que ce qu'on ajoute au HUD apparaît dans la disposition réellement utilisée (paysage).
+
+## v3.229 : disposition « téléphone debout » SUPPRIMÉE du code (demande de Mic)
+Retirés : `cfg.portrait`, rotation CSS de 90°, bouton ↻ et clé `roue_rot2` dans `mjRunner` (`H`=720, `loc` simple), classe `body.mjPort` (CSS `#rotate`, `goFull`), branche `port` de `mz7Geo`/`mz7Btn`/`mz7Rb`/`mz7Draw`/`mz7Hud` (tuyaux). Les tuyaux n'existent plus qu'en paysage. Les sections v3.217, v3.218, v3.220, v3.221 (portrait/rotation) sont périmées.

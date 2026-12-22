@@ -184,16 +184,12 @@ function mz7Refill(s,k,pt){
 }
 /* ---- géométrie et gestes ---- */
 function mz7Geo(W,H){
-  if(W<H){   // v3.217 : téléphone debout
-    const u=W/405,cs=W*.145,ox=(W-6*cs)/2,oy=H*.225,ht=W*.13,hg=W*.175,hy=H-ht-30*u,hx=(W-4*hg-ht)/2;
-    return{u,cs,ox,oy,hx,hy,ht,hg,bw:6*cs,bh:8*cs,port:true,hp:k=>({x:hx+k*hg,y:hy})};
-  }
   const u=H/720,cs=72*u,ox=(W-250*u)/2-3*cs+70*u,oy=64*u,hx=ox-152*u;   // v3.219 : plateau sur toute la hauteur
-  return{u,cs,ox,oy,hx,ht:88*u,hg:116*u,hy:84*u,bw:6*cs,bh:8*cs,port:false,hp:k=>({x:hx,y:84*u+k*116*u}),mx:ox+6*cs+84*u,wy:oy+104*u,wr:56*u,gy:oy-.42*cs,chy:oy+104*u+56*u+118*u};
+  return{u,cs,ox,oy,hx,ht:88*u,hg:116*u,hy:84*u,bw:6*cs,bh:8*cs,hp:k=>({x:hx,y:84*u+k*116*u}),mx:ox+6*cs+84*u,wy:oy+104*u,wr:56*u,gy:oy-.42*cs,chy:oy+104*u+56*u+118*u};
 }
-function mz7Btn(W,H){const G=mz7Geo(W,H),u=G.u;if(G.port)return{x:W-173*u,y:84*u,w:165*u,h:46*u};const c=mjCol(W,H);return{x:c.r-210*u,y:440*u,w:210*u,h:52*u}}
+function mz7Btn(W,H){const G=mz7Geo(W,H),u=G.u;const c=mjCol(W,H);return{x:c.r-210*u,y:440*u,w:210*u,h:52*u}}
 /* v3.227 : gros bouton rond en bas à gauche (main gauche) : il tourne de 90° la pièce tenue au doigt, sinon la pièce choisie dans la main */
-function mz7Rb(W,H){const G=mz7Geo(W,H),u=G.u;if(G.port){const r=46*u;return{x:r+14*u,y:H-r-14*u,r}}const r=Math.max(40*u,Math.min(96*u,G.hx/2-14*u));return{x:G.hx/2,y:H-r-26*u,r}}
+function mz7Rb(W,H){const G=mz7Geo(W,H),u=G.u;const r=Math.max(40*u,Math.min(96*u,G.hx/2-14*u));return{x:G.hx/2,y:H-r-26*u,r}}
 function mz7Tourne(s){
   if(s.done||s.rev)return false;
   const d=s.dg;let o=null;
@@ -332,8 +328,8 @@ function mz7Fond(s,W,H){
   g.strokeStyle='rgba(120,170,210,.1)';g.lineWidth=1;for(let c=0;c<=s.C;c++){g.beginPath();g.moveTo(G.ox+c*cs,G.oy);g.lineTo(G.ox+c*cs,G.oy+G.bh);g.stroke()}for(let r=0;r<=s.R;r++){g.beginPath();g.moveTo(G.ox,G.oy+r*cs);g.lineTo(G.ox+G.bw,G.oy+r*cs);g.stroke()}
   g.fillStyle='#cfd8e0';for(const [px,py] of [[-6,-6],[G.bw+6,-6],[-6,G.bh+6],[G.bw+6,G.bh+6]]){g.beginPath();g.arc(G.ox+px*u,G.oy+py*u,3.4*u,0,6.283);g.fill()}
   // panneau de la main
-  if(G.port){g.fillStyle='rgba(8,16,26,.8)';rrect(g,G.hx-14*u,G.hy-34*u,4*G.hg+G.ht+28*u,G.ht+56*u,14*u);g.fill()}else{g.fillStyle='rgba(8,16,26,.8)';rrect(g,G.hx-22*u,G.hy-36*u,G.ht+44*u,5*G.hg+8*u,16*u);g.fill()}
-  g.fillStyle='#9fc4e6';g.font=`bold ${19*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('PIÈCES',G.port?W/2:G.hx+G.ht/2,G.hy-17*u);
+  g.fillStyle='rgba(8,16,26,.8)';rrect(g,G.hx-22*u,G.hy-36*u,G.ht+44*u,5*G.hg+8*u,16*u);g.fill();
+  g.fillStyle='#9fc4e6';g.font=`bold ${19*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('PIÈCES',G.hx+G.ht/2,G.hy-17*u);
   s.bg=cv;return cv;
 }
 /* v3.219 : le moulin. L'eau arrive par la gouttière, fait tourner la roue ; la roue lève le couvercle du coffre. Il faut garder l'eau jusqu'au bout. */
@@ -454,23 +450,7 @@ function mz7RbDessin(g,s,W,H,tm){
 function mz7Hud(g,s,W,H,me,tm){
   const G=mz7Geo(W,H),u=G.u,pc=Math.round(Math.min(1,(s.rev?s.fl:mz7Niv(s))/s.R)*100);
   const txtPc=s.rev?'Solution : '+Math.min(s.rev.k,s.rev.plan.length)+'/'+s.rev.plan.length:'💧 '+pc+' %',colPc=pc>=75?'#ff8a80':'#fff';
-  mz7RbDessin(g,s,W,H,tm);   // v3.228 : le bouton existe dans les deux dispositions (avant il n'était dessiné qu'en portrait)
-  if(G.port){
-    // en-tête vertical : joueur, chrono (runner) ; pourcentage + bouton Retirer ; bandeaux juste au-dessus du plateau
-    g.fillStyle='rgba(8,14,46,.65)';rrect(g,72*u,14*u,206*u,56*u,28*u);g.fill();
-    g.font=`${36*u}px sans-serif`;g.textBaseline='middle';g.textAlign='left';g.fillStyle='#fff';avDraw(g,PLAYERS[me],82*u,42*u,36*u);
-    g.font=`bold ${27*u}px Georgia,serif`;g.fillText(PLAYERS[me].name,126*u,43*u);
-    g.fillStyle='rgba(8,14,46,.65)';rrect(g,72*u,84*u,150*u,46*u,23*u);g.fill();g.fillStyle=colPc;g.font=`bold ${24*u}px Georgia,serif`;g.fillText(txtPc,84*u,108*u);
-    const B=mz7Btn(W,H);g.fillStyle=s.rm?'rgba(200,60,40,.92)':'rgba(8,14,46,.65)';rrect(g,B.x,B.y,B.w,B.h,23*u);g.fill();
-    g.strokeStyle=s.rm?'#ffd24a':'rgba(160,190,220,.4)';g.lineWidth=2*u;rrect(g,B.x,B.y,B.w,B.h,23*u);g.stroke();
-    g.fillStyle='#fff';g.font=`bold ${19*u}px Georgia,serif`;g.textAlign='center';g.fillText(s.rm?'🧹 Touche un tuyau':'🧹 Retirer',B.x+B.w/2,B.y+B.h/2);
-    const bx=W/2,by=G.oy-26*u;
-    const ban=(txt,c1,w,fs)=>{g.fillStyle=c1;rrect(g,bx-w/2,by-20*u,w,40*u,20*u);g.fill();g.fillStyle='#fff';g.font=`bold ${fs*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,bx,by)};
-    if(s.rev)ban('⏱ Temps écoulé ! Voici la solution…','rgba(120,10,10,.85)',380*u,19);
-    else if(s.al>0)ban('🚨 L\'eau monte ! Plus que '+Math.ceil(s.D-s.t)+' s',Math.floor(tm*6)%2===0?'rgba(210,0,0,.95)':'rgba(120,0,0,.95)',360*u,21);
-    else if(s.leak>0&&!s.win)ban('💦 Fuite ! L\'eau monte plus vite','rgba(20,90,160,.85)',330*u,19);
-    return;
-  }
+  mz7RbDessin(g,s,W,H,tm);
   mjHudNom(g,PLAYERS[me],W,H);
   mjHudPastille(g,W,H,310*u,txtPc,null,colPc);
   {const c=mjCol(W,H),f=Math.floor(tm*6)%2===0;

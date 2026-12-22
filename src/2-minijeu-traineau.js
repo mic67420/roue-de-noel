@@ -109,20 +109,9 @@ function mjRunner(me,cfg){
     await mjLoad();
     const easy=PLAYERS[me].name==='Alix';MJ.active=true;document.body.classList.add('mjOn');
     const el=ov('<canvas class="mjc"></canvas>','mj'),cv=el.querySelector('canvas'),g=cv.getContext('2d');
-    /* v3.220 : jeu « portrait » (cfg.portrait). Téléphone vraiment debout : image verticale. Application bloquée en paysage : l'image est tournée de 90° (CSS) et les gestes sont recalculés ; le bouton ↻ la retourne si elle est à l'envers (choix mémorisé). */
-    const vert=window.innerHeight>window.innerWidth,rotOn=!!cfg.portrait&&!vert,port=!!cfg.portrait;
-    let rotS=-1;try{rotS=localStorage.getItem('roue_rot2')==='1'?1:-1}catch(e){}
-    if(port){try{screen.orientation.unlock()}catch(e){}}  /* v3.221 : on libère l'orientation (le plein écran la verrouillait en paysage au 1er toucher) */
-    document.body.classList.toggle('mjPort',port);
-    const H=port?Math.round(405*(rotOn?window.innerWidth/window.innerHeight:window.innerHeight/window.innerWidth)):720,W=port?405:Math.round(H*Math.max(1.5,BW/BH));
-    const styleRot=()=>{if(rotOn)cv.style.cssText='position:absolute;inset:auto;left:50%;top:50%;width:'+window.innerHeight+'px;height:'+window.innerWidth+'px;transform:translate(-50%,-50%) rotate('+(rotS*90)+'deg);touch-action:none;display:block'};
-    styleRot();
-    /* position du doigt dans l'image, en fractions 0..1 (tient compte de la rotation) */
-    const loc=e=>{const r=cv.getBoundingClientRect();if(!rotOn)return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];
-      const cx=r.left+r.width/2,cy=r.top+r.height/2,cw=window.innerHeight,ch=window.innerWidth,sx=e.clientX-cx,sy=e.clientY-cy;
-      const dx=rotS>0?sy:-sy,dy=rotS>0?-sx:sx;return[(cw/2+dx)/cw,(ch/2+dy)/ch]};
-    if(rotOn){const rb=document.createElement('button');rb.textContent='↻';rb.setAttribute('aria-label','Retourner l\'image');rb.style.cssText='position:absolute;right:1.2%;top:42%;width:52px;height:52px;border-radius:50%;border:3px solid rgba(255,255,255,.9);background:rgba(8,14,46,.7);color:#fff;font:bold 28px sans-serif;z-index:7;cursor:pointer';
-      rb.addEventListener('pointerdown',e=>e.stopPropagation());rb.addEventListener('click',e=>{e.stopPropagation();rotS=-rotS;try{localStorage.setItem('roue_rot2',String(rotS))}catch(_){}styleRot()});el.appendChild(rb)}
+    const H=720,W=Math.round(H*Math.max(1.5,BW/BH));
+    /* position du doigt dans l'image, en fractions 0..1 */
+    const loc=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
     /* v3.115 : résolution adaptative. Le jeu se dessine toujours en W×H « logiques » ; seule la toile (pixels réels) rétrécit si le téléphone n'arrive pas à tenir ~45 images/s. */
     let fpsN=0,fpsT=0,fpsMax=0,fpsTxt='…';let rs=MJ.rsMem||1,accDt=0,nDt=0,calme=40;const applyRes=()=>{cv.width=Math.round(W*rs);cv.height=Math.round(H*rs)};applyRes();
     const pa=mjPauseBtn(el,'left:1.2%;top:3%');   /* v3.133 */
@@ -152,9 +141,9 @@ function mjRunner(me,cfg){
     AE.init&&AE.init();AE.mode&&AE.mode('jeu');
     let croix=null;
     if(MJ.test){croix=document.createElement('button');croix.textContent='✕';croix.setAttribute('aria-label','Fermer');croix.style.cssText='position:absolute;left:1.2%;top:24%;width:56px;height:56px;border-radius:50%;border:3px solid #fff;background:rgba(190,30,30,.9);color:#fff;font:bold 30px sans-serif;z-index:5;cursor:pointer';croix.addEventListener('pointerdown',e=>{e.stopPropagation()});croix.addEventListener('click',e=>{e.stopPropagation();finish('x')});el.appendChild(croix)}
-    const finish=ok=>{AE.mode&&AE.mode('roue');MJ.active=false;document.body.classList.remove('mjOn','mjPort');cancelAnimationFrame(raf);window.removeEventListener('keydown',key);res(ok)};
+    const finish=ok=>{AE.mode&&AE.mode('roue');MJ.active=false;document.body.classList.remove('mjOn');cancelAnimationFrame(raf);window.removeEventListener('keydown',key);res(ok)};
     function countdown(){
-      const left=state==='play'?Math.max(0,Math.ceil(s.D-s.t)):Math.round(s.D),u=port?.8:H/720,low=left<=5&&state==='play',pul=low?1+.12*Math.abs(Math.sin(tm*6)):1,cx=port?W-44:W-129*u,cy=port?46:250*u,r=40*u*pul;   // v3.108 : colonne de droite
+      const left=state==='play'?Math.max(0,Math.ceil(s.D-s.t)):Math.round(s.D),u=H/720,low=left<=5&&state==='play',pul=low?1+.12*Math.abs(Math.sin(tm*6)):1,cx=W-129*u,cy=250*u,r=40*u*pul;   // v3.108 : colonne de droite
       g.save();g.fillStyle=low?'rgba(190,30,30,.85)':'rgba(8,14,46,.7)';g.beginPath();g.arc(cx,cy,r,0,6.283);g.fill();
       g.strokeStyle='#fff';g.lineWidth=4*u;g.beginPath();g.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+6.283*Math.max(0,Math.min(1,state==='play'?1-s.t/s.D:1)));g.stroke();
       g.fillStyle='#fff';g.font=`bold ${(left>=10?44:50)*u*pul}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(String(left),cx,cy+2*u);g.restore();

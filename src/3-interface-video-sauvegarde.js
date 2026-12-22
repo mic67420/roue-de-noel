@@ -238,9 +238,9 @@ document.addEventListener('pointerdown',keepAwake,{capture:true,passive:true});
 // Plein écran automatique (utile quand le jeu est ouvert dans Chrome et non en application) + verrouillage en paysage
 let fsTried=false;
 function goFull(){
-  if(fsTried||isStandalone()||document.fullscreenElement)return;if(document.body.classList.contains('mjPort'))return;fsTried=true;
+  if(fsTried||isStandalone()||document.fullscreenElement)return;fsTried=true;
   const el=document.documentElement;
-  try{if(el.requestFullscreen){el.requestFullscreen({navigationUI:'hide'}).then(()=>{try{if(!document.body.classList.contains('mjPort'))screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}}catch(e){}
+  try{if(el.requestFullscreen){el.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}}catch(e){}
 }
 ['pointerup','touchend','click'].forEach(ev=>document.addEventListener(ev,goFull,{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
