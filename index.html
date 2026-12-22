@@ -278,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.226';
+const VERSION='3.227';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -2388,6 +2388,7 @@ function mz7Fx(s,dt){
   s.fx=s.fx.filter(p=>p.age<p.life);if(s.fx.length>360)s.fx.splice(0,s.fx.length-360);
 }
 function mz7Update(s,dt){
+  if(s.rb>0)s.rb=Math.max(0,s.rb-dt*5);
   mz7Fx(s,dt);
   if(s.done)return;
   if(s.win){
@@ -2453,21 +2454,33 @@ function mz7Geo(W,H){
   return{u,cs,ox,oy,hx,ht:88*u,hg:116*u,hy:84*u,bw:6*cs,bh:8*cs,port:false,hp:k=>({x:hx,y:84*u+k*116*u}),mx:ox+6*cs+84*u,wy:oy+104*u,wr:56*u,gy:oy-.42*cs,chy:oy+104*u+56*u+118*u};
 }
 function mz7Btn(W,H){const G=mz7Geo(W,H),u=G.u;if(G.port)return{x:W-173*u,y:84*u,w:165*u,h:46*u};const c=mjCol(W,H);return{x:c.r-210*u,y:440*u,w:210*u,h:52*u}}
-function mz7Tap(s,fx,fy,W,H){
+/* v3.227 : gros bouton rond en bas à gauche (main gauche) : il tourne de 90° la pièce tenue au doigt, sinon la pièce choisie dans la main */
+function mz7Rb(W,H){const G=mz7Geo(W,H),u=G.u;if(G.port){const r=46*u;return{x:r+14*u,y:H-r-14*u,r}}const r=Math.max(40*u,Math.min(96*u,G.hx/2-14*u));return{x:G.hx/2,y:H-r-26*u,r}}
+function mz7Tourne(s){
+  if(s.done||s.rev)return false;
+  const d=s.dg;let o=null;
+  if(d&&d.from!==undefined){const c=s.cell[d.from];if(c&&!c.fix&&!s.wet[d.from])o=c}
+  else if(d&&d.k!==undefined)o=s.hand[d.k];
+  else o=s.hand[s.sel];
+  if(!o)return false;
+  o.r=(o.r+1)&3;s.rb=1;s.ev.push({k:'rot'});if(d&&d.from!==undefined)s.reach=mz7Reach(s);return true;
+}
+function mz7Tap(s,fx,fy,W,H,id){
   if(s.done||s.rev)return;
-  const G=mz7Geo(W,H),px=fx*W,py=fy*H,B=mz7Btn(W,H);
+  const G=mz7Geo(W,H),px=fx*W,py=fy*H,B=mz7Btn(W,H),RB=mz7Rb(W,H);
+  if(Math.hypot(px-RB.x,py-RB.y)<=RB.r*1.12){mz7Tourne(s);return}
   if(px>=B.x&&px<=B.x+B.w&&py>=B.y&&py<=B.y+B.h){s.rm=!s.rm;s.ev.push({k:'rot'});return}
   for(let k=0;k<MZ7.HAND;k++){
     const {x,y}=G.hp(k);
     if(px>=x-6*G.u&&px<=x+G.ht+6*G.u&&py>=y-4*G.u&&py<=y+G.ht+4*G.u){
-      if(s.hand[k]){s.sel=k;s.rm=false;s.dg={k,x:px,y:py,sx:px,sy:py,mv:false}}
+      if(s.hand[k]){s.sel=k;s.rm=false;s.dg={k,x:px,y:py,sx:px,sy:py,mv:false,id}}
       return;
     }
   }
   const c=Math.floor((px-G.ox)/G.cs),r=Math.floor((py-G.oy)/G.cs);
   if(c<0||r<0||c>=s.C||r>=s.R)return;
   const i=r*s.C+c,cc=s.cell[i];
-  if(!s.rm&&cc&&!cc.fix&&!s.wet[i]&&!s.rock[i]){s.dg={from:i,x:px,y:py,sx:px,sy:py,mv:false};return}   // v3.218 : une pièce posée et sèche se prend, se tourne ou se déplace
+  if(!s.rm&&cc&&!cc.fix&&!s.wet[i]&&!s.rock[i]){s.dg={from:i,x:px,y:py,sx:px,sy:py,mv:false,id};return}   // v3.218 : une pièce posée et sèche se prend, se tourne ou se déplace
   if(!cc&&!s.rm)return;   // v3.226 : toucher une case vide du plateau ne pose rien (les pièces se glissent depuis la gauche)
   mz7Case(s,i);
 }
@@ -2477,15 +2490,15 @@ function mz7Cible(s,W,H){
   const c=Math.floor((d.x-G.ox)/G.cs),r=Math.floor((d.y-56*G.u-G.oy)/G.cs);
   return(c<0||r<0||c>=s.C||r>=s.R)?-1:r*s.C+c;
 }
-function mz7Drag(s,fx,fy,W,H){
-  const d=s.dg;if(!d)return;const u=H/720;
+function mz7Drag(s,fx,fy,W,H,id){
+  const d=s.dg;if(!d||(d.id!==undefined&&id!==undefined&&id!==d.id))return;const u=H/720;
   d.x=fx*W;d.y=fy*H;if(!d.mv&&Math.hypot(d.x-d.sx,d.y-d.sy)>12*u)d.mv=true;
 }
-function mz7Up(s){
-  const d=s.dg;if(!d)return;s.dg=null;
+function mz7Up(s,id){
+  const d=s.dg;if(!d||(d.id!==undefined&&id!==undefined&&id!==d.id))return;s.dg=null;
   if(s.done||s.rev)return;
   if(d.from!==undefined){
-    if(!d.mv){mz7Case(s,d.from);return}
+    if(!d.mv)return;   // v3.227 : un simple toucher sur le plateau ne tourne plus rien
     const W=s.W||405,H=s.H||900;s.dg=d;const i=mz7Cible(s,W,H);s.dg=null;
     if(i<0||i===d.from)return;
     const c=s.cell[d.from];if(!c||s.wet[d.from])return;
@@ -2493,7 +2506,7 @@ function mz7Up(s){
     s.cell[i]=c;s.cell[d.from]=null;s.pu[i]=1;s.ev.push({k:'pose'});s.reach=mz7Reach(s);return;
   }
   const h=s.hand[d.k];if(!h)return;
-  if(!d.mv){h.r=(h.r+1)&3;s.ev.push({k:'rot'});return}
+  if(!d.mv)return;   // v3.227 : un simple toucher choisit la pièce ; le bouton rond la tourne
   const W=s.W||1280,H=s.H||720;s.dg=d;const i=mz7Cible(s,W,H);s.dg=null;
   if(i<0)return;
   if(s.cell[i]){s.nope=1;s.ev.push({k:'nope'});return}
@@ -2510,8 +2523,7 @@ function mz7Case(s,i){
     mz7Refill(s,s.sel,h.t);
     s.ev.push({k:'pose'});s.reach=mz7Reach(s);return true;
   }
-  if(!c.fix&&!s.wet[i]){c.r=(c.r+1)&3;s.pu[i]=.6;s.ev.push({k:'rot'});s.reach=mz7Reach(s);return true}
-  return non();
+  return non();   // v3.227 : plus de rotation sur le plateau
 }
 /* ---- dessin ---- */
 const MZ7_COL={cuivre:['#5a2f10','#c97d36','#f6c27a'],acier:['#1c2733','#7d90a3','#d4e0ea']};
@@ -2689,6 +2701,17 @@ function mz7Draw(g,s,W,H,tm){
   g.restore();
   if(s.al>0&&!s.rev)mz2AlerteDessin(g,s,W,H,tm);
 }
+function mz7RbDessin(g,s,W,H,tm){
+  const R=mz7Rb(W,H),k=s.rb||0,r=R.r*(1-.08*k),u=H/720;
+  g.save();g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.arc(R.x+3*u,R.y+6*u,r,0,7);g.fill();
+  const gr=g.createRadialGradient(R.x-r*.3,R.y-r*.35,r*.1,R.x,R.y,r);gr.addColorStop(0,k>0?'#ffe8a8':'#f6c27a');gr.addColorStop(1,k>0?'#e0a040':'#a85d20');
+  g.fillStyle=gr;g.beginPath();g.arc(R.x,R.y,r,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=4*u;g.stroke();
+  g.translate(R.x,R.y);g.rotate(k*1.5);g.strokeStyle='#3a1a06';g.lineWidth=r*.16;g.lineCap='round';
+  g.beginPath();g.arc(0,0,r*.5,-Math.PI*.15,Math.PI*1.35);g.stroke();
+  g.fillStyle='#3a1a06';const a=Math.PI*1.35,ax=Math.cos(a)*r*.5,ay=Math.sin(a)*r*.5;g.save();g.translate(ax,ay);g.rotate(a+Math.PI/2);g.beginPath();g.moveTo(-r*.22,0);g.lineTo(r*.22,0);g.lineTo(0,r*.3);g.closePath();g.fill();g.restore();
+  g.restore();
+  g.fillStyle='#fff';g.font=`bold ${Math.round(Math.max(14*u,r*.2))}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('TOURNER',R.x,R.y-r-14*u);
+}
 function mz7Hud(g,s,W,H,me,tm){
   const G=mz7Geo(W,H),u=G.u,pc=Math.round(Math.min(1,(s.rev?s.fl:mz7Niv(s))/s.R)*100);
   const txtPc=s.rev?'Solution : '+Math.min(s.rev.k,s.rev.plan.length)+'/'+s.rev.plan.length:'💧 '+pc+' %',colPc=pc>=75?'#ff8a80':'#fff';
@@ -2701,6 +2724,7 @@ function mz7Hud(g,s,W,H,me,tm){
     const B=mz7Btn(W,H);g.fillStyle=s.rm?'rgba(200,60,40,.92)':'rgba(8,14,46,.65)';rrect(g,B.x,B.y,B.w,B.h,23*u);g.fill();
     g.strokeStyle=s.rm?'#ffd24a':'rgba(160,190,220,.4)';g.lineWidth=2*u;rrect(g,B.x,B.y,B.w,B.h,23*u);g.stroke();
     g.fillStyle='#fff';g.font=`bold ${19*u}px Georgia,serif`;g.textAlign='center';g.fillText(s.rm?'🧹 Touche un tuyau':'🧹 Retirer',B.x+B.w/2,B.y+B.h/2);
+    mz7RbDessin(g,s,W,H,tm);
     const bx=W/2,by=G.oy-26*u;
     const ban=(txt,c1,w,fs)=>{g.fillStyle=c1;rrect(g,bx-w/2,by-20*u,w,40*u,20*u);g.fill();g.fillStyle='#fff';g.font=`bold ${fs*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,bx,by)};
     if(s.rev)ban('⏱ Temps écoulé ! Voici la solution…','rgba(120,10,10,.85)',380*u,19);
@@ -2726,7 +2750,7 @@ function mjCasse7(me){
   return mjRunner(me,{
     son:{pose:[['ob_metal',1.3,.5],['click',1.1,.4]],rot:[['click',1.6,.45]],nope:[['buzzer',1.8,.25]],alerte:[['alarme_warning',1,1]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]],grosse:[['explosion',.6,.9],['ob_break',.7,.7,.1]],fin:[['chime',1,.7],['fireworks',1,.5,.3],['bells_hit',1.2,.4,.45]]},
     nouveau:mz7New,maj:mz7Update,dessin:mz7Draw,hud:mz7Hud,tap:mz7Tap,drag:mz7Drag,up:mz7Up,
-    intro:['Les tuyaux !','Glisse une pièce sur le plateau, touche-la pour la tourner','L\'eau monte tout de suite : fais vite !','Relie la source au moulin : l\'eau le fait tourner et ouvre le coffre !']
+    intro:['Les tuyaux !','Glisse une pièce sur le plateau ; le gros bouton rond (main gauche) la tourne','L\'eau monte tout de suite : fais vite !','Relie la source au moulin : l\'eau le fait tourner et ouvre le coffre !']
   });
 }
 /* ============ v3.141 : DÉ 3D (v3.142 : à 20 FACES, d20) qui désigne le joueur (remplace la petite roue) ============
@@ -5992,9 +6016,9 @@ function mjRunner(me,cfg){
     pa.onChange=v=>{if(v&&s.btn)s.btn={l:false,r:false}};
     let state='intro',tIntro=0,last=performance.now(),tm=0,raf=0,endT=0,fx=[],flash=0,lastLeft=99999,lastN=4;
     const setX=e=>{cfg.pointeur&&cfg.pointeur(s,loc(e)[0],W)};
-    cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}setX(e);if(state==='intro'&&tIntro>.6){state='count';tIntro=0;lastN=4;AE.p&&AE.p('click',1,.7)}else if(state==='play'&&cfg.tap){const q=loc(e);cfg.tap(s,q[0],q[1],W,H)}});
-    let down=false;cv.addEventListener('pointerdown',()=>{down=true});const fin=()=>{if(down&&cfg.up&&state==='play')cfg.up(s);down=false};cv.addEventListener('pointerup',fin);cv.addEventListener('pointercancel',fin);
-    cv.addEventListener('pointermove',e=>{if(state!=='intro')setX(e);if(down&&state==='play'&&cfg.drag){const q=loc(e);cfg.drag(s,q[0],q[1],W,H)}});
+    cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}setX(e);if(state==='intro'&&tIntro>.6){state='count';tIntro=0;lastN=4;AE.p&&AE.p('click',1,.7)}else if(state==='play'&&cfg.tap){const q=loc(e);cfg.tap(s,q[0],q[1],W,H,e.pointerId)}});
+    const downs=new Set();cv.addEventListener('pointerdown',e=>{downs.add(e.pointerId)});const fin=e=>{if(downs.has(e.pointerId)&&cfg.up&&state==='play')cfg.up(s,e.pointerId);downs.delete(e.pointerId)};cv.addEventListener('pointerup',fin);cv.addEventListener('pointercancel',fin);
+    cv.addEventListener('pointermove',e=>{if(state!=='intro')setX(e);if(downs.has(e.pointerId)&&state==='play'&&cfg.drag){const q=loc(e);cfg.drag(s,q[0],q[1],W,H,e.pointerId)}});
     const key=e=>{if((e.key==='p'||e.key==='P')&&(state==='play'||state==='count')){pa.set(!pa.paused);return}if(pa.paused)return;if(state==='intro'){if(tIntro>.6){state='count';tIntro=0;lastN=4;AE.p&&AE.p('click',1,.7)}return}if(cfg.clavier){cfg.clavier(s,e.key);return}if(!cfg.cle)return;if(e.key==='ArrowLeft')cfg.cle(s,-1);else if(e.key==='ArrowRight')cfg.cle(s,1)};
     if(cfg.boutons&&(!easy||cfg.boutonsAlix)){   // v3.78 : deux cercles tenus par deux pouces (multi-touch)
       const pts=new Map();

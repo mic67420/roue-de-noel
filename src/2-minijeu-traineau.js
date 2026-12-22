@@ -131,9 +131,9 @@ function mjRunner(me,cfg){
     pa.onChange=v=>{if(v&&s.btn)s.btn={l:false,r:false}};
     let state='intro',tIntro=0,last=performance.now(),tm=0,raf=0,endT=0,fx=[],flash=0,lastLeft=99999,lastN=4;
     const setX=e=>{cfg.pointeur&&cfg.pointeur(s,loc(e)[0],W)};
-    cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}setX(e);if(state==='intro'&&tIntro>.6){state='count';tIntro=0;lastN=4;AE.p&&AE.p('click',1,.7)}else if(state==='play'&&cfg.tap){const q=loc(e);cfg.tap(s,q[0],q[1],W,H)}});
-    let down=false;cv.addEventListener('pointerdown',()=>{down=true});const fin=()=>{if(down&&cfg.up&&state==='play')cfg.up(s);down=false};cv.addEventListener('pointerup',fin);cv.addEventListener('pointercancel',fin);
-    cv.addEventListener('pointermove',e=>{if(state!=='intro')setX(e);if(down&&state==='play'&&cfg.drag){const q=loc(e);cfg.drag(s,q[0],q[1],W,H)}});
+    cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}setX(e);if(state==='intro'&&tIntro>.6){state='count';tIntro=0;lastN=4;AE.p&&AE.p('click',1,.7)}else if(state==='play'&&cfg.tap){const q=loc(e);cfg.tap(s,q[0],q[1],W,H,e.pointerId)}});
+    const downs=new Set();cv.addEventListener('pointerdown',e=>{downs.add(e.pointerId)});const fin=e=>{if(downs.has(e.pointerId)&&cfg.up&&state==='play')cfg.up(s,e.pointerId);downs.delete(e.pointerId)};cv.addEventListener('pointerup',fin);cv.addEventListener('pointercancel',fin);
+    cv.addEventListener('pointermove',e=>{if(state!=='intro')setX(e);if(downs.has(e.pointerId)&&state==='play'&&cfg.drag){const q=loc(e);cfg.drag(s,q[0],q[1],W,H,e.pointerId)}});
     const key=e=>{if((e.key==='p'||e.key==='P')&&(state==='play'||state==='count')){pa.set(!pa.paused);return}if(pa.paused)return;if(state==='intro'){if(tIntro>.6){state='count';tIntro=0;lastN=4;AE.p&&AE.p('click',1,.7)}return}if(cfg.clavier){cfg.clavier(s,e.key);return}if(!cfg.cle)return;if(e.key==='ArrowLeft')cfg.cle(s,-1);else if(e.key==='ArrowRight')cfg.cle(s,1)};
     if(cfg.boutons&&(!easy||cfg.boutonsAlix)){   // v3.78 : deux cercles tenus par deux pouces (multi-touch)
       const pts=new Map();
