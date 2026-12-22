@@ -278,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.223';
+const VERSION='3.224';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -2325,7 +2325,7 @@ function mz7New(easy){
     const head=need.slice(0,3),rest=mz7Shuf(need.slice(3).concat(decoys)),first=mz7Shuf(head.concat(rest.splice(0,2)));
     const deck=first.concat(rest),hand=deck.splice(0,MZ7.HAND);
     s={easy:false,D:P.D,t:0,al:0,bip:99,ev:[],done:0,C,R,N,cell,rock,sol:g.sol,sx:g.sc,ei:g.ei,st:(R-1)*C+g.sc,deck,hand,sel:0,rm:false,
-       mill:0,wa:0,wsp:0,mfin:0,wet:{},leak:0,leaks:[],win:null,rev:null,fx:[],flash:0,shake:0,fl:0,pu:new Array(N).fill(0),nope:0,msg:'',msgT:0,placed:0,reach:null};
+       mill:0,wa:0,wsp:0,mfin:0,wet:{},leak:0,leaks:[],win:null,rev:null,fx:[],flash:0,shake:0,fl:0,pu:new Array(N).fill(0),ex:0,rip:[],nope:0,msg:'',msgT:0,placed:0,reach:null};
     s.reach=mz7Reach(s);
     if(s.reach.ok)s=null;   // jamais déjà résolu au départ
   }
@@ -2347,7 +2347,7 @@ function mz7Reach(s){
   return{ok:seen.has(s.ei)&&!!ce&&(mz7Mask(ce.t,ce.r)&1)>0,set:seen};
 }
 /* le niveau de l'eau (en lignes) selon le temps ; une ligne est « sous l'eau » quand l'eau en recouvre plus de la moitié */
-function mz7Niv(s){return s.rev?s.fl:s.R*Math.max(0,Math.min(1,(s.t-25)/(s.D-25)))}
+function mz7Niv(s){return s.rev?s.fl:Math.min(s.R,s.R*Math.max(0,Math.min(1,(s.t-25)/(s.D-25)))+(s.ex||0))}
 function mz7Sub(s,y){return s.fl>(s.R-1-y)+.55}
 /* circulation de l'eau dans les tuyaux reliés à la source */
 function mz7Flow(s,dt,vite){
@@ -2374,27 +2374,30 @@ function mz7Fx(s,dt){
   const R=Math.random;
   s.flash=Math.max(0,s.flash-dt*2.4);s.shake=Math.max(0,s.shake-dt*1.5);s.nope=Math.max(0,s.nope-dt*3);s.msgT=Math.max(0,s.msgT-dt);
   for(let i=0;i<s.N;i++)if(s.pu[i]>0)s.pu[i]=Math.max(0,s.pu[i]-dt*3.2);
-  if(false)for(const l of s.leaks)if(R()<dt*9){const x=l.i%s.C+.5+MZ7.DX[l.d]*.5,y=((l.i/s.C)|0)+.5+MZ7.DY[l.d]*.5;s.fx.push({x,y,vx:(R()-.5)*.8+MZ7.DX[l.d]*.9,vy:MZ7.DY[l.d]*.9-.2,age:0,life:.5+R()*.5})}
-  for(const p of s.fx){p.age+=dt;p.vy+=15*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
+  if(!s.rev)for(const l of s.leaks)if(R()<dt*9){const x=l.i%s.C+.5+MZ7.DX[l.d]*.5,y=((l.i/s.C)|0)+.5+MZ7.DY[l.d]*.5;s.fx.push({x,y,vx:(R()-.5)*.8+MZ7.DX[l.d]*.9,vy:MZ7.DY[l.d]*.9-.2,age:0,life:1.6,d:1})}
+  const surf=s.R-(s.rev?s.fl:mz7Niv(s));
+  for(const p of s.fx){p.age+=dt;p.vy+=15*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+    if(p.d&&(p.y>=surf||p.y>=s.R||p.x<0||p.x>s.C)){p.age=9;if(p.y>=surf&&p.x>=0&&p.x<=s.C){s.ex=Math.min(s.R,(s.ex||0)+.0012);s.rip.push({x:p.x,y:Math.min(surf,s.R),t:0})}}}
+  for(const q of s.rip)q.t+=dt;s.rip=s.rip.filter(q=>q.t<.6);
   s.fx=s.fx.filter(p=>p.age<p.life);if(s.fx.length>360)s.fx.splice(0,s.fx.length-360);
 }
 function mz7Update(s,dt){
   mz7Fx(s,dt);
   if(s.done)return;
   if(s.win){
-    s.win.t+=dt;s.t+=dt*(s.leak>0?1.2:1);s.fl=mz7Niv(s);mz7Flow(s,dt,true);
+    s.win.t+=dt;s.t+=dt;s.fl=mz7Niv(s);mz7Flow(s,dt,true);
     const w=s.wet[s.ei],arr=!!(w&&w.p>=1&&s.reach&&s.reach.ok);
     s.arr=arr;s.wsp+=((arr?(s.leak>0?3:6.5):0)-s.wsp)*Math.min(1,dt*2.5);s.wa+=s.wsp*dt;
     if(arr&&s.mill<1){s.mill=Math.min(1,s.mill+dt*(s.leak>0?.1:.2));if(s.mill>=1){s.ev.push({k:'fin'});s.flash=.8}}
     if(s.mill>=1){s.mfin+=dt;if(s.mfin>3.2)s.done='win';return}
-    if(s.t>=s.D){s.win=null;s.t=s.D;s.fl=s.R;s.al=0;mz7Grosse(s);mz7Revele(s);return}
+    if(s.t>=s.D||mz7Niv(s)>=s.R){s.win=null;s.t=s.D;s.fl=s.R;s.al=0;mz7Grosse(s);mz7Revele(s);return}
     mz2Alerte(s,dt);return;
   }
   if(s.rev){mz7RevMaj(s,dt);return}
-  s.t+=dt*(s.leak>0?1.2:1);s.fl=mz7Niv(s);
+  s.t+=dt;s.fl=mz7Niv(s);
   mz7Flow(s,dt,false);
   if(s.reach&&s.reach.ok){s.win={t:0};s.ev.push({k:'rot'});return}
-  if(s.t>=s.D){s.t=s.D;s.fl=s.R;s.al=0;mz7Grosse(s);mz7Revele(s);return}
+  if(s.t>=s.D||mz7Niv(s)>=s.R){s.t=s.D;s.fl=s.R;s.al=0;mz7Grosse(s);mz7Revele(s);return}
   mz2Alerte(s,dt);
 }
 /* temps écoulé : l'eau recouvre tout, puis se retire ; la solution est posée pièce par pièce depuis la source */
@@ -2652,10 +2655,9 @@ function mz7Draw(g,s,W,H,tm){
     g.fillStyle='rgba(220,245,255,.5)';for(let k=0;k<9;k++){const bx=G.ox+((k*83+tm*14*(1+k%3))%G.bw),by=G.oy+G.bh-((k*47+tm*30*(1+k%2))%Math.max(10,G.oy+G.bh-yS));g.beginPath();g.arc(bx,by,(2+k%3)*u,0,6.283);g.fill()}
     g.restore();
   }
-  // bout ouvert : l'eau s'arrête au bout du tuyau, un anneau orange pulse
-  if(!s.rev)for(const l of s.leaks){const lx=G.ox+((l.i%s.C)+.5+MZ7.DX[l.d]*.42)*cs,ly=G.oy+(((l.i/s.C)|0)+.5+MZ7.DY[l.d]*.42)*cs;g.strokeStyle='rgba(255,170,60,'+(.45+.4*Math.sin(tm*8))+')';g.lineWidth=3*u;g.beginPath();g.arc(lx,ly,cs*.14,0,6.283);g.stroke()}
   // gouttes et jets
   g.fillStyle='rgba(150,220,255,.92)';for(const p of s.fx){g.globalAlpha=Math.max(0,1-p.age/p.life);g.beginPath();g.arc(G.ox+p.x*cs,G.oy+p.y*cs,3.2*u,0,6.283);g.fill()}g.globalAlpha=1;
+  g.strokeStyle='rgba(200,240,255,.8)';g.lineWidth=2*u;for(const q of s.rip){g.globalAlpha=1-q.t/.6;g.beginPath();g.ellipse(G.ox+q.x*cs,G.oy+q.y*cs,(5+q.t*40)*u,(2+q.t*10)*u,0,0,6.283);g.stroke()}g.globalAlpha=1;
   mz7Moulin(g,s,G,tm);
   // main : les pièces à poser
   for(let k=0;k<MZ7.HAND;k++){
