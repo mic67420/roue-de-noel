@@ -278,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.230';
+const VERSION='3.231';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -2382,8 +2382,9 @@ function mz7Fx(s,dt){
   for(let i=0;i<s.N;i++)if(s.pu[i]>0)s.pu[i]=Math.max(0,s.pu[i]-dt*3.2);
   /* v3.230 : jets sous pression. Chaque bout ouvert d'un tuyau mouillé (coude, T, croix : chaque branche) crache un jet de gouttes, avec gravité, frottement de l'air,
      rebonds sur les parois du plateau et sur les tuyaux ; une goutte qui retombe dans l'eau ajoute au niveau et éclabousse. */
-  if(!s.rev){for(const l of s.leaks){const n=140*dt+(R()<(140*dt)%1?1:0),ci=l.i%s.C,ri=(l.i/s.C)|0;
-    for(let k=0;k<(n|0)+(R()<n%1?1:0);k++){const sp=MZ7.JV*(.85+R()*.3),a=(R()-.5)*.26,dx=MZ7.DX[l.d],dy=MZ7.DY[l.d];
+  if(!s.rev){const nl=Math.max(1,s.leaks.length),kd=1/nl,kv=Math.pow(kd,.6);   /* v3.231 : le débit total est partagé entre les sorties ouvertes */
+    for(const l of s.leaks){const n=140*kd*dt,ci=l.i%s.C,ri=(l.i/s.C)|0;
+    for(let k=0;k<(n|0)+(R()<n%1?1:0);k++){const sp=MZ7.JV*kv*(.85+R()*.3),a=(R()-.5)*.26,dx=MZ7.DX[l.d],dy=MZ7.DY[l.d];
       const ux=dx*Math.cos(a)-dy*Math.sin(a),uy=dx*Math.sin(a)+dy*Math.cos(a);
       s.fx.push({x:ci+.5+dx*.46+(R()-.5)*.08*Math.abs(dy),y:ri+.5+dy*.46+(R()-.5)*.08*Math.abs(dx),vx:ux*sp,vy:uy*sp,age:0,life:2.6+R(),d:1,r:.03+R()*.035,o:l.i,n:0})}}}
   const surf=s.R-(s.rev?s.fl:mz7Niv(s)),C=s.C,Rr=s.R;
