@@ -5,7 +5,7 @@
    L'eau circule déjà dans les tuyaux reliés à la source (un bout ouvert = une fuite : le niveau monte plus vite). Un tuyau mouillé ne se touche plus.
    Chaque partie : un chemin tiré au hasard (jamais le même), pièces fixes (acier), rochers, pièces en trop dans la pioche.
    Fin du chrono : l'eau recouvre tout, puis la solution est posée pièce par pièce (règle commune des casse-têtes). */
-const MZ7={C:6,R:8,DX:[0,1,0,-1],DY:[-1,0,1,0],BASE:[5,3,7,15,1],START:8,HAND:5};   // directions : 0 haut, 1 droite, 2 bas, 3 gauche ; masque : 1 haut, 2 droite, 4 bas, 8 gauche
+const MZ7={C:6,R:8,DX:[0,1,0,-1],DY:[-1,0,1,0],BASE:[5,3,7,15,1],START:8,HAND:5,JV:8.5,GR:16};   // directions : 0 haut, 1 droite, 2 bas, 3 gauche ; masque : 1 haut, 2 droite, 4 bas, 8 gauche
 function mz7Rot(m,r){for(let k=0;k<(r&3);k++)m=((m<<1)|(m>>3))&15;return m}
 function mz7Mask(t,r){return mz7Rot(MZ7.BASE[t],r)}
 function mz7Niveau(){
@@ -95,7 +95,7 @@ function mz7Tip(s,i){
   return true}
 /* circulation de l'eau dans les tuyaux reliés à la source */
 function mz7Flow(s,dt,vite){
-  const C=s.C,R=s.R,sp=(vite?5:1.5),nouv=[];let leaks=[];
+  const C=s.C,R=s.R,sp=(vite?5:1.95),nouv=[];let leaks=[];
   if(!s.wet[s.st]&&(s.t>0||s.rev)){const c=s.cell[s.st];if(c&&(mz7Mask(c.t,c.r)&4))s.wet[s.st]={e:2,p:0}}
   for(const k in s.wet){
     const w=s.wet[k],i=+k,c=s.cell[i];if(!c)continue;
@@ -118,12 +118,32 @@ function mz7Fx(s,dt){
   const R=Math.random;
   s.flash=Math.max(0,s.flash-dt*2.4);s.shake=Math.max(0,s.shake-dt*1.5);s.nope=Math.max(0,s.nope-dt*3);s.msgT=Math.max(0,s.msgT-dt);
   for(let i=0;i<s.N;i++)if(s.pu[i]>0)s.pu[i]=Math.max(0,s.pu[i]-dt*3.2);
-  if(!s.rev)for(const l of s.leaks)if(R()<dt*9){const x=l.i%s.C+.5+MZ7.DX[l.d]*.5,y=((l.i/s.C)|0)+.5+MZ7.DY[l.d]*.5;s.fx.push({x,y,vx:(R()-.5)*.8+MZ7.DX[l.d]*.9,vy:MZ7.DY[l.d]*.9-.2,age:0,life:1.6,d:1})}
-  const surf=s.R-(s.rev?s.fl:mz7Niv(s));
-  for(const p of s.fx){p.age+=dt;p.vy+=15*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
-    if(p.d&&(p.y>=surf||p.y>=s.R||p.x<0||p.x>s.C)){p.age=9;if(p.y>=surf&&p.x>=0&&p.x<=s.C){s.ex=Math.min(s.R,(s.ex||0)+.0012);s.rip.push({x:p.x,y:Math.min(surf,s.R),t:0})}}}
+  /* v3.230 : jets sous pression. Chaque bout ouvert d'un tuyau mouillé (coude, T, croix : chaque branche) crache un jet de gouttes, avec gravité, frottement de l'air,
+     rebonds sur les parois du plateau et sur les tuyaux ; une goutte qui retombe dans l'eau ajoute au niveau et éclabousse. */
+  if(!s.rev){for(const l of s.leaks){const n=140*dt+(R()<(140*dt)%1?1:0),ci=l.i%s.C,ri=(l.i/s.C)|0;
+    for(let k=0;k<(n|0)+(R()<n%1?1:0);k++){const sp=MZ7.JV*(.85+R()*.3),a=(R()-.5)*.26,dx=MZ7.DX[l.d],dy=MZ7.DY[l.d];
+      const ux=dx*Math.cos(a)-dy*Math.sin(a),uy=dx*Math.sin(a)+dy*Math.cos(a);
+      s.fx.push({x:ci+.5+dx*.46+(R()-.5)*.08*Math.abs(dy),y:ri+.5+dy*.46+(R()-.5)*.08*Math.abs(dx),vx:ux*sp,vy:uy*sp,age:0,life:2.6+R(),d:1,r:.03+R()*.035,o:l.i,n:0})}}}
+  const surf=s.R-(s.rev?s.fl:mz7Niv(s)),C=s.C,Rr=s.R;
+  for(const p of s.fx){p.age+=dt;p.vy+=MZ7.GR*dt;
+    if(!p.d){p.x+=p.vx*dt;p.y+=p.vy*dt;continue}
+    const dr=Math.max(0,1-.35*dt);p.vx*=dr;p.vy*=dr;
+    const ox=p.x,oy=p.y;p.x+=p.vx*dt;p.y+=p.vy*dt;
+    if(p.x<0){p.x=0;p.vx=-p.vx*.45;p.vy*=.9;p.n++}else if(p.x>C){p.x=C;p.vx=-p.vx*.45;p.vy*=.9;p.n++}
+    if(p.y<0){p.y=0;p.vy=-p.vy*.4;p.vx*=.9;p.n++}
+    if(p.age>.07){const ci=Math.floor(p.x),ri=Math.floor(p.y),idx=ri*C+ci;
+      if(ci>=0&&ci<C&&ri>=0&&ri<Rr&&s.cell[idx]&&idx!==p.o){   // tuyau : on rebondit sur sa paroi
+        const pc=Math.floor(ox),pr=Math.floor(oy);
+        if(pc!==ci&&pr===ri){p.x=ox;p.vx=-p.vx*.35;p.vy*=.85}else if(pr!==ri&&pc===ci){p.y=oy;p.vy=-p.vy*.3;p.vx*=.85}else{p.x=ox;p.y=oy;p.vx=-p.vx*.3;p.vy=-p.vy*.3}
+        p.n++}}
+    if(p.y>=surf||p.y>=Rr){
+      if(p.d===1&&p.x>=0&&p.x<=C){s.ex=Math.min(s.R,(s.ex||0)+.0001);
+        if(R()<.07)s.rip.push({x:p.x,y:Math.min(surf,s.R),t:0});
+        if(R()<.45)s.fx.push({x:p.x,y:Math.min(surf,s.R)-.02,vx:(R()-.5)*2.6,vy:-Math.min(5,Math.abs(p.vy)*.3)*(.4+R()*.6),age:0,life:.9,d:2,r:.02+R()*.02,o:-1,n:0})}
+      p.age=99}
+  }
   for(const q of s.rip)q.t+=dt;s.rip=s.rip.filter(q=>q.t<.6);
-  s.fx=s.fx.filter(p=>p.age<p.life);if(s.fx.length>360)s.fx.splice(0,s.fx.length-360);
+  s.fx=s.fx.filter(p=>p.age<p.life);if(s.fx.length>1100)s.fx.splice(0,s.fx.length-1100);
 }
 function mz7Update(s,dt){
   if(s.rb>0)s.rb=Math.max(0,s.rb-dt*5);
@@ -412,7 +432,16 @@ function mz7Draw(g,s,W,H,tm){
     g.restore();
   }
   // gouttes et jets
-  g.fillStyle='rgba(150,220,255,.92)';for(const p of s.fx){g.globalAlpha=Math.max(0,1-p.age/p.life);g.beginPath();g.arc(G.ox+p.x*cs,G.oy+p.y*cs,3.2*u,0,6.283);g.fill()}g.globalAlpha=1;
+  {const jets=[],vieux=[];for(const p of s.fx)(p.d?jets:vieux).push(p);
+   g.fillStyle='rgba(150,220,255,.92)';for(const p of vieux){g.globalAlpha=Math.max(0,1-p.age/p.life);g.beginPath();g.arc(G.ox+p.x*cs,G.oy+p.y*cs,3.2*u,0,6.283);g.fill()}g.globalAlpha=1;
+   if(jets.length){g.lineCap='round';
+    for(const pass of[0,1,2]){g.beginPath();
+     for(const p of jets){const v=Math.hypot(p.vx,p.vy),L=Math.min(.42,v*.028),px=G.ox+p.x*cs,py=G.oy+p.y*cs,k=L/(v||1);
+      if(pass===2&&v<5)continue;
+      g.moveTo(px,py);g.lineTo(px-p.vx*k*cs,py-p.vy*k*cs)}
+     if(pass===0){g.strokeStyle='rgba(70,150,230,.5)';g.lineWidth=7.5*u}else if(pass===1){g.strokeStyle='rgba(165,222,255,.85)';g.lineWidth=4.4*u}else{g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=1.8*u}
+     g.stroke()}}}
+
   g.strokeStyle='rgba(200,240,255,.8)';g.lineWidth=2*u;for(const q of s.rip){g.globalAlpha=1-q.t/.6;g.beginPath();g.ellipse(G.ox+q.x*cs,G.oy+q.y*cs,(5+q.t*40)*u,(2+q.t*10)*u,0,0,6.283);g.stroke()}g.globalAlpha=1;
   mz7Moulin(g,s,G,tm);
   // main : les pièces à poser
