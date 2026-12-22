@@ -278,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.225';
+const VERSION='3.226';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -2468,6 +2468,7 @@ function mz7Tap(s,fx,fy,W,H){
   if(c<0||r<0||c>=s.C||r>=s.R)return;
   const i=r*s.C+c,cc=s.cell[i];
   if(!s.rm&&cc&&!cc.fix&&!s.wet[i]&&!s.rock[i]){s.dg={from:i,x:px,y:py,sx:px,sy:py,mv:false};return}   // v3.218 : une pièce posée et sèche se prend, se tourne ou se déplace
+  if(!cc&&!s.rm)return;   // v3.226 : toucher une case vide du plateau ne pose rien (les pièces se glissent depuis la gauche)
   mz7Case(s,i);
 }
 /* glisser-déposer : on tient une pièce de la main et on la lâche sur une case ; un simple toucher la tourne de 90° */

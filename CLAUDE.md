@@ -680,3 +680,6 @@ Correction de la v3.223 (mal comprise : les gouttes avaient été supprimées). 
 
 ## v3.225 : tuyaux — l'eau monte dès le départ, la dernière pièce de la série se retire sous l'eau (demande de Mic : « le défi va être la rapidité »)
 `mz7Niv` = `R·t/D` (plus de délai de 25 s) ; l'eau entre dans la 1re pièce dès `t>0` ; une ligne est « sous l'eau » (non constructible) quand elle est recouverte à plus de .8 (avant .55). `mz7Tip(s,i)` = pièce mouillée qui n'alimente aucune autre pièce mouillée (« dernière de la série ») : en mode 🧹 Retirer elle se retire même sous l'eau (`delete s.wet[i]`, la précédente devient la dernière) ; liseré jaune pointillé sur elle en mode Retirer ; les autres pièces mouillées restent verrouillées. Intro : « L'eau monte tout de suite : fais vite ! ». Test : refus du non-dernier, retrait du dernier, niveau ≈ .3 à 5 s. Les sections v3.223/v3.224 sur « 25 s » sont périmées.
+
+## v3.226 : tuyaux — toucher une case vide ne pose plus rien (demande de Mic)
+`mz7Tap` : un toucher sur une case vide du plateau (hors mode 🧹 Retirer) est ignoré ; les pièces ne se posent QUE par glisser-déposer depuis la main (gauche). Toucher une pièce posée la tourne toujours.
