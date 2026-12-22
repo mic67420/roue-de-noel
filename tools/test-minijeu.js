@@ -379,7 +379,7 @@ if (!ok) process.exitCode = 1;
     diff.add(s.sol.map(e => e.i + ':' + e.t + e.r).join(',') + s.rock.join(''));
     lenMin = Math.min(lenMin, s.sol.length);
     for (const e of s.sol) kinds.add(e.t);
-    if (s.sol.every(e => !s.rock[e.i])) rocks++;
+    if (!s.rock.some(Boolean) && s.cell.every(c => !c) && s.sol.every(e => !e.fix)) rocks++;   // v3.223 : aucun rocher, aucune pièce posée au départ
     if (n % 2 === 0) {   // robot : pose les pièces du chemin du bas vers le haut, 0,7 s entre deux gestes
       nBot++; let fail = false;
       for (const e of s.sol) {
@@ -399,7 +399,7 @@ if (!ok) process.exitCode = 1;
       for (let q = 0; q < 60 * 20 && !s.done; q++) { T.mz7Update(s, 1 / 60); s.ev.length = 0; }
       if (!fail && s.done === 'win') bot++;
     } else if (n % 6 === 1) {   // une case sur un rocher refusée
-      const r = s.rock.indexOf(true); const av = s.placed; T.mz7Case(s, r); if (s.placed === av && !s.cell[r]) nope++;
+      const av = s.placed; for (let i = 0; i < s.N; i++) s.rock[i] = false; T.mz7Case(s, s.st); if (s.placed === av + 1) nope++;   // poser dans la case de départ marche
     }
     if (n % 6 === 3) {   // immobile : l'eau monte, la solution est posée, puis PERDU
       nIdle++; let alerte = false, sol = false, fin = false;
@@ -408,7 +408,7 @@ if (!ok) process.exitCode = 1;
     }
   }
   const bon = gen === N && vide === N && bot === nBot && nope >= 8 && idle === nIdle && diff.size === N && rocks === N && lenMin >= 8 && kinds.size === 4;
-  console.log(`Casse-tête 7 (tuyaux) : ${gen}/${N} parties, départ jamais résolu ${vide}/${N}, robot gagne ${bot}/${nBot}, rochers refusés ${nope}, immobile → alerte + solution + perdu ${idle}/${nIdle}, ${diff.size} parties différentes, chemin ≥ ${lenMin} cases, 4 sortes de pièces ${kinds.size}/4 -> ${bon ? 'OK' : 'ÉCHEC'}`);
+  console.log(`Casse-tête 7 (tuyaux) : ${gen}/${N} parties, départ jamais résolu ${vide}/${N}, robot gagne ${bot}/${nBot}, case de départ libre ${nope}, immobile → alerte + solution + perdu ${idle}/${nIdle}, ${diff.size} parties différentes, chemin ≥ ${lenMin} cases, 4 sortes de pièces ${kinds.size}/4 -> ${bon ? 'OK' : 'ÉCHEC'}`);
   if (!bon) ok = false;
   // v3.218 : une pièce posée et sèche se déplace au doigt ; les bouchons existent
   {

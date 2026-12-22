@@ -671,3 +671,6 @@ Cause du bug : `goFull` (fichier 3) demandait le plein écran puis `screen.orien
 
 ## v3.222 : tuyaux — retour en PAYSAGE (demande de Mic : « la version horizontale c'était mieux »)
 `mjCasse7` n'a plus `portrait:true` : mise en page de la v3.219 (paysage, moulin). Le code de rotation de `mjRunner` (`cfg.portrait`, ↻, `roue_rot2`) et la branche portrait de `mz7Geo` restent dans le dépôt mais ne sont plus appelés.
+
+## v3.223 : tuyaux — plus de rochers ni de pièces déjà posées, l'eau reste dans les tuyaux (demande de Mic)
+`mz7New` : aucune pièce fixe (même la case de départ : le joueur pose lui-même le 1er tuyau), aucun rocher (`s.rock` toujours faux, code gardé). `mz7Fx` : plus de gouttes qui giclent aux bouts ouverts (`if(false)`) ; à la place un **anneau orange qui pulse** au bout ouvert (dans `mz7Draw`, `s.leaks`) : l'eau s'arrête au bout du tuyau. La fuite ralentit toujours le chrono (×1,2). Le niveau d'eau du plateau ne commence à monter qu'à 25 s (avant 8 s : la case de départ aurait été noyée en 19 s). Le test remplace « rochers refusés » par « aucun rocher ni pièce posée, case de départ libre ».
