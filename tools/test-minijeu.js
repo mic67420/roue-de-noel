@@ -425,7 +425,15 @@ if (!ok) process.exitCode = 1;
     const rot = s.cell[b].r === 1;
     s.wet[b] = { e: 0, p: 1 }; [x, y] = ctr(b); T.mz7Tap(s, x / Wd, y / Hd, Wd, Hd); const mouille = !s.dg;
     let caps = 0; for (let k = 0; k < 30; k++) { const q = T.mz7New(false); if (q.hand.concat(q.deck).some(h => h.t === 4)) caps++; }
-    const okm = moved && rot && mouille && caps >= 28;
+    // v3.225 : sous l'eau, seule la dernière pièce de la série se retire ; l'eau monte dès le départ
+    const q = T.mz7New(false); q.W = Wd; q.H = Hd; const st = q.st, up = st - q.C;
+    q.cell[st] = { t: 0, r: 0, fix: false }; q.cell[up] = { t: 0, r: 0, fix: false };
+    q.wet[st] = { e: 2, p: 1 }; q.wet[up] = { e: 2, p: 1 }; q.fl = q.R; q.rm = true;
+    const refus = !T.mz7Case(q, st) && !!q.cell[st], retire = T.mz7Case(q, up) && !q.cell[up] && !q.wet[up];
+    const s2 = T.mz7New(false); for (let k = 0; k < 60 * 5; k++) T.mz7Update(s2, 1 / 60);
+    const monte = s2.fl > .15 && s2.fl < .5;
+    const okm = moved && rot && mouille && caps >= 28 && refus && retire && monte;
+    if (!(refus && retire && monte)) console.log('  sous l\'eau : refus du non-dernier', refus, 'retrait du dernier', retire, 'niveau à 5 s', s2.fl);
     console.log(`Casse-tête 7 : déplacer ${moved}, tourner ${rot}, mouillée verrouillée ${mouille}, bouchons ${caps}/30 -> ${okm ? 'OK' : 'ÉCHEC'}`);
     if (!okm) ok = false;
   }

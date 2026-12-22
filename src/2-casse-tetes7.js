@@ -85,12 +85,18 @@ function mz7Reach(s){
   return{ok:seen.has(s.ei)&&!!ce&&(mz7Mask(ce.t,ce.r)&1)>0,set:seen};
 }
 /* le niveau de l'eau (en lignes) selon le temps ; une ligne est « sous l'eau » quand l'eau en recouvre plus de la moitié */
-function mz7Niv(s){return s.rev?s.fl:Math.min(s.R,s.R*Math.max(0,Math.min(1,(s.t-25)/(s.D-25)))+(s.ex||0))}
-function mz7Sub(s,y){return s.fl>(s.R-1-y)+.55}
+function mz7Niv(s){return s.rev?s.fl:Math.min(s.R,s.R*Math.max(0,Math.min(1,s.t/s.D))+(s.ex||0))}
+function mz7Sub(s,y){return s.fl>(s.R-1-y)+.8}
+/* v3.225 : « dernière pièce de la série » = pièce mouillée qui n'alimente aucune autre pièce mouillée : la seule qu'on peut encore retirer sous l'eau */
+function mz7Tip(s,i){
+  if(!s.wet[i])return false;
+  for(const k in s.wet){const w=s.wet[k],j=+k;if(j===i||!w)continue;
+    const nx=(j%s.C)+MZ7.DX[w.e],ny=((j/s.C)|0)+MZ7.DY[w.e];if(ny*s.C+nx===i&&nx>=0&&nx<s.C&&ny>=0&&ny<s.R)return false}
+  return true}
 /* circulation de l'eau dans les tuyaux reliés à la source */
 function mz7Flow(s,dt,vite){
   const C=s.C,R=s.R,sp=(vite?5:1.5),nouv=[];let leaks=[];
-  if(!s.wet[s.st]&&(s.t>1||s.rev)){const c=s.cell[s.st];if(c&&(mz7Mask(c.t,c.r)&4))s.wet[s.st]={e:2,p:0}}
+  if(!s.wet[s.st]&&(s.t>0||s.rev)){const c=s.cell[s.st];if(c&&(mz7Mask(c.t,c.r)&4))s.wet[s.st]={e:2,p:0}}
   for(const k in s.wet){
     const w=s.wet[k],i=+k,c=s.cell[i];if(!c)continue;
     if(w.p<1)w.p=Math.min(1,w.p+dt*sp);
@@ -232,6 +238,7 @@ function mz7Up(s){
 }
 function mz7Case(s,i){
   const y=(i/s.C)|0,c=s.cell[i],non=()=>{s.nope=1;s.ev.push({k:'nope'});return false};
+  if(s.rm&&c&&!c.fix&&s.wet[i]&&mz7Tip(s,i)){s.cell[i]=null;delete s.wet[i];s.pu[i]=1;s.ev.push({k:'pose'});s.reach=mz7Reach(s);return true}   // v3.225 : la dernière pièce de la série se retire même sous l'eau
   if(s.rock[i]||mz7Sub(s,y))return non();
   if(s.rm){if(c&&!c.fix&&!s.wet[i]){s.cell[i]=null;s.pu[i]=1;s.ev.push({k:'pose'});s.reach=mz7Reach(s);return true}return non()}
   if(!c){
@@ -375,6 +382,7 @@ function mz7Draw(g,s,W,H,tm){
     g.save();if(pu>0){g.translate(x+cs/2,y+cs/2);const k=1+.22*Math.sin(pu*Math.PI);g.scale(k,k);g.translate(-x-cs/2,-y-cs/2)}
     mz7Pipe(g,x,y,cs,m,c.fix);
     const w=s.wet[i];if(w)mz7Wet(g,x,y,cs,m,w.e,w.p);
+    if(s.rm&&w&&!c.fix&&mz7Tip(s,i)){g.strokeStyle='#ffd24a';g.lineWidth=3*G.u;g.setLineDash([6*G.u,4*G.u]);g.strokeRect(x+3*G.u,y+3*G.u,cs-6*G.u,cs-6*G.u);g.setLineDash([])}
     g.restore();
   }
   // sortie / source : le flux de départ dans le tuyau du bas
@@ -455,6 +463,6 @@ function mjCasse7(me){
   return mjRunner(me,{
     son:{pose:[['ob_metal',1.3,.5],['click',1.1,.4]],rot:[['click',1.6,.45]],nope:[['buzzer',1.8,.25]],alerte:[['alarme_warning',1,1]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]],grosse:[['explosion',.6,.9],['ob_break',.7,.7,.1]],fin:[['chime',1,.7],['fireworks',1,.5,.3],['bells_hit',1.2,.4,.45]]},
     nouveau:mz7New,maj:mz7Update,dessin:mz7Draw,hud:mz7Hud,tap:mz7Tap,drag:mz7Drag,up:mz7Up,
-    intro:['Les tuyaux !','Glisse une pièce sur le plateau, touche-la pour la tourner','Relie la source au moulin : l\'eau le fait tourner et ouvre le coffre !']
+    intro:['Les tuyaux !','Glisse une pièce sur le plateau, touche-la pour la tourner','L\'eau monte tout de suite : fais vite !','Relie la source au moulin : l\'eau le fait tourner et ouvre le coffre !']
   });
 }
