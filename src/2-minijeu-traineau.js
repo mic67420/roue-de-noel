@@ -205,11 +205,11 @@ function mjListe(){return[
   {id:'traversee',nom:'🎅 La grande traversée',fn:mjTraversee,emo:'🎅'},
   {id:'pont',nom:'🧊 Le pont de glace',fn:mjPont,emo:'🧊'},
   {id:'luge',nom:'🛷 La descente en luge',fn:mjLugeGL,emo:'🛷'},
-  {id:'casse1',nom:'🧩 Embouteillage de traîneaux',fn:mjCasse1,emo:'🧩',seul:'a'},
-  {id:'casse2',nom:'💡 La guirlande lumineuse',fn:mjCasse2,emo:'💡',seul:'a'},
+  {id:'casse1',nom:'🧩 Embouteillage de traîneaux',fn:mjCasse1,emo:'🧩'},
+  {id:'casse2',nom:'💡 La guirlande lumineuse',fn:mjCasse2,emo:'💡'},
   {id:'casse3',nom:'⚙️ La machine du Père Noël',fn:mjCasse3,emo:'⚙️',seul:'a'},
-  {id:'casse4',nom:'🔦 Le laser',fn:mjCasse4,emo:'🔦',seul:'a'},   // v3.195 : casse-têtes, adultes seulement
-  {id:'casse7',nom:'🚰 Les tuyaux du Père Noël',fn:mjCasse7,emo:'🚰',seul:'a'}
+  {id:'casse4',nom:'🔦 Le laser',fn:mjCasse4,emo:'🔦'},   // v3.195 : casse-têtes, adultes seulement
+  {id:'casse7',nom:'🚰 Les tuyaux du Père Noël',fn:mjCasse7,emo:'🚰'}
 ].filter(j=>(j.id!=='luge'&&j.id!=='traversee')||(typeof mjglInit==='function'&&mjglInit()))}   // v3.186 : la luge est en WebGL seulement (sans WebGL elle n'est pas proposée)
 /* v3.150 : chaque joueur fait TOUS les mini-jeux dans un ordre aléatoire ; quand la liste est finie, nouveau cycle (nouvel ordre).
    Cycle 2 : adultes +25 % de difficulté ; cycle 3 et suivants : encore +10 % à chaque cycle (Alix reste en facile). */

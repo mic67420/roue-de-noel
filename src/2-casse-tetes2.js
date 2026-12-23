@@ -57,15 +57,33 @@ function mz2Check(s){   // le courant atteint-il une ampoule fragile ?
   if(s.cc||s.rev)return false;const t=mz2TrapHit(s,mz2Flood0(s));if(!t)return false;
   s.cc={t:0,tr:t,burst:false};s.ev.push({k:'zap'});return true;
 }
+/* v3.234 : version d'ALIX. Un seul câble de la prise à l'étoile (ligne droite avec 1 ou 2 décrochés), tout le reste du plateau est vide ;
+   ni interrupteurs, ni ampoules fragiles, ni chrono. Il touche les tuiles du câble pour les tourner. */
+function mz2GenFacile(){
+  const C=MZ2.C,R=MZ2.R,n=C*R,er=MZ2.EX,start=er*C,end=er*C+C-1,m=new Array(n).fill(0);
+  let r=er;const chemin=[],pool=[1,2,3,4,5,6,7],cols=[];
+  const nj=Math.random()<.5?2:4;for(let k=0;k<nj;k++)cols.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  cols.sort((a,b)=>a-b);
+  const haut=Math.random()<.5?-1:1;
+  for(let c=0;c<C;c++){
+    if(cols.includes(c)){const k=cols.indexOf(c);if(k%2===0){chemin.push(r*C+c);r+=haut;chemin.push(r*C+c);continue}else{chemin.push(r*C+c);r=er;chemin.push(r*C+c);continue}}
+    chemin.push(r*C+c);
+  }
+  for(let j=0;j<chemin.length;j++){const i=chemin[j];if(j===0)m[i]|=8;if(j===chemin.length-1)m[i]|=2;
+    if(j>0){const d=MZ2_V.findIndex((v,d)=>mz2Nb(i,d)===chemin[j-1]);m[i]|=1<<d}
+    if(j<chemin.length-1){const d=MZ2_V.findIndex((v,d)=>mz2Nb(i,d)===chemin[j+1]);m[i]|=1<<d}}
+  const fix=new Array(n).fill(true),role=new Array(n).fill('');chemin.forEach(i=>fix[i]=false);
+  return{m,chemin,start,end,fix,role,traps:[]};
+}
 function mz2New(easy){
   const k=easy?.6:(typeof MJK==='function'?MJK():1),garde=Math.max(.05,.42-(k-1)*.3),dur=k>=1.2;
   let g,rot,s;
   for(let essai=0;essai<80;essai++){
-    g=mz2Gen({traps:dur?3:2,sw:dur?5:4,decoy:3});
-    const n=g.m.length;rot=g.m.map((_,i)=>g.fix[i]?0:(Math.random()<garde?0:Math.floor(Math.random()*4)));
+    g=easy?mz2GenFacile():mz2Gen({traps:dur?3:2,sw:dur?5:4,decoy:3});
+    const n=g.m.length;rot=g.m.map((_,i)=>g.fix[i]?0:(Math.random()<(easy?.35:garde)?0:Math.floor(Math.random()*4)));
     const sw=g.m.map((_,i)=>g.role[i]==='g'?(Math.random()<.8?1:0):g.role[i]==='p'?(Math.random()<.9?0:1):g.role[i]==='d'?(Math.random()<.5?1:0):0);
     const isSw=g.role.map(r=>r==='g'||r==='p'||r==='d'),isTrap=g.role.map(r=>r==='t'),trapAt=g.m.map(()=>null);g.traps.forEach(t=>trapAt[t.i]=t);
-    s={easy,D:60,t:0,al:0,bip:99,ev:[],done:0,m:g.m,rot,ang:rot.slice(),chemin:g.chemin,start:g.start,end:g.end,turns:0,win:null,rev:null,lit:0,hl:-1,N:n,
+    s={easy,D:easy?99999:60,notimer:!!easy,t:0,al:0,bip:99,ev:[],done:0,m:g.m,rot,ang:rot.slice(),chemin:g.chemin,start:g.start,end:g.end,turns:0,win:null,rev:null,lit:0,hl:-1,N:n,
        fix:g.fix,role:g.role,isSw,isTrap,trapAt,traps:g.traps,sw,swa:sw.slice(),cc:null,fx:{sp:[],sh:[],sm:[]},flash:0,shake:0};
     if(!mz2Solved(s)&&!mz2TrapHit(s,mz2Flood0(s)))break;
   }
@@ -235,12 +253,14 @@ function mz2Draw(g,s,W,H,tm){
   const pw=mz2Flood(s),ok=s.win||(s.rev&&s.rev.fin),clig=c&&!c.burst?Math.floor(c.t*34)%2===0:true;
   for(let i=0;i<s.N;i++){
     const x=G.x0+(i%C)*cs,y=G.y0+Math.floor(i/C)*cs,cx=x+cs/2,cy=y+cs/2,p=(pw[i]||(ok&&s.chemin.includes(i)))&&clig,m=s.m[i];
+    if(!m&&s.easy)continue;   // v3.234 : Alix, les cases vides restent nues
     g.fillStyle='rgba(20,8,0,.28)';rrect(g,x+cs*.05,y+cs*.05,cs*.9,cs*.9,cs*.1);g.fill();
     g.strokeStyle=i===s.hl?'rgba(255,230,120,.95)':'rgba(214,170,80,.28)';g.lineWidth=(i===s.hl?4:1.5)*G.sc*1.4;rrect(g,x+cs*.05,y+cs*.05,cs*.9,cs*.9,cs*.1);g.stroke();
     if(s.isSw[i]){const pw2=clig?pw:pw.map(()=>false);mz2DessinInter(g,s,i,cx,cy,cs,pw2,hp&&clig,G);continue}
     if(s.isTrap[i]){mz2DessinAmpoule(g,s,s.trapAt[i],cx,cy,cs,tm,G);continue}
+    if(!m)continue;   // v3.234 : tuile vide (version d'Alix)
     g.save();g.translate(cx,cy);g.rotate(s.ang[i]*Math.PI/2);
-    for(const [w,col] of [[.2,p?'#8a5a00':'#101a10'],[.13,p?'#ffcf5a':'#2f4a2f']]){
+    for(const [w,col] of [[.2,p?'#8a5a00':'#101a10'],[.13,p?'#ffcf5a':(s.easy?'#79c879':'#2f4a2f')]]){
       g.strokeStyle=col;g.lineWidth=w*cs;g.lineCap='round';
       if(p&&w===.13){g.shadowColor='rgba(255,200,80,.9)';g.shadowBlur=14*G.sc}
       g.beginPath();for(let b=0;b<4;b++)if(m&(1<<b)){g.moveTo(0,0);g.lineTo(MZ2_V[b][0]*cs*.5,MZ2_V[b][1]*cs*.5)}g.stroke();g.shadowBlur=0;
@@ -302,6 +322,6 @@ function mjCasse2(me){
   return mjRunner(me,{
     son:{pose:[['click',1.1,.55]],sw:[['click',.75,.7],['ob_metal',1.5,.25]],zap:[['eclair_zap',1,.7]],boom:[['eclair_crack',1,.9],['ob_break',1.3,.6],['explosion',1.5,.35]],alerte:[['sirene_police',1,.6],['buzzer',.7,.4]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]],grosse:[['explosion',.6,1],['explosion',1.1,.8,.08],['eclair_crack',.8,1],['ob_break',.7,.8,.1],['explosion_far',.9,.8,.3]],fin:[['fireworks',1,.6],['bells_hit',1.2,.5]]},
     nouveau:mz2New,maj:mz2Update,dessin:mz2Draw,hud:mz2Hud,tap:mz2Tap,
-    intro:['La guirlande !','Touche les tuiles et les interrupteurs','Relie la prise à l\'étoile… mais ne grille pas les ampoules rouges !']
+    intro:PLAYERS[me]&&PLAYERS[me].name==='Alix'?['La guirlande !','Touche les fils pour les tourner','Relie la prise à l\'étoile pour l\'allumer !']:['La guirlande !','Touche les tuiles et les interrupteurs','Relie la prise à l\'étoile… mais ne grille pas les ampoules rouges !']
   });
 }

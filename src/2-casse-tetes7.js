@@ -8,7 +8,8 @@
 const MZ7={C:6,R:8,DX:[0,1,0,-1],DY:[-1,0,1,0],BASE:[5,3,7,15,1],START:8,HAND:5,JV:8.5,GR:16};   // directions : 0 haut, 1 droite, 2 bas, 3 gauche ; masque : 1 haut, 2 droite, 4 bas, 8 gauche
 function mz7Rot(m,r){for(let k=0;k<(r&3);k++)m=((m<<1)|(m>>3))&15;return m}
 function mz7Mask(t,r){return mz7Rot(MZ7.BASE[t],r)}
-function mz7Niveau(){
+function mz7Niveau(easy){
+  if(easy)return{minL:8,maxL:11,fix:0,rocks:0,deco:0,up:0,D:99999};   // v3.234 : version d'Alix (chemin court, pièces simples, sans chrono)
   const k=(typeof MJK==='function'?MJK():1);
   if(k>=1.37)return{minL:14,fix:.22,rocks:9,deco:3,up:.4,D:Math.round(170/Math.pow(k,.8))};
   if(k>1.1)return{minL:13,fix:.3,rocks:8,deco:3,up:.3,D:Math.round(170/Math.pow(k,.8))};
@@ -31,14 +32,14 @@ function mz7Gen(P){
         const nx=p.x+MZ7.DX[d],ny=p.y+MZ7.DY[d];
         if(nx<0||nx>=C||ny<0||seen.has(ny*C+nx))continue;
         if((d===1||d===3)&&last===d&&run>=2)continue;
-        for(let k=0;k<(d===0?3:2);k++)opts.push(d);
+        for(let k=0;k<(d===0?(P.maxL?6:3):2);k++)opts.push(d);
       }
       if(!opts.length){ok=false;break}
       const d=opts[Math.floor(Math.random()*opts.length)];
       if(d===0){run=0;last=0}else{run=(d===last)?run+1:1;last=d}
       mv.push(d);const q={x:p.x+MZ7.DX[d],y:p.y+MZ7.DY[d]};path.push(q);seen.add(q.y*C+q.x);
     }
-    if(!ok||(path.length<P.minL&&att<480))continue;
+    if(!ok||(path.length<P.minL&&att<480)||(P.maxL&&path.length>P.maxL&&att<480))continue;
     const sol=[];
     for(let k=0;k<path.length;k++){
       const inb=k===0?2:(mv[k-1]+2)&3,out=k===path.length-1?0:mv[k],need=(1<<inb)|(1<<out),straight=((inb+2)&3)===out,t=mz7Type(straight,P.up);
@@ -52,17 +53,17 @@ function mz7Gen(P){
   return{sc:3,ei:3,sol};
 }
 function mz7New(easy){
-  const P=mz7Niveau(),C=MZ7.C,R=MZ7.R,N=C*R;let s=null;
+  const P=mz7Niveau(easy),C=MZ7.C,R=MZ7.R,N=C*R;let s=null;
   for(let essai=0;essai<20&&!s;essai++){
     const g=mz7Gen(P),cell=new Array(N).fill(null),rock=new Array(N).fill(false);
     for(const e of g.sol)if(e.fix)cell[e.i]={t:e.t,r:e.r,fix:true};
             const need=g.sol.filter(e=>!e.fix).map(e=>({t:e.t,r:Math.floor(Math.random()*4)}));
-    const dk=Math.ceil(need.length*.4)+2,decoys=[];
+    const dk=easy?0:Math.ceil(need.length*.4)+2,decoys=[];
     for(let k=0;k<dk;k++){const r=Math.random();decoys.push({t:r<.22?0:r<.46?1:r<.62?2:r<.72?3:4,r:Math.floor(Math.random()*4)})}
-    decoys.push({t:4,r:Math.floor(Math.random()*4)},{t:4,r:Math.floor(Math.random()*4)});
+    if(!easy)decoys.push({t:4,r:Math.floor(Math.random()*4)},{t:4,r:Math.floor(Math.random()*4)});
     const head=need.slice(0,3),rest=mz7Shuf(need.slice(3).concat(decoys)),first=mz7Shuf(head.concat(rest.splice(0,2)));
     const deck=first.concat(rest),hand=deck.splice(0,MZ7.HAND);
-    s={easy:false,D:P.D,t:0,al:0,bip:99,ev:[],done:0,C,R,N,cell,rock,sol:g.sol,sx:g.sc,ei:g.ei,st:(R-1)*C+g.sc,deck,hand,sel:0,rm:false,
+    s={easy:!!easy,notimer:!!easy,D:P.D,t:0,al:0,bip:99,ev:[],done:0,C,R,N,cell,rock,sol:g.sol,sx:g.sc,ei:g.ei,st:(R-1)*C+g.sc,deck,hand,sel:0,rm:false,
        mill:0,pr:0,pe:0,wa:0,wsp:0,mfin:0,wet:{},leak:0,leaks:[],win:null,rev:null,fx:[],flash:0,shake:0,fl:0,pu:new Array(N).fill(0),ex:0,rip:[],nope:0,msg:'',msgT:0,placed:0,reach:null};
     s.reach=mz7Reach(s);
     if(s.reach.ok)s=null;   // jamais déjà résolu au départ
@@ -164,7 +165,7 @@ function mz7Update(s,dt){
   }
   if(s.rev){mz7RevMaj(s,dt);return}
   s.t+=dt;s.fl=mz7Niv(s);
-  mz7Flow(s,dt,false);
+  if(!s.easy||(s.reach&&s.reach.ok))mz7Flow(s,dt,false);   // Alix : l'eau ne coule que quand le chemin est complet (rien ne se verrouille avant)
   if(s.reach&&s.reach.ok){s.win={t:0};s.ev.push({k:'rot'});return}
   if(s.t>=s.D||mz7Niv(s)>=s.R){s.t=s.D;s.fl=s.R;s.al=0;mz7Grosse(s);mz7Revele(s);return}
   mz2Alerte(s,dt);
@@ -530,6 +531,6 @@ function mjCasse7(me){
   return mjRunner(me,{
     son:{pose:[['ob_metal',1.3,.5],['click',1.1,.4]],rot:[['click',1.6,.45]],nope:[['buzzer',1.8,.25]],alerte:[['alarme_warning',1,1]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]],grosse:[['explosion',.6,.9],['ob_break',.7,.7,.1]],fin:[['chime',1,.7],['fireworks',1,.5,.3],['bells_hit',1.2,.4,.45]]},
     nouveau:mz7New,maj:mz7Update,dessin:mz7Draw,hud:mz7Hud,tap:mz7Tap,drag:mz7Drag,up:mz7Up,
-    intro:['Les tuyaux !','Glisse une pièce sur le plateau ; le gros bouton rond (main gauche) la tourne','L\'eau monte tout de suite : fais vite !','Relie la source au vérin : l\'eau sous pression soulève la porte blindée ! Bouche les fuites pour garder la pression.']
+    intro:PLAYERS[me]&&PLAYERS[me].name==='Alix'?['Les tuyaux !','Glisse les tuyaux sur le plateau, du bas vers le haut','Le gros bouton rond les fait tourner','Quand le chemin est fini, l\'eau soulève la porte !']:['Les tuyaux !','Glisse une pièce sur le plateau ; le gros bouton rond (main gauche) la tourne','L\'eau monte tout de suite : fais vite !','Relie la source au vérin : l\'eau sous pression soulève la porte blindée ! Bouche les fuites pour garder la pression.']
   });
 }

@@ -278,7 +278,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.233';
+const VERSION='3.234';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -895,14 +895,18 @@ function mz1Bfs(veh,limite){
 /* Bibliothèque de départs (fabriquée hors jeu, chaque puzzle est vérifié résoluble) : clé = nombre minimal de coups, valeur = puzzles
    « h len ligne colonne » par véhicule (h=1 horizontal) ; le premier véhicule est le traîneau rouge. */
 const MZ1_LIB={"5":["1221 0229 0202 1313 0237 1306 1303 1316 1231 0300 0226 1245 0234","1222 0239 0202 1314 0227 1307 1303 1317 1232 0310 0226 1246 0224","1222 0239 0202 1313 0227 1306 1303 1316 1231 0300 0226 1245 0234","1221 0239 0202 1314 0227 1307 1303 1317 1232 0310 0226 1247 0224","1222 0239 0202 1314 0227 1306 1303 1317 1232 0320 0226 1244 0224","1222 0229 0202 1313 0227 1307 1303 1317 1232 0300 0206 1248 0224","1221 0239 0202 1313 0227 1306 1303 1317 1232 0300 0226 1247 0234","1221 0239 0202 1313 0227 1306 1303 1317 1230 0300 0216 1245 0224","1223 0229 0202 1313 0237 1307 1304 1316 1231 0300 0226 1248 0234","1222 0229 0202 1314 0237 1307 1303 1317 1232 0310 0236 1248 0234","1221 0229 0202 1313 0227 1307 1304 1316 1232 0320 0236 1248 0234","1221 0229 0202 1314 0237 1307 1304 1317 1231 0320 0226 1244 0224","1224 0217 0209 0235 1305 0323 0210 1238 1211 1248 0204 1236","1224 0217 0209 0235 1306 0323 0200 1238 1212 1248 0204 1236","1224 0217 0209 0235 1306 0313 0230 1238 1210 1248 0204 1236","1224 0217 0209 0235 1305 0303 0230 1238 1210 1246 0204 1236","1224 0217 0209 0235 1305 0303 0220 1238 1210 1248 0204 1236","1224 0217 0209 0235 1305 0313 0200 1238 1211 1248 0204 1236","1224 0217 0209 0235 1306 0323 0220 1238 1210 1248 0204 1236","1225 0217 0219 0235 1305 0303 0220 1238 1210 1248 0204 1236","1224 0217 0209 0235 1305 0323 0220 1238 1211 1247 0204 1236","1224 0217 0209 0235 1305 0313 0200 1238 1211 1246 0204 1236","1225 0217 0219 0235 1306 0323 0230 1238 1211 1246 0204 1236","1225 0217 0219 0235 1305 0303 0220 1238 1210 1246 0204 1236","1225 0218 1342 0311 0304 1245 0312 0207 1247 0203 1208 1238","1225 0218 1340 0311 0304 1245 0312 0207 1247 0213 1208 1238","1225 0218 1341 0301 0314 1246 0312 0207 1248 0203 1208 1238","1225 0218 1341 0311 0314 1246 0312 0207 1248 0213 1208 1238","1225 0218 1342 0301 0304 1245 0312 0207 1248 0203 1208 1237","1225 0228 1342 0301 0304 1245 0312 0207 1247 0203 1208 1236","1225 0218 1342 0301 0314 1245 0302 0207 1248 0203 1208 1237","1225 0218 1342 0311 0304 1245 0312 0207 1247 0203 1208 1233","1225 0218 1342 0321 0304 1245 0302 0207 1247 0213 1208 1238","1225 0218 1342 0301 0304 1245 0312 0207 1247 0203 1208 1238","1225 0218 1342 0301 0304 1246 0302 0207 1248 0203 1208 1238","1225 0228 1341 0311 0324 1245 0302 0207 1248 0213 1208 1236","1222 0310 1237 1235 1347 1307 0201 0221 1245 0232 0233 0229 1205 0224 1216","1222 0320 1238 1235 1347 1307 0201 0231 1244 0232 0233 0219 1205 0214 1212","1221 0320 1238 1236 1346 1307 0201 0231 1244 0232 0233 0219 1203 0214 1212","1221 0320 1237 1234 1347 1305 0201 0231 1243 0232 0223 0219 1202 0214 1212"],"6":["1222 0229 0202 1313 0227 1307 1304 1316 1230 0300 0226 1245 0234","1222 0229 0202 1314 0227 1307 1303 1317 1232 0310 0226 1247 0234","1221 0229 0202 1313 0227 1307 1303 1317 1232 0310 0236 1247 0224","1221 0229 0202 1314 0227 1306 1303 1317 1230 0300 0226 1247 0224","1222 0229 0202 1314 0227 1307 1303 1317 1231 0310 0226 1247 0234","1222 0239 0202 1314 0227 1306 1303 1317 1231 0300 0226 1246 0234","1222 0229 0202 1313 0227 1307 1304 1316 1230 0300 0226 1248 0234","1221 0229 0202 1313 0237 1307 1303 1317 1230 0300 0226 1248 0224","1221 0229 0202 1314 0237 1306 1303 1317 1232 0310 0226 1248 0224","1222 0229 0202 1313 0227 1307 1303 1317 1232 0320 0236 1248 0224","1223 0229 0202 1314 0227 1307 1303 1317 1231 0320 0226 1248 0234","1222 0219 0202 1313 0237 1307 1304 1316 1232 0310 0226 1248 0224","1224 0217 0219 0235 1305 0323 0220 1238 1212 1248 0204 1236","1224 0217 0219 0235 1306 0323 0230 1238 1210 1248 0204 1236","1224 0217 0219 0235 1305 0323 0220 1238 1210 1248 0204 1236","1224 0217 0219 0235 1307 0303 0230 1238 1211 1246 0204 1236","1224 0217 0219 0235 1305 0303 0220 1238 1210 1248 0204 1236","1224 0217 0219 0235 1305 0303 0230 1238 1210 1248 0204 1236","1224 0217 0219 0235 1305 0313 0230 1238 1210 1246 0204 1236","1224 0217 0219 0235 1305 0323 0210 1238 1212 1247 0204 1236","1224 0217 0219 0235 1306 0313 0200 1238 1211 1246 0204 1236","1224 0217 0219 0235 1306 0303 0220 1238 1210 1247 0204 1236","1220 0223 1204 1334 1212 1244 0214 0222 0231 1237 1247 1242","1220 0223 1202 1335 1212 1244 0214 0222 0231 1238 1248 1242","1224 1216 0230 1208 0201 1237 0229 0205 1320 0218 0226 1245","1224 1216 0220 1208 0201 1237 0229 0205 1321 0218 0226 1245","1224 1216 0220 1208 0201 1237 0229 0205 1321 0218 0226 1246","1224 1216 0230 1208 0201 1237 0229 0205 1321 0218 0226 1246","1224 1216 0220 1207 0201 1238 0219 0205 1321 0218 0226 1245","1224 1216 0220 1207 0201 1237 0219 0205 1321 0218 0226 1245","1224 1216 0200 1208 0201 1237 0219 0205 1321 0218 0226 1245","1224 1216 0210 1208 0201 1238 0219 0205 1321 0218 0226 1246","1224 1216 0210 1208 0201 1237 0219 0205 1321 0218 0226 1245","1224 1216 0230 1208 0201 1237 0219 0205 1320 0218 0226 1245","1223 1214 0230 1208 0201 1237 0219 0225 1320 0218 0226 1246","1223 1212 0230 1205 0201 1237 0219 0225 1320 0218 0226 1246","1221 0310 1238 1236 1346 1307 0201 0231 1244 0232 0223 0219 1203 0214 1212","1221 0310 1238 1235 1345 1305 0201 0231 1243 0232 0223 0219 1203 0214 1212","1221 0320 1237 1235 1345 1307 0201 0231 1243 0232 0223 0219 1202 0214 1212","1221 0320 1237 1234 1345 1306 0201 0231 1243 0232 0223 0239 1204 0214 1212"],"7":["1221 0229 0202 1314 0227 1306 1303 1317 1230 0300 0226 1246 0234","1221 0229 0202 1313 0237 1307 1304 1317 1230 0300 0226 1248 0224","1222 0229 0202 1314 0237 1307 1303 1317 1231 0310 0226 1248 0224","1221 0229 0202 1314 0237 1307 1304 1317 1231 0320 0226 1248 0224","1222 0229 0202 1314 0227 1307 1304 1317 1232 0310 0236 1248 0224","1220 0215 1240 1204 0235 0226 0228 1330 0213 0233 1317 0227 0201","1221 0215 1241 1203 0235 0226 0228 1330 0213 0233 1317 0227 0201","1221 0205 1241 1202 0225 0226 0238 1330 0213 0233 1316 0237 0201","1221 0205 1240 1203 0225 0236 0238 1330 0213 0233 1316 0227 0201","1220 0205 1240 1202 0225 0226 0238 1330 0213 0233 1316 0237 0201","1221 0205 1240 1203 0225 0236 0228 1330 0213 0233 1316 0237 0201","1221 0205 1241 1203 0225 0236 0228 1330 0213 0233 1317 0237 0201","1221 0205 1241 1202 0235 0236 0228 1330 0213 0233 1316 0227 0201","1221 0205 1240 1203 0225 0226 0238 1330 0213 0233 1316 0237 0201","1220 0205 1240 1203 0225 0236 0228 1330 0213 0233 1317 0237 0201","1221 0205 1240 1202 0225 0206 0238 1330 0213 0233 1317 0237 0201","1221 0205 1240 1202 0225 0226 0238 1330 0213 0233 1316 0237 0201","1224 1233 1344 0311 0216 1205 1307 0239 1222 0219 1302 0232 1247","1224 1233 1344 0321 0226 1205 1307 0239 1222 0219 1302 0232 1247","1224 1236 1343 0321 0216 1205 1307 0239 1222 0219 1302 0232 1247","1224 1237 1343 0301 0216 1205 1307 0239 1222 0219 1302 0232 1247","1224 1233 1343 0321 0216 1205 1307 0239 1222 0219 1302 0232 1246","1224 1234 1343 0311 0226 1205 1307 0239 1222 0219 1302 0232 1246","1224 1234 1343 0301 0226 1205 1307 0239 1222 0219 1302 0232 1247","1224 1233 1343 0321 0226 1205 1307 0239 1222 0219 1302 0232 1246","1224 1235 1343 0311 0216 1205 1307 0239 1222 0219 1301 0232 1246","1224 1237 1344 0311 0216 1205 1307 0239 1222 0219 1302 0232 1247","1224 1235 1344 0321 0216 1205 1307 0239 1222 0219 1301 0232 1247","1224 1233 1343 0311 0216 1205 1307 0239 1222 0219 1302 0232 1246","1221 0320 1236 1234 1345 1305 0201 0231 1243 0232 0223 0229 1203 0214 1212","1221 0320 1237 1234 1345 1306 0201 0231 1243 0232 0223 0229 1204 0214 1212","1221 0300 1236 1234 1345 1306 0201 0231 1243 0232 0223 0229 1203 0214 1212","1221 0300 1237 1234 1345 1306 0201 0231 1243 0232 0223 0229 1204 0214 1212","1221 0310 1236 1233 1347 1306 0201 0231 1245 0232 0213 0229 1204 0214 1218","1221 0300 1236 1233 1347 1306 0201 0231 1245 0232 0213 0229 1204 0214 1218","1221 0300 1235 1233 1347 1306 0201 0231 1245 0232 0213 0229 1203 0214 1218","1221 0310 1235 1233 1347 1307 0201 0231 1245 0232 0213 0229 1204 0214 1217","1221 0320 1238 1236 1345 1307 0201 0231 1243 0232 0223 0219 1203 0214 1217","1221 0300 1238 1236 1345 1307 0201 0231 1243 0232 0213 0219 1203 0224 1215","1221 0300 1238 1234 1345 1305 0201 0231 1243 0232 0223 0219 1203 0214 1215"],"8":["1221 0205 1240 1203 0225 0236 0228 1330 0213 0233 1316 0227 0201","1220 0205 1240 1203 0225 0236 0228 1330 0213 0233 1316 0227 0201","1220 0205 1240 1202 0235 0226 0228 1330 0213 0233 1316 0227 0201","1221 0205 1241 1202 0225 0226 0228 1330 0213 0233 1316 0237 0201","1220 0205 1240 1203 0225 0226 0228 1330 0213 0233 1316 0237 0201","1221 0205 1240 1202 0225 0226 0238 1330 0213 0233 1316 0227 0201","1221 0205 1241 1202 0225 0226 0238 1330 0213 0233 1317 0227 0201","1221 0205 1241 1202 0225 0226 0238 1330 0213 0233 1316 0227 0201","1221 0205 1241 1203 0225 0226 0228 1330 0213 0233 1317 0237 0201","1220 0205 1240 1203 0225 0226 0228 1330 0213 0233 1317 0237 0201","1221 0205 1241 1203 0225 0216 0238 1330 0213 0233 1317 0227 0201","1220 0205 1241 1202 0225 0206 0238 1330 0213 0233 1317 0227 0201","1224 1233 1343 0301 0216 1205 1307 0239 1222 0219 1302 0232 1246","1224 1235 1343 0321 0216 1205 1307 0239 1222 0219 1302 0232 1246","1224 1237 1343 0301 0216 1205 1307 0239 1222 0219 1302 0232 1246","1224 1233 1343 0301 0226 1205 1307 0239 1222 0219 1302 0232 1246","1224 1235 1343 0311 0216 1205 1307 0239 1222 0219 1302 0232 1246","1224 1235 1343 0301 0216 1205 1307 0239 1222 0219 1302 0232 1247","1224 1236 1343 0301 0216 1205 1307 0239 1222 0219 1302 0232 1247","1224 1236 1344 0311 0216 1205 1307 0239 1222 0219 1302 0232 1247","1224 1233 1344 0301 0216 1205 1307 0239 1222 0219 1302 0232 1247","1224 1235 1344 0321 0216 1205 1307 0239 1222 0219 1302 0232 1247","1224 1234 1344 0301 0216 1205 1307 0239 1222 0219 1302 0232 1247","1224 1234 1343 0301 0226 1205 1307 0239 1222 0219 1302 0232 1246","1225 0234 0310 0206 1207 1248 1242 0201 0218 1322 1337 0221 1235","1225 0234 0300 0206 1207 1248 1242 0211 0218 1322 1337 0231 1235","1225 0234 0310 0206 1207 1246 1241 0201 0218 1322 1337 0221 1235","1225 0234 0310 0206 1208 1248 1242 0211 0218 1322 1337 0231 1235","1225 0234 0300 0206 1208 1245 1241 0201 0218 1322 1337 0221 1235","1225 0234 0300 0206 1207 1245 1240 0201 0218 1322 1337 0221 1235","1225 0234 0320 0206 1207 1246 1241 0201 0218 1322 1337 0221 1235","1225 0234 0320 0206 1208 1247 1242 0201 0218 1322 1337 0221 1235","1225 0234 0310 0206 1208 1246 1241 0201 0218 1322 1337 0221 1235","1225 0234 0320 0206 1207 1247 1242 0211 0218 1322 1337 0231 1235","1225 0234 0320 0206 1207 1248 1242 0201 0218 1322 1337 0221 1235","1225 0234 0300 0206 1207 1247 1242 0211 0218 1322 1337 0231 1235"],"9":["1221 0205 1241 1203 0225 0226 0228 1330 0213 0233 1316 0227 0201","1220 0205 1241 1203 0225 0206 0228 1330 0213 0233 1317 0227 0201","1220 0205 1241 1202 0225 0226 0228 1330 0213 0233 1317 0227 0201","1221 0205 1240 1203 0225 0226 0228 1330 0213 0233 1316 0227 0201","1220 0205 1240 1203 0225 0226 0228 1330 0213 0233 1317 0227 0201","1220 0205 1241 1202 0225 0206 0228 1330 0213 0233 1317 0227 0201","1220 0205 1241 1202 0225 0216 0228 1330 0213 0233 1317 0227 0201","1220 0205 1240 1202 0225 0216 0228 1330 0213 0233 1317 0227 0201","1220 0205 1241 1203 0225 0226 0228 1330 0213 0233 1317 0227 0201","1221 0205 1240 1202 0225 0226 0228 1330 0213 0233 1316 0227 0201","1221 0205 1241 1203 0225 0226 0228 1330 0213 0233 1317 0227 0201","1221 0205 1240 1203 0225 0226 0228 1330 0213 0233 1317 0227 0201","1224 1235 1344 0301 0216 1205 1307 0239 1222 0219 1302 0232 1247","1224 1235 1343 0301 0216 1205 1307 0239 1222 0219 1302 0232 1246","1224 1236 1343 0301 0216 1205 1307 0239 1222 0219 1302 0232 1246","1224 1236 1344 0301 0216 1205 1307 0239 1222 0219 1302 0232 1247","1225 0228 1248 0230 1316 0303 1345 1331 0219 1208 1214 0324","1225 0234 0310 0206 1208 1248 1241 0201 0218 1322 1337 0221 1235","1225 0234 0310 0206 1207 1248 1241 0201 0218 1322 1337 0221 1235","1225 0234 0300 0206 1207 1248 1240 0201 0218 1322 1337 0221 1235","1225 0234 0300 0206 1208 1248 1241 0201 0218 1322 1337 0221 1235","1225 0234 0300 0206 1207 1248 1241 0201 0218 1322 1337 0221 1235","1225 0234 0300 0206 1208 1248 1240 0201 0218 1322 1337 0221 1235","1225 0234 0300 0206 1207 1247 1241 0201 0218 1322 1337 0221 1235","1225 0234 0320 0206 1208 1247 1241 0201 0218 1322 1337 0221 1235","1225 0234 0300 0206 1208 1247 1240 0201 0218 1322 1337 0221 1235","1225 0234 0300 0206 1207 1247 1240 0201 0218 1322 1337 0221 1235","1225 0234 0320 0206 1207 1247 1241 0201 0218 1322 1337 0221 1235","1225 0234 0320 0206 1207 1248 1241 0201 0218 1322 1337 0221 1235"]};
-function mz1Choisir(k){
+/* v3.234 : départs FACILES pour Alix (2 ou 3 coups seulement, fabriqués hors jeu et vérifiés par le solveur) */
+const MZ1_EASY={"2":["1223 0230 1313 0227 0311 1234","1221 0227 0207 1210 0206 1312 0231","1223 0322 0226 1215 0231 0202 1337 1317","1222 1331 0310 0239 0236 0203 0215","1222 0200 0215 0301 0231","1223 0220 0237 0203 0219 1238","1223 1244 0220 0301 1242 1237 0229 0202","1222 0225 0211 0207 0200","1222 0215 0201 1336 1245","1221 1316 0229 1313 0310","1223 0237 1341 0204 0218","1223 1243 0202 0311 1334 1205 0229 1313","1220 0208 0236 0225 0233 1202 1237","1223 1231 0220 1235 0216 0200 0238","1221 1307 1337 0226 1331","1220 0213 0234 1236 0201","1222 0216 1344 0239 1234 0320 0204 1212","1223 1335 1211 0322 0206 0219 0320","1222 0311 1301 0219 1238","1221 1330 0229 0237 0238 0202 1234 0300","1222 1216 0301 0229 0203","1221 0209 0224 1235 0238","1223 1233 0222 0226 1340","1220 0235 1313 1316 0219","1222 1240 1206 1236 0215","1223 0201 0238 0219 0312","1223 1336 1211 1313 0320 0218","1222 0204 0233 0201 0219","1222 0202 1317 1205 1340 0225 1233","1223 0209 0300 1343 1246 0226 0230 1241"],"3":["1220 1201 0227 1307 1247","1220 0223 1337 1217 0203 1248 0204 0219","1221 1303 0231 0227 0226","1222 1238 0227 0320 0214","1221 1331 1218 0216 1207 0224","1223 1206 1242 0202 0217 1230 1345 0209","1223 0215 1333 0209 1241 0207 0228","1221 0208 1340 0227 0224","1223 0229 0218 1331 1212","1221 1200 0229 1304 0208 0320 0226 0203","1223 0202 1336 0218 0233 0222 0215 1247","1222 1345 0218 1216 0224","1223 0211 0205 1337 1330 0219 0236 1208","1223 0204 0228 0226 0310 1202 1345 0207","1222 0228 1305 1302 0229","1222 0209 0228 0235 0216 1341","1221 1201 1316 1304 0223 1230 0215","1222 1232 0216 1305 1347 1313 1344","1222 0216 1240 1310 0224 0203 1242 1346","1221 1316 0213 1204 1241 0219 0236","1222 0210 0235 0227 0231 0233 0215","1221 1304 0203 1218 1345 1337 0225 1307","1221 0228 0210 0217 1313 1231","1222 0216 0227 0205 0321 0233","1220 0206 0218 0222 1307 0202 0231","1223 0216 0320 0219 1231","1221 0225 1305 1302 0216 0234 1217 1240","1223 1201 1248 0216 0219 0312 0311","1223 0229 0233 0215 1237","1221 0320 0224 0219 1248"]};
+function mz1Choisir(k,easy){
+  if(easy){const L=MZ1_EASY[Math.random()<.5?'2':'3'],str=L[Math.floor(Math.random()*L.length)],flip=Math.random()<.5;
+    return str.split(' ').map((t,i)=>{const h=+t[0]===1,len=+t[1];let r=+t[2],c=+t[3];if(flip)r=h?MZ1.R-1-r:MZ1.R-r-len;const p=h?c:r;return{id:i,kind:i===0?'red':(len===2&&Math.random()<.4?'deer':'sled'),h,len,r,c,p,col:Math.floor(Math.random()*5)}})}
   const ds=Object.keys(MZ1_LIB).map(Number).sort((a,b)=>a-b),voulu=Math.min(ds[ds.length-1],Math.round(5+4*(k-1)*1.6)),d=ds.reduce((m,x)=>Math.abs(x-voulu)<Math.abs(m-voulu)?x:m,ds[0]),L=MZ1_LIB[d],str=L[Math.floor(Math.random()*L.length)],flip=Math.random()<.5;
   return str.split(' ').map((t,i)=>{const h=+t[0]===1,len=+t[1];let r=+t[2],c=+t[3];if(flip)r=h?MZ1.R-1-r:MZ1.R-r-len;const p=h?c:r;return{id:i,kind:i===0?'red':(len===2&&Math.random()<.4?'deer':'sled'),h,len,r,c,p,col:Math.floor(Math.random()*5)}});
 }
 function mz1New(easy){
-  const k=easy?.6:(typeof MJK==='function'?MJK():1);let veh=null;try{veh=mz1Choisir(k)}catch(e){}
+  const k=easy?.6:(typeof MJK==='function'?MJK():1);let veh=null;try{veh=mz1Choisir(k,easy)}catch(e){}
   if(!veh){veh=[{id:0,kind:'red',h:true,len:2,r:MZ1.EX,c:1,p:1,col:0},{id:1,kind:'sled',h:false,len:3,r:1,c:3,p:1,col:1}]}   // secours : mini-puzzle fixe
-  return{easy,D:120,t:0,ev:[],done:0,veh,moves:0,sel:null,exit:null,msgT:0,N:veh.length};
+  return{easy,D:easy?99999:120,notimer:!!easy,t:0,ev:[],done:0,veh,moves:0,sel:null,exit:null,msgT:0,N:veh.length};
 }
 function mz1Update(s,dt){
   if(s.done)return;
@@ -1093,15 +1097,33 @@ function mz2Check(s){   // le courant atteint-il une ampoule fragile ?
   if(s.cc||s.rev)return false;const t=mz2TrapHit(s,mz2Flood0(s));if(!t)return false;
   s.cc={t:0,tr:t,burst:false};s.ev.push({k:'zap'});return true;
 }
+/* v3.234 : version d'ALIX. Un seul câble de la prise à l'étoile (ligne droite avec 1 ou 2 décrochés), tout le reste du plateau est vide ;
+   ni interrupteurs, ni ampoules fragiles, ni chrono. Il touche les tuiles du câble pour les tourner. */
+function mz2GenFacile(){
+  const C=MZ2.C,R=MZ2.R,n=C*R,er=MZ2.EX,start=er*C,end=er*C+C-1,m=new Array(n).fill(0);
+  let r=er;const chemin=[],pool=[1,2,3,4,5,6,7],cols=[];
+  const nj=Math.random()<.5?2:4;for(let k=0;k<nj;k++)cols.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  cols.sort((a,b)=>a-b);
+  const haut=Math.random()<.5?-1:1;
+  for(let c=0;c<C;c++){
+    if(cols.includes(c)){const k=cols.indexOf(c);if(k%2===0){chemin.push(r*C+c);r+=haut;chemin.push(r*C+c);continue}else{chemin.push(r*C+c);r=er;chemin.push(r*C+c);continue}}
+    chemin.push(r*C+c);
+  }
+  for(let j=0;j<chemin.length;j++){const i=chemin[j];if(j===0)m[i]|=8;if(j===chemin.length-1)m[i]|=2;
+    if(j>0){const d=MZ2_V.findIndex((v,d)=>mz2Nb(i,d)===chemin[j-1]);m[i]|=1<<d}
+    if(j<chemin.length-1){const d=MZ2_V.findIndex((v,d)=>mz2Nb(i,d)===chemin[j+1]);m[i]|=1<<d}}
+  const fix=new Array(n).fill(true),role=new Array(n).fill('');chemin.forEach(i=>fix[i]=false);
+  return{m,chemin,start,end,fix,role,traps:[]};
+}
 function mz2New(easy){
   const k=easy?.6:(typeof MJK==='function'?MJK():1),garde=Math.max(.05,.42-(k-1)*.3),dur=k>=1.2;
   let g,rot,s;
   for(let essai=0;essai<80;essai++){
-    g=mz2Gen({traps:dur?3:2,sw:dur?5:4,decoy:3});
-    const n=g.m.length;rot=g.m.map((_,i)=>g.fix[i]?0:(Math.random()<garde?0:Math.floor(Math.random()*4)));
+    g=easy?mz2GenFacile():mz2Gen({traps:dur?3:2,sw:dur?5:4,decoy:3});
+    const n=g.m.length;rot=g.m.map((_,i)=>g.fix[i]?0:(Math.random()<(easy?.35:garde)?0:Math.floor(Math.random()*4)));
     const sw=g.m.map((_,i)=>g.role[i]==='g'?(Math.random()<.8?1:0):g.role[i]==='p'?(Math.random()<.9?0:1):g.role[i]==='d'?(Math.random()<.5?1:0):0);
     const isSw=g.role.map(r=>r==='g'||r==='p'||r==='d'),isTrap=g.role.map(r=>r==='t'),trapAt=g.m.map(()=>null);g.traps.forEach(t=>trapAt[t.i]=t);
-    s={easy,D:60,t:0,al:0,bip:99,ev:[],done:0,m:g.m,rot,ang:rot.slice(),chemin:g.chemin,start:g.start,end:g.end,turns:0,win:null,rev:null,lit:0,hl:-1,N:n,
+    s={easy,D:easy?99999:60,notimer:!!easy,t:0,al:0,bip:99,ev:[],done:0,m:g.m,rot,ang:rot.slice(),chemin:g.chemin,start:g.start,end:g.end,turns:0,win:null,rev:null,lit:0,hl:-1,N:n,
        fix:g.fix,role:g.role,isSw,isTrap,trapAt,traps:g.traps,sw,swa:sw.slice(),cc:null,fx:{sp:[],sh:[],sm:[]},flash:0,shake:0};
     if(!mz2Solved(s)&&!mz2TrapHit(s,mz2Flood0(s)))break;
   }
@@ -1271,12 +1293,14 @@ function mz2Draw(g,s,W,H,tm){
   const pw=mz2Flood(s),ok=s.win||(s.rev&&s.rev.fin),clig=c&&!c.burst?Math.floor(c.t*34)%2===0:true;
   for(let i=0;i<s.N;i++){
     const x=G.x0+(i%C)*cs,y=G.y0+Math.floor(i/C)*cs,cx=x+cs/2,cy=y+cs/2,p=(pw[i]||(ok&&s.chemin.includes(i)))&&clig,m=s.m[i];
+    if(!m&&s.easy)continue;   // v3.234 : Alix, les cases vides restent nues
     g.fillStyle='rgba(20,8,0,.28)';rrect(g,x+cs*.05,y+cs*.05,cs*.9,cs*.9,cs*.1);g.fill();
     g.strokeStyle=i===s.hl?'rgba(255,230,120,.95)':'rgba(214,170,80,.28)';g.lineWidth=(i===s.hl?4:1.5)*G.sc*1.4;rrect(g,x+cs*.05,y+cs*.05,cs*.9,cs*.9,cs*.1);g.stroke();
     if(s.isSw[i]){const pw2=clig?pw:pw.map(()=>false);mz2DessinInter(g,s,i,cx,cy,cs,pw2,hp&&clig,G);continue}
     if(s.isTrap[i]){mz2DessinAmpoule(g,s,s.trapAt[i],cx,cy,cs,tm,G);continue}
+    if(!m)continue;   // v3.234 : tuile vide (version d'Alix)
     g.save();g.translate(cx,cy);g.rotate(s.ang[i]*Math.PI/2);
-    for(const [w,col] of [[.2,p?'#8a5a00':'#101a10'],[.13,p?'#ffcf5a':'#2f4a2f']]){
+    for(const [w,col] of [[.2,p?'#8a5a00':'#101a10'],[.13,p?'#ffcf5a':(s.easy?'#79c879':'#2f4a2f')]]){
       g.strokeStyle=col;g.lineWidth=w*cs;g.lineCap='round';
       if(p&&w===.13){g.shadowColor='rgba(255,200,80,.9)';g.shadowBlur=14*G.sc}
       g.beginPath();for(let b=0;b<4;b++)if(m&(1<<b)){g.moveTo(0,0);g.lineTo(MZ2_V[b][0]*cs*.5,MZ2_V[b][1]*cs*.5)}g.stroke();g.shadowBlur=0;
@@ -1338,7 +1362,7 @@ function mjCasse2(me){
   return mjRunner(me,{
     son:{pose:[['click',1.1,.55]],sw:[['click',.75,.7],['ob_metal',1.5,.25]],zap:[['eclair_zap',1,.7]],boom:[['eclair_crack',1,.9],['ob_break',1.3,.6],['explosion',1.5,.35]],alerte:[['sirene_police',1,.6],['buzzer',.7,.4]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]],grosse:[['explosion',.6,1],['explosion',1.1,.8,.08],['eclair_crack',.8,1],['ob_break',.7,.8,.1],['explosion_far',.9,.8,.3]],fin:[['fireworks',1,.6],['bells_hit',1.2,.5]]},
     nouveau:mz2New,maj:mz2Update,dessin:mz2Draw,hud:mz2Hud,tap:mz2Tap,
-    intro:['La guirlande !','Touche les tuiles et les interrupteurs','Relie la prise à l\'étoile… mais ne grille pas les ampoules rouges !']
+    intro:PLAYERS[me]&&PLAYERS[me].name==='Alix'?['La guirlande !','Touche les fils pour les tourner','Relie la prise à l\'étoile pour l\'allumer !']:['La guirlande !','Touche les tuiles et les interrupteurs','Relie la prise à l\'étoile… mais ne grille pas les ampoules rouges !']
   });
 }
 /* ============ CASSE-TÊTE 3 : « La machine du Père Noël » (v3.202, adultes seulement pour l'instant) — MOTEUR (règles + physique) ============
@@ -1961,6 +1985,7 @@ function mz4Solve(s){
 function mz4Plan(s){const b=mz4Solve(s);return b?b.filter(e=>e.o!==(s.rot[e.i]&1)).map(e=>({i:e.i})):[]}
 function mz4Niveau(easy){
   const k=easy?.6:(typeof MJK==='function'?MJK():1);
+  if(easy)return{pt:.4,minT:2,maxT:4,minL:8,cry:0,decoy:2,wall:0,wrong:1,taps:2};   // v3.234 : version d'Alix (2 ou 3 miroirs, sans cristaux ni murs, sans chrono)
   return k>=1.2?{pt:.42,minT:9,maxT:13,minL:22,cry:5,decoy:8,wall:5,wrong:.8,taps:8}:{pt:.4,minT:7,maxT:10,minL:18,cry:4,decoy:8,wall:4,wrong:.75,taps:6};
 }
 function mz4New(easy){
@@ -1976,7 +2001,7 @@ function mz4New(easy){
       rot[i]=par+2*Math.floor(Math.random()*2);
     }
     if(nWrong<Math.min(3,nPath))continue;
-    const t={easy,D:MZ4.D,t:0,al:0,bip:99,ev:[],done:0,k:g.k,rot,ang:rot.slice(),sol:g.sol,path:g.path,N,turns:0,win:null,rev:null,lit:0,hl:-1,
+    const t={easy,D:easy?99999:MZ4.D,notimer:!!easy,t:0,al:0,bip:99,ev:[],done:0,k:g.k,rot,ang:rot.slice(),sol:g.sol,path:g.path,N,turns:0,win:null,rev:null,lit:0,hl:-1,
              fx:{sp:[]},flash:0,shake:0,gb:null,cl:new Array(N).fill(false),tr:null,nlit:0,ncry:g.k.filter(v=>v===3).length};
     t.tr=mz4Trace(t,mz4Orient(t));
     t.vt=new Array(t.ncry).fill(null);t.ct={};
@@ -2108,6 +2133,7 @@ function mz4Miroir(g,cx,cy,cs,ang,hit,tm,pulse,G){   // base à pivot + lame chr
 }
 /* les voyants du coffre : un par cristal, rouge = éteint, vert = le rayon est passé par ce cristal */
 function mz4Voyants(g,s,G,tm){
+  if(!s.ncry)return;
   const n=s.ncry,sc=G.sc,pas=50*sc,w=n*pas+26*sc,h=56*sc,cx=G.ox+(1150-MZ4.SX)*sc,cy=G.oy+(166-MZ4.SY)*sc;
   const tout=s.nlit>=n;
   g.save();
@@ -2207,7 +2233,7 @@ function mz4Draw(g,s,W,H,tm){
 }
 function mz4Hud(g,s,W,H,me,tm){
   const u=H/720;mjHudNom(g,PLAYERS[me],W,H);
-  mjHudPastille(g,W,H,310*u,s.rev?'Solution : '+Math.min(s.rev.k+(s.rev.cur?1:0),s.rev.plan.length)+'/'+s.rev.plan.length:'💎 '+s.nlit+' / '+s.ncry,null,s.nlit===s.ncry?'#7dfcff':'#fff');
+  mjHudPastille(g,W,H,310*u,s.rev?'Solution : '+Math.min(s.rev.k+(s.rev.cur?1:0),s.rev.plan.length)+'/'+s.rev.plan.length:(s.ncry?'💎 '+s.nlit+' / '+s.ncry:'Coups : '+s.turns),null,s.nlit===s.ncry?'#7dfcff':'#fff');
   const bx=(W-250*u)/2,by=H*.065;
   if(s.rev){g.fillStyle='rgba(120,10,10,.85)';rrect(g,bx-250*u,by-26*u,500*u,52*u,26*u);g.fill();g.fillStyle='#fff';g.font=`bold ${26*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('⏱ Temps écoulé ! Voici la solution…',bx,by)}
   else if(s.al>0){const f=Math.floor(tm*6)%2===0;g.fillStyle=f?'rgba(210,0,0,.95)':'rgba(120,0,0,.95)';rrect(g,bx-250*u,by-26*u,500*u,52*u,26*u);g.fill();g.fillStyle='#fff';g.font=`bold ${28*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('🚨 ALERTE ! Plus que '+Math.ceil(s.D-s.t)+' s',bx,by)}
@@ -2218,7 +2244,7 @@ function mjCasse4(me){
   return mjRunner(me,{
     son:{pose:[['click',1.2,.55],['ob_metal',1.7,.18]],cristal:[['chime',1.5,.6],['glimmer',1.3,.4]],alerte:[['alarme_warning',1,1]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]],grosse:[['explosion',.6,1],['eclair_crack',.8,1],['ob_break',.7,.8,.1],['explosion_far',.9,.8,.3]],fin:[['eclair_zap',1,.6],['ob_chest',1,.7,.25],['fireworks',1,.6,.4],['bells_hit',1.2,.4,.5]]},
     nouveau:mz4New,maj:mz4Update,dessin:mz4Draw,hud:mz4Hud,tap:mz4Tap,
-    intro:['Le laser !','Touche les miroirs : le rayon doit passer par chaque cristal 💎','Tous les voyants du coffre au vert, puis envoie-lui le rayon !']
+    intro:PLAYERS[me]&&PLAYERS[me].name==='Alix'?['Le laser !','Touche les miroirs pour les tourner','Envoie le rayon jusqu\'au coffre !']:['Le laser !','Touche les miroirs : le rayon doit passer par chaque cristal 💎','Tous les voyants du coffre au vert, puis envoie-lui le rayon !']
   });
 }
 /* ============ CASSE-TÊTE 7 : « Les tuyaux du Père Noël » (v3.215, adultes seulement) — remplace « Le poids du cadeau »
@@ -2231,7 +2257,8 @@ function mjCasse4(me){
 const MZ7={C:6,R:8,DX:[0,1,0,-1],DY:[-1,0,1,0],BASE:[5,3,7,15,1],START:8,HAND:5,JV:8.5,GR:16};   // directions : 0 haut, 1 droite, 2 bas, 3 gauche ; masque : 1 haut, 2 droite, 4 bas, 8 gauche
 function mz7Rot(m,r){for(let k=0;k<(r&3);k++)m=((m<<1)|(m>>3))&15;return m}
 function mz7Mask(t,r){return mz7Rot(MZ7.BASE[t],r)}
-function mz7Niveau(){
+function mz7Niveau(easy){
+  if(easy)return{minL:8,maxL:11,fix:0,rocks:0,deco:0,up:0,D:99999};   // v3.234 : version d'Alix (chemin court, pièces simples, sans chrono)
   const k=(typeof MJK==='function'?MJK():1);
   if(k>=1.37)return{minL:14,fix:.22,rocks:9,deco:3,up:.4,D:Math.round(170/Math.pow(k,.8))};
   if(k>1.1)return{minL:13,fix:.3,rocks:8,deco:3,up:.3,D:Math.round(170/Math.pow(k,.8))};
@@ -2254,14 +2281,14 @@ function mz7Gen(P){
         const nx=p.x+MZ7.DX[d],ny=p.y+MZ7.DY[d];
         if(nx<0||nx>=C||ny<0||seen.has(ny*C+nx))continue;
         if((d===1||d===3)&&last===d&&run>=2)continue;
-        for(let k=0;k<(d===0?3:2);k++)opts.push(d);
+        for(let k=0;k<(d===0?(P.maxL?6:3):2);k++)opts.push(d);
       }
       if(!opts.length){ok=false;break}
       const d=opts[Math.floor(Math.random()*opts.length)];
       if(d===0){run=0;last=0}else{run=(d===last)?run+1:1;last=d}
       mv.push(d);const q={x:p.x+MZ7.DX[d],y:p.y+MZ7.DY[d]};path.push(q);seen.add(q.y*C+q.x);
     }
-    if(!ok||(path.length<P.minL&&att<480))continue;
+    if(!ok||(path.length<P.minL&&att<480)||(P.maxL&&path.length>P.maxL&&att<480))continue;
     const sol=[];
     for(let k=0;k<path.length;k++){
       const inb=k===0?2:(mv[k-1]+2)&3,out=k===path.length-1?0:mv[k],need=(1<<inb)|(1<<out),straight=((inb+2)&3)===out,t=mz7Type(straight,P.up);
@@ -2275,17 +2302,17 @@ function mz7Gen(P){
   return{sc:3,ei:3,sol};
 }
 function mz7New(easy){
-  const P=mz7Niveau(),C=MZ7.C,R=MZ7.R,N=C*R;let s=null;
+  const P=mz7Niveau(easy),C=MZ7.C,R=MZ7.R,N=C*R;let s=null;
   for(let essai=0;essai<20&&!s;essai++){
     const g=mz7Gen(P),cell=new Array(N).fill(null),rock=new Array(N).fill(false);
     for(const e of g.sol)if(e.fix)cell[e.i]={t:e.t,r:e.r,fix:true};
             const need=g.sol.filter(e=>!e.fix).map(e=>({t:e.t,r:Math.floor(Math.random()*4)}));
-    const dk=Math.ceil(need.length*.4)+2,decoys=[];
+    const dk=easy?0:Math.ceil(need.length*.4)+2,decoys=[];
     for(let k=0;k<dk;k++){const r=Math.random();decoys.push({t:r<.22?0:r<.46?1:r<.62?2:r<.72?3:4,r:Math.floor(Math.random()*4)})}
-    decoys.push({t:4,r:Math.floor(Math.random()*4)},{t:4,r:Math.floor(Math.random()*4)});
+    if(!easy)decoys.push({t:4,r:Math.floor(Math.random()*4)},{t:4,r:Math.floor(Math.random()*4)});
     const head=need.slice(0,3),rest=mz7Shuf(need.slice(3).concat(decoys)),first=mz7Shuf(head.concat(rest.splice(0,2)));
     const deck=first.concat(rest),hand=deck.splice(0,MZ7.HAND);
-    s={easy:false,D:P.D,t:0,al:0,bip:99,ev:[],done:0,C,R,N,cell,rock,sol:g.sol,sx:g.sc,ei:g.ei,st:(R-1)*C+g.sc,deck,hand,sel:0,rm:false,
+    s={easy:!!easy,notimer:!!easy,D:P.D,t:0,al:0,bip:99,ev:[],done:0,C,R,N,cell,rock,sol:g.sol,sx:g.sc,ei:g.ei,st:(R-1)*C+g.sc,deck,hand,sel:0,rm:false,
        mill:0,pr:0,pe:0,wa:0,wsp:0,mfin:0,wet:{},leak:0,leaks:[],win:null,rev:null,fx:[],flash:0,shake:0,fl:0,pu:new Array(N).fill(0),ex:0,rip:[],nope:0,msg:'',msgT:0,placed:0,reach:null};
     s.reach=mz7Reach(s);
     if(s.reach.ok)s=null;   // jamais déjà résolu au départ
@@ -2387,7 +2414,7 @@ function mz7Update(s,dt){
   }
   if(s.rev){mz7RevMaj(s,dt);return}
   s.t+=dt;s.fl=mz7Niv(s);
-  mz7Flow(s,dt,false);
+  if(!s.easy||(s.reach&&s.reach.ok))mz7Flow(s,dt,false);   // Alix : l'eau ne coule que quand le chemin est complet (rien ne se verrouille avant)
   if(s.reach&&s.reach.ok){s.win={t:0};s.ev.push({k:'rot'});return}
   if(s.t>=s.D||mz7Niv(s)>=s.R){s.t=s.D;s.fl=s.R;s.al=0;mz7Grosse(s);mz7Revele(s);return}
   mz2Alerte(s,dt);
@@ -2753,7 +2780,7 @@ function mjCasse7(me){
   return mjRunner(me,{
     son:{pose:[['ob_metal',1.3,.5],['click',1.1,.4]],rot:[['click',1.6,.45]],nope:[['buzzer',1.8,.25]],alerte:[['alarme_warning',1,1]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]],grosse:[['explosion',.6,.9],['ob_break',.7,.7,.1]],fin:[['chime',1,.7],['fireworks',1,.5,.3],['bells_hit',1.2,.4,.45]]},
     nouveau:mz7New,maj:mz7Update,dessin:mz7Draw,hud:mz7Hud,tap:mz7Tap,drag:mz7Drag,up:mz7Up,
-    intro:['Les tuyaux !','Glisse une pièce sur le plateau ; le gros bouton rond (main gauche) la tourne','L\'eau monte tout de suite : fais vite !','Relie la source au vérin : l\'eau sous pression soulève la porte blindée ! Bouche les fuites pour garder la pression.']
+    intro:PLAYERS[me]&&PLAYERS[me].name==='Alix'?['Les tuyaux !','Glisse les tuyaux sur le plateau, du bas vers le haut','Le gros bouton rond les fait tourner','Quand le chemin est fini, l\'eau soulève la porte !']:['Les tuyaux !','Glisse une pièce sur le plateau ; le gros bouton rond (main gauche) la tourne','L\'eau monte tout de suite : fais vite !','Relie la source au vérin : l\'eau sous pression soulève la porte blindée ! Bouche les fuites pour garder la pression.']
   });
 }
 /* ============ v3.141 : DÉ 3D (v3.142 : à 20 FACES, d20) qui désigne le joueur (remplace la petite roue) ============
@@ -6088,11 +6115,11 @@ function mjListe(){return[
   {id:'traversee',nom:'🎅 La grande traversée',fn:mjTraversee,emo:'🎅'},
   {id:'pont',nom:'🧊 Le pont de glace',fn:mjPont,emo:'🧊'},
   {id:'luge',nom:'🛷 La descente en luge',fn:mjLugeGL,emo:'🛷'},
-  {id:'casse1',nom:'🧩 Embouteillage de traîneaux',fn:mjCasse1,emo:'🧩',seul:'a'},
-  {id:'casse2',nom:'💡 La guirlande lumineuse',fn:mjCasse2,emo:'💡',seul:'a'},
+  {id:'casse1',nom:'🧩 Embouteillage de traîneaux',fn:mjCasse1,emo:'🧩'},
+  {id:'casse2',nom:'💡 La guirlande lumineuse',fn:mjCasse2,emo:'💡'},
   {id:'casse3',nom:'⚙️ La machine du Père Noël',fn:mjCasse3,emo:'⚙️',seul:'a'},
-  {id:'casse4',nom:'🔦 Le laser',fn:mjCasse4,emo:'🔦',seul:'a'},   // v3.195 : casse-têtes, adultes seulement
-  {id:'casse7',nom:'🚰 Les tuyaux du Père Noël',fn:mjCasse7,emo:'🚰',seul:'a'}
+  {id:'casse4',nom:'🔦 Le laser',fn:mjCasse4,emo:'🔦'},   // v3.195 : casse-têtes, adultes seulement
+  {id:'casse7',nom:'🚰 Les tuyaux du Père Noël',fn:mjCasse7,emo:'🚰'}
 ].filter(j=>(j.id!=='luge'&&j.id!=='traversee')||(typeof mjglInit==='function'&&mjglInit()))}   // v3.186 : la luge est en WebGL seulement (sans WebGL elle n'est pas proposée)
 /* v3.150 : chaque joueur fait TOUS les mini-jeux dans un ordre aléatoire ; quand la liste est finie, nouveau cycle (nouvel ordre).
    Cycle 2 : adultes +25 % de difficulté ; cycle 3 et suivants : encore +10 % à chaque cycle (Alix reste en facile). */

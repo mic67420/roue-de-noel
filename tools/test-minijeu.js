@@ -321,9 +321,10 @@ if (!ok) process.exitCode = 1;
   const bon = bons === N && imm === N && coupsMax >= 5 && niv[0] <= 5 && niv[2] >= 8;
   console.log(`Casse-tête 1 (traîneaux) : ${bons}/${N} résolus par le solveur, jusqu'à ${coupsMax} coups ; immobile perd au temps après avoir vu la solution ${imm}/${N}, coups max par niveau ${niv.join('/')}`, bon ? 'OK' : 'ÉCHEC');
   if (!bon) ok = false;
-  // jamais pour Alix
-  const alixI = T.PLAYERS ? 4 : 4; let vu = false; for (let i = 0; i < 40; i++) if (/^casse/.test(T.mjChoisir(alixI).id)) vu = true;
-  console.log('Casse-têtes jamais tirés pour Alix :', vu ? 'ÉCHEC' : 'OK'); if (vu) ok = false;
+  // v3.234 : Alix a ses versions faciles des casse-têtes 1, 2, 4 et 7 ; seule la machine (casse3) reste réservée aux adultes
+  const alixI = T.PLAYERS ? 4 : 4; let vu3 = false; const vus = new Set(); for (let i = 0; i < 400; i++) { const id = T.mjChoisir(alixI).id; if (id === 'casse3') vu3 = true; if (/^casse/.test(id)) vus.add(id); }
+  console.log('Machine à engrenages jamais tirée pour Alix :', vu3 ? 'ÉCHEC' : 'OK', '; casse-têtes vus par Alix :', [...vus].sort().join(','));
+  if (vu3 || vus.size < 3) ok = false;
 }
 { // v3.202 : casse-tête 3 « La machine du Père Noël » (engrenages)
   const dt = 1 / 60; let bons = 0, sens = 0, rate = 0, tmax = 0; const N = 300;
@@ -490,6 +491,30 @@ if (!ok) process.exitCode = 1;
   const regles = ta.end === 'out' && ptsA.y < .1 && Math.abs(ptsA.x - 1.5) < 1e-6 && tb.end === 'out' && ptsB.y > 4.9 && tc.end === 'wall' && !T.mz4Solved(Object.assign(faux(), { k: c.k })) && td.end === 'ok' && td.lit[2 * 8 + 3] && T.mz4Solved(d) && T.mz4Solved(faux());
   const bon = bons === N && deja === 0 && diff.size === N && tapsMin >= 6 && cry === N && idle === 6 && n2 === 15 && m2 >= 8 && regles;
   console.log(`Casse-tête 4 (laser) : ${bons}/${N} parties gagnées par le plan, ${deja} déjà résolues, ${diff.size} départs différents, coups minimum ≥ ${tapsMin}, 4 cristaux ${cry}/${N}, immobile : alerte + solution + perdu ${idle}/6, niveau 2 : 5 cristaux ${n2}/15 (≥ ${m2} coups), règles du rayon ${regles}`, bon ? 'OK' : 'ÉCHEC');
+  if (!bon) ok = false;
+}
+{ // v3.234 : versions d'ALIX des casse-têtes 1, 2, 4 et 7 (faciles, sans chrono, sans pièges)
+  const N = 40, bad = [];
+  const d1 = new Set(); let max1 = 0;
+  for (let i = 0; i < N; i++) { const s = T.mz1New(true), sol = T.mz1Solve(s); d1.add(s.veh.map(v => v.p).join()); if (!sol || sol.length < 2 || sol.length > 3) bad.push('c1 ' + (sol && sol.length)); else max1 = Math.max(max1, sol.length); if (!s.notimer || s.D < 9999) bad.push('c1 chrono'); }
+  let max2 = 0; const d2 = new Set();
+  for (let i = 0; i < N; i++) { const s = T.mz2New(true); d2.add(s.rot.join('')); if (!s.notimer || s.traps.length || s.isSw.some(Boolean)) bad.push('c2 pièges'); if (T.mz2Solved(s)) bad.push('c2 déjà résolu'); const pl = T.mz2Plan(s); for (const e of pl) for (let q = 0; q < e.q; q++) T.mz2Tourne(s, e.i); if (!T.mz2Solved(s)) bad.push('c2 plan'); max2 = Math.max(max2, s.chemin.length); }
+  let max4 = 0; const d4 = new Set();
+  for (let i = 0; i < N; i++) { const s = T.mz4New(true); d4.add(s.rot.join('')); if (s.ncry || !s.notimer || s.D < 9999) bad.push('c4 cristaux/chrono'); if (T.mz4Solved(s)) bad.push('c4 déjà résolu'); const pl = T.mz4Plan(s); if (pl.length < 2 || pl.length > 4) bad.push('c4 coups ' + pl.length); max4 = Math.max(max4, pl.length); for (const e of pl) T.mz4Tourne(s, e.i); if (!T.mz4Solved(s)) bad.push('c4 plan'); }
+  let max7 = 0, gagne7 = 0;
+  for (let i = 0; i < 12; i++) {
+    const s = T.mz7New(true); if (!s.notimer || s.D < 9999) bad.push('c7 chrono');
+    for (let q = 0; q < 600; q++) { T.mz7Update(s, 1 / 60); s.ev.length = 0; }
+    if (Object.keys(s.wet).length || s.done || s.fl > 0.01) bad.push('c7 eau avant la fin du chemin');
+    const need = s.sol.filter(e => !e.fix).length; max7 = Math.max(max7, need); if (need > 11) bad.push('c7 trop long ' + need);
+    if (s.hand.concat(s.deck).length < need) bad.push('c7 pas assez de pièces');
+    for (const e of s.sol) s.cell[e.i] = { t: e.t, r: e.r, fix: false };
+    s.reach = T.mz7Reach(s);
+    for (let q = 0; q < 60 * 60 && !s.done; q++) { T.mz7Update(s, 1 / 60); s.ev.length = 0; }
+    if (s.done === 'win') gagne7++; else bad.push('c7 non gagné ' + s.done);
+  }
+  const bon = !bad.length && d1.size > 10 && d2.size > 30 && d4.size > 30;
+  console.log(`Versions d'Alix : traîneaux 2-3 coups (max ${max1}), guirlande câble ≤ ${max2} tuiles, laser ≤ ${max4} miroirs, tuyaux ${gagne7}/12 gagnés (≤ ${max7} pièces), départs différents ${d1.size}/${d2.size}/${d4.size}`, bon ? 'OK' : 'ÉCHEC ' + bad.slice(0, 6).join(' | '));
   if (!bon) ok = false;
 }
 if (!ok) process.exitCode = 1;

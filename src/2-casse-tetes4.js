@@ -96,6 +96,7 @@ function mz4Solve(s){
 function mz4Plan(s){const b=mz4Solve(s);return b?b.filter(e=>e.o!==(s.rot[e.i]&1)).map(e=>({i:e.i})):[]}
 function mz4Niveau(easy){
   const k=easy?.6:(typeof MJK==='function'?MJK():1);
+  if(easy)return{pt:.4,minT:2,maxT:4,minL:8,cry:0,decoy:2,wall:0,wrong:1,taps:2};   // v3.234 : version d'Alix (2 ou 3 miroirs, sans cristaux ni murs, sans chrono)
   return k>=1.2?{pt:.42,minT:9,maxT:13,minL:22,cry:5,decoy:8,wall:5,wrong:.8,taps:8}:{pt:.4,minT:7,maxT:10,minL:18,cry:4,decoy:8,wall:4,wrong:.75,taps:6};
 }
 function mz4New(easy){
@@ -111,7 +112,7 @@ function mz4New(easy){
       rot[i]=par+2*Math.floor(Math.random()*2);
     }
     if(nWrong<Math.min(3,nPath))continue;
-    const t={easy,D:MZ4.D,t:0,al:0,bip:99,ev:[],done:0,k:g.k,rot,ang:rot.slice(),sol:g.sol,path:g.path,N,turns:0,win:null,rev:null,lit:0,hl:-1,
+    const t={easy,D:easy?99999:MZ4.D,notimer:!!easy,t:0,al:0,bip:99,ev:[],done:0,k:g.k,rot,ang:rot.slice(),sol:g.sol,path:g.path,N,turns:0,win:null,rev:null,lit:0,hl:-1,
              fx:{sp:[]},flash:0,shake:0,gb:null,cl:new Array(N).fill(false),tr:null,nlit:0,ncry:g.k.filter(v=>v===3).length};
     t.tr=mz4Trace(t,mz4Orient(t));
     t.vt=new Array(t.ncry).fill(null);t.ct={};
@@ -243,6 +244,7 @@ function mz4Miroir(g,cx,cy,cs,ang,hit,tm,pulse,G){   // base à pivot + lame chr
 }
 /* les voyants du coffre : un par cristal, rouge = éteint, vert = le rayon est passé par ce cristal */
 function mz4Voyants(g,s,G,tm){
+  if(!s.ncry)return;
   const n=s.ncry,sc=G.sc,pas=50*sc,w=n*pas+26*sc,h=56*sc,cx=G.ox+(1150-MZ4.SX)*sc,cy=G.oy+(166-MZ4.SY)*sc;
   const tout=s.nlit>=n;
   g.save();
@@ -342,7 +344,7 @@ function mz4Draw(g,s,W,H,tm){
 }
 function mz4Hud(g,s,W,H,me,tm){
   const u=H/720;mjHudNom(g,PLAYERS[me],W,H);
-  mjHudPastille(g,W,H,310*u,s.rev?'Solution : '+Math.min(s.rev.k+(s.rev.cur?1:0),s.rev.plan.length)+'/'+s.rev.plan.length:'💎 '+s.nlit+' / '+s.ncry,null,s.nlit===s.ncry?'#7dfcff':'#fff');
+  mjHudPastille(g,W,H,310*u,s.rev?'Solution : '+Math.min(s.rev.k+(s.rev.cur?1:0),s.rev.plan.length)+'/'+s.rev.plan.length:(s.ncry?'💎 '+s.nlit+' / '+s.ncry:'Coups : '+s.turns),null,s.nlit===s.ncry?'#7dfcff':'#fff');
   const bx=(W-250*u)/2,by=H*.065;
   if(s.rev){g.fillStyle='rgba(120,10,10,.85)';rrect(g,bx-250*u,by-26*u,500*u,52*u,26*u);g.fill();g.fillStyle='#fff';g.font=`bold ${26*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('⏱ Temps écoulé ! Voici la solution…',bx,by)}
   else if(s.al>0){const f=Math.floor(tm*6)%2===0;g.fillStyle=f?'rgba(210,0,0,.95)':'rgba(120,0,0,.95)';rrect(g,bx-250*u,by-26*u,500*u,52*u,26*u);g.fill();g.fillStyle='#fff';g.font=`bold ${28*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('🚨 ALERTE ! Plus que '+Math.ceil(s.D-s.t)+' s',bx,by)}
@@ -353,6 +355,6 @@ function mjCasse4(me){
   return mjRunner(me,{
     son:{pose:[['click',1.2,.55],['ob_metal',1.7,.18]],cristal:[['chime',1.5,.6],['glimmer',1.3,.4]],alerte:[['alarme_warning',1,1]],bip:[['ob_beep',1.1,.55]],bip2:[['ob_beep',1.6,.75]],grosse:[['explosion',.6,1],['eclair_crack',.8,1],['ob_break',.7,.8,.1],['explosion_far',.9,.8,.3]],fin:[['eclair_zap',1,.6],['ob_chest',1,.7,.25],['fireworks',1,.6,.4],['bells_hit',1.2,.4,.5]]},
     nouveau:mz4New,maj:mz4Update,dessin:mz4Draw,hud:mz4Hud,tap:mz4Tap,
-    intro:['Le laser !','Touche les miroirs : le rayon doit passer par chaque cristal 💎','Tous les voyants du coffre au vert, puis envoie-lui le rayon !']
+    intro:PLAYERS[me]&&PLAYERS[me].name==='Alix'?['Le laser !','Touche les miroirs pour les tourner','Envoie le rayon jusqu\'au coffre !']:['Le laser !','Touche les miroirs : le rayon doit passer par chaque cristal 💎','Tous les voyants du coffre au vert, puis envoie-lui le rayon !']
   });
 }
