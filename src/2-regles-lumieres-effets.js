@@ -312,12 +312,6 @@ async function doSmall(o){
   if(TESTEL&&TESTEL.kind==='de'){S.phase='smallReady';S.current=-1;busy=false;hud();return}   // test du dé : on peut le relancer à volonté
   S.phase='bigReady';save();busy=false;hud();
 }
-async function banner(i){
-  const p=PLAYERS[i];
-  const el=ov(`<div class="burst"></div><div class="avBig">${p.av}</div><h1>${p.name} !</h1><div class="sub">À toi de jouer !</div>`,'banner');
-  el.style.setProperty('--c',p.col);AE.fanSmall();AE.p&&AE.p('sleigh_bells',1,.7);confetti(70);
-  await Promise.race([sleep(2700),waitTap(el,900)]);clearUI();
-}
 function pushHistory(){H.push(JSON.stringify(S));if(H.length>80)H.shift()}
 async function doBig(fl){
   busy=true;pushHistory();S.phase='bigSpin';hud();
@@ -420,7 +414,6 @@ function cadeau3D(cv){
     drawBox(BODY,RED,a);drawBox(LID,RED2,a);
     // pans de ruban qui retombent sur le couvercle (avant et arrière)
     for(const az of [.6,Math.PI+.6]){const ca=Math.cos(az),sa=Math.sin(az),n=[-sa,0,ca],w=.12;
-      const pts=[[0,TOP+.02,0],[1.0*ca,TOP-.12,1.0*sa]];
       poly([[ca*.1-n[0]*w,TOP+.03,sa*.1-n[2]*w],[ca*.1+n[0]*w,TOP+.03,sa*.1+n[2]*w],[ca*1.0+n[0]*w*1.4,TOP-.1,sa*1.0+n[2]*w*1.4],[ca*1.0-n[0]*w*1.4,TOP-.1,sa*1.0-n[2]*w*1.4]],a,col(GOLD,.92),'rgba(110,70,0,.8)',U*.03)}
     // boucles triées du loin au proche
     const L=BOW.slice().sort((p,q)=>P(p.mid,a)[2]-P(q.mid,a)[2]);

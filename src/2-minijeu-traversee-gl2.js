@@ -5,7 +5,7 @@ function tgSmoke(m,x,y,z,n,sz,col){for(let k=0;k<n;k++){const t=k/Math.max(1,n-1
 function tgBrace(m,p,q,w,col,ax){    // barre oblique (ruban) entre deux points, décalée selon l'axe 'x' ou 'z' pour lui donner de l'épaisseur
   const o=ax==='x'?[w,0,0]:[0,0,w];tgGrid(m,[[[p[0]-o[0],p[1]-o[1],p[2]-o[2]],[q[0]-o[0],q[1]-o[1],q[2]-o[2]]],[[p[0]+o[0],p[1]+o[1],p[2]+o[2]],[q[0]+o[0],q[1]+o[1],q[2]+o[2]]]],col,.5,true)}
 function tgTrainDet(m,hl,W,top,doors,nose){
-  const K=tgC('#25282e'),G=tgC('#6b7078'),WH=tgC('#f0f2f4'),RD=tgC('#d4202a');
+  const K=tgC('#25282e'),G=tgC('#6b7078'),RD=tgC('#d4202a');
   tgBox(m,-hl+1.2,.5,-W*.55,hl-1.2,.85,W*.55,K,.2);                                              // châssis sous caisse
   for(const x of[-hl*.45,hl*.1,hl*.55])tgCylX(m,x-.7,x+.7,.62,.0,.26,G,.6,10);                      // réservoirs et appareils
   for(const s of[-1,1]){tgBox(m,-hl+1.4,.52,s*W*.965,hl-1.4,.92,s*W*.995,G,.4);                      // jupes latérales
@@ -81,7 +81,7 @@ function tgRails(lod){      // un tronçon de voie de 4 m de long (axe x), balla
 function tgCrossing(lod){   // passage à niveau : 2 barrières rouge et blanc, croix de Saint-André, feux rouges clignotants
   const m=tgM(),RD=tgC('#d4202a'),WH=tgC('#f4f4f4'),K=tgC('#1c1e22');
   for(const s of[-1,1]){const z=s*3.6;tgBox(m,-.12,0,z-.12,.12,2.6,z+.12,K,.5);
-    for(let k=0;k<10;k++){const a=-.4+k*.5;tgBox(m,-.06,2.1+.0,Math.min(z,s*.2)+(s<0?k*.34:-k*.34+0),.0,2.2,0,K,.3);break}
+    for(let k=0;k<10;k++){tgBox(m,-.06,2.1+.0,Math.min(z,s*.2)+(s<0?k*.34:-k*.34+0),.0,2.2,0,K,.3);break}
     for(let k=0;k<9;k++){const z0=s*(3.4-k*.38),z1=s*(3.4-(k+1)*.38);tgBox(m,-.06,2.05,Math.min(z0,z1),.06,2.2,Math.max(z0,z1),k%2?WH:RD,.5)}
     tgBox(m,-.9,2.0,z-.03,.9,2.12,z+.03,K,.4);                                                                          // croix (bras 1)
     tgGrid(m,[[[-.8,2.0,z-.03],[.8,2.5,z-.03]],[[-.8,2.1,z-.03],[.8,2.6,z-.03]]],WH,.5,true);tgGrid(m,[[[.8,2.0,z-.03],[-.8,2.5,z-.03]],[[.8,2.1,z-.03],[-.8,2.6,z-.03]]],WH,.5,true);
@@ -178,7 +178,7 @@ function tgPollueur(lod){      // « le chelou qui pollue » : réacteur rouill�
   // bac de boue toxique
   tgBox(m,2.9,0,-2.4,6.4,.7,2.4,tgC('#4a4f58'),.3);tgBox(m,3.0,.68,-2.3,6.3,.76,2.3,GR2,.99);tgSphere(m,4.2,.8,-.8,.4,.22,.4,GR,.99,8);tgSphere(m,5.2,.78,.9,.3,.18,.3,GR,.99,8);tgSphere(m,3.9,.78,1.4,.25,.15,.25,GR,.99,8);
   // tuyaux tordus qui crachent
-  for(let k=0;k<3;k++){const z=-1.6+k*1.6;const P=[];const rings=[];for(let i=0;i<=8;i++){const t=i/8,x=-2.3-t*2.6+Math.sin(t*5+k)*.25,y=1.2+k*.9+Math.sin(t*3.4+k*2)*.7,zz=z+Math.cos(t*4+k)*.45,row=[];for(let j=0;j<10;j++){const a=j/10*Math.PI*2;row.push([x,y+.22*Math.cos(a),zz+.22*Math.sin(a)])}rings.push(row)}
+  for(let k=0;k<3;k++){const z=-1.6+k*1.6;const rings=[];for(let i=0;i<=8;i++){const t=i/8,x=-2.3-t*2.6+Math.sin(t*5+k)*.25,y=1.2+k*.9+Math.sin(t*3.4+k*2)*.7,zz=z+Math.cos(t*4+k)*.45,row=[];for(let j=0;j<10;j++){const a=j/10*Math.PI*2;row.push([x,y+.22*Math.cos(a),zz+.22*Math.sin(a)])}rings.push(row)}
     tgGrid(m,rings,(i,j)=>tgMix(RU,tgC('#6a6f78'),(i%2)*.5),.5);tgSphere(m,-4.9,1.2+k*.9+Math.sin(3.4+k*2)*.7,z+Math.cos(4+k)*.45,.27,.27,.27,GR,.99,8)}
   // fumée verdâtre
   for(let k=0;k<9;k++){const t=k/8;tgSphere(m,Math.sin(k*1.7)*.5+t*1.6,6.5+t*4.2,Math.cos(k*2.1)*.5,.7+t*1.3,.55+t*.9,.7+t*1.3,tgMix([.36,.62,.2],[.45,.5,.4],t),.05,12)}
@@ -188,7 +188,7 @@ function tgPollueur(lod){      // « le chelou qui pollue » : réacteur rouill�
   tgBox(m,1.2,.5,-2.55,1.4,5.2,-2.4,K0(),.4);for(let k=0;k<12;k++)tgBox(m,.95,.7+k*.4,-2.52,1.65,.74+k*.4,-2.46,K0(),.4);                                                                       // échelle
   tgDsc(m,-1.4,2.2,-2.52,.42,tgC('#e8e2c8'),.5,18);tgDsc(m,-1.4,2.2,-2.53,.36,tgC('#1c1e22'),.5,16);tgBox(m,-1.43,2.2,-2.54,-1.37,2.55,-2.52,tgC('#ff3030'),.99);for(let k=0;k<8;k++){const a=-2.4+k*.55;tgBox(m,-1.4+Math.cos(a)*.3-.02,2.2+Math.sin(a)*.3-.02,-2.56,-1.4+Math.cos(a)*.3+.02,2.2+Math.sin(a)*.3+.02,-2.54,tgC('#e8e2c8'),.4)}   // manomètre
   tgGrid(m,[[[3.1,1.6,-2.3],[4.1,1.6,-2.3]],[[3.6,2.6,-2.3],[3.6,2.6,-2.3]]],tgC('#f2c230'),.5,true);tgBox(m,3.55,1.85,-2.31,3.65,2.2,-2.29,K0(),.4);tgBox(m,3.55,1.72,-2.31,3.65,1.78,-2.29,K0(),.4);tgCyl(m,3.6,.0,-2.3,.04,1.6,K0(),.5,6,.04);   // panneau danger
-  for(let k=0;k<10;k++){const a=k*1.9;tgSphere(m,3.6+(k%5)*.6,.85+((k*13)%5)*.07,-1.4+((k*7)%6)*.55,.09,.09,.09,tgC('#c8ff90'),.99,6)}                                                         // bulles
+  for(let k=0;k<10;k++){tgSphere(m,3.6+(k%5)*.6,.85+((k*13)%5)*.07,-1.4+((k*7)%6)*.55,.09,.09,.09,tgC('#c8ff90'),.99,6)}                                                         // bulles
   m.gl=[[4.5,1.1,0,6,[110,255,60]],[0,3.5,-2.6,3.5,[140,255,70]],[-1.4,2.2,-2.6,1.5,[255,60,60]]];return m}
 function tgContainers(lod){
   const m=tgM(),cs=['#c8452f','#2f6fb4','#d9a02a','#3a9a5a','#8a8f98','#b04a8a'];
@@ -199,7 +199,7 @@ function tgContainers(lod){
   box(-6.1,0,-2.5,cs[0]);box(.1,0,-2.5,cs[1]);box(-6.1,2.55,-2.5,cs[2]);box(.1,2.55,-2.5,cs[3]);box(-3.0,0,.1,cs[4]);box(-3.0,2.55,.1,cs[5]);
   return m}
 function tgGrue(lod){        // vraie grue à tour : socle béton, mât treillis, tourelle avec cabine, flèche à chariot et crochet, contre-flèche avec contrepoids
-  const m=tgM(),Y=tgC('#f0b81a'),K=tgC('#33373e'),G=tgC('#9aa0a8'),w=.55,H=24,n=16,hs=H/n;
+  const m=tgM(),Y=tgC('#f0b81a'),K=tgC('#33373e'),w=.55,H=24,n=16,hs=H/n;
   tgBox(m,-3.2,0,-3.2,3.2,.9,3.2,tgC('#9a9690'),.2);for(const q of[[-1,-1],[1,-1],[-1,1],[1,1]])tgBox(m,q[0]*1.3-.28,.9,q[1]*1.3-.28,q[0]*1.3+.28,1.05,q[1]*1.3+.28,K,.4);
   for(let k=0;k<n;k++){const y0=.9+k*hs,y1=y0+hs;for(const [a,b] of[[-1,-1],[1,-1],[-1,1],[1,1]])tgBox(m,a*w-.07,y0,b*w-.07,a*w+.07,y1,b*w+.07,Y,.5);
     for(const z of[-w,w]){tgBrace(m,k%2?[-w,y0,z]:[w,y0,z],k%2?[w,y1,z]:[-w,y1,z],.03,Y,'z');tgBox(m,-w,y1-.03,z-.03,w,y1+.03,z+.03,Y,.5)}

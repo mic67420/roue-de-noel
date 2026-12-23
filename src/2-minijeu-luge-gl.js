@@ -285,10 +285,10 @@ function mjglMeshes(){
     gbQuad(b,[-w/2,h,l/2],[w/2,h,l/2],[w/2,h+.012,l/2],[-w/2,h+.012,l/2],mjglV(255,255,255,1));
     M.ramp=up(b)}
   // étoile (prisme à 5 branches, brillante)
-  {const b=gbNew(),Y=mjglV(255,214,60,.85),Y2=mjglV(255,240,150,.95),n=5,o=[],i2=[];for(let i=0;i<10;i++){const a=i/10*6.2832-1.5708,r=i%2?.45:1;o.push([Math.cos(a)*r,Math.sin(a)*r])}
+  {const b=gbNew(),Y=mjglV(255,214,60,.85),Y2=mjglV(255,240,150,.95),o=[];for(let i=0;i<10;i++){const a=i/10*6.2832-1.5708,r=i%2?.45:1;o.push([Math.cos(a)*r,Math.sin(a)*r])}
     b.ctr=[0,0,0];for(let i=0;i<10;i++){const A=o[i],B=o[(i+1)%10];gbTri(b,[0,0,.12],[A[0],A[1],.0],[B[0],B[1],.0],Y2);gbTri(b,[0,0,-.12],[A[0],A[1],.0],[B[0],B[1],.0],Y2);gbQuad(b,[A[0],A[1],.12*0],[B[0],B[1],0],[B[0],B[1],.0],[A[0],A[1],0],Y)}M.star=up(b)}
   // chalet (4 variantes de murs)
-  for(let v=0;v<4;v++){const b=gbNew(),Wl=[[196,98,72],[222,176,96],[104,138,166],[170,84,92]][v].map((q,i)=>q/255),w=1.9,d=1.4,h=1.05,R=[.34,.2,.17,.24][v];
+  for(let v=0;v<4;v++){const b=gbNew(),Wl=[[196,98,72],[222,176,96],[104,138,166],[170,84,92]][v].map((q,i)=>q/255),w=1.9,d=1.4,h=1.05;
     const wc=[Wl[0],Wl[1],Wl[2],0],roof=mjglV(238,244,252),dark=mjglV(60,40,36);
     gbBox(b,0,0,0,w,h,d,wc,wc);
     b.ctr=[0,h+.3,0];const ry=h+.55;                       // toit à 2 pans (faîtage le long de x)
@@ -352,7 +352,7 @@ function mjglMeshes(){
 const MJGL_X=[-30,-12,-6,-3.4,-2.5,-2.15,-2.05,-1.03,-.97,-.03,.03,.97,1.03,2.05,2.15,2.5,3.4,6,12,30];
 const MJGL_DY=[.7,.9,.5,.42,.3,.05,0,0,0,0,0,0,0,0,.05,.3,.42,.5,.9,.7];
 function mjglTerrain(s){
-  const gl=MJGL.gl,easy=s.easy,yK=mjglYK(s);
+  const gl=MJGL.gl,yK=mjglYK(s);
   const THC=[[[222,236,252],[246,250,255]],[[255,226,232],[255,244,242]],[[150,168,216],[176,190,236]],[[172,218,250],[212,240,255]],[[78,64,138],[116,100,184]],[[228,237,250],[250,252,255]],[[196,206,232],[226,232,248]]];
   const b=gbNew();b.up=true;const R0=-3,R1=s.N+80,hz=r=>mjgHz(s,r)*yK;
   const col=(th,k,r)=>{const T=THC[th],v=.97+Math.sin(r*.7+k)*.03;let c;
@@ -441,7 +441,7 @@ function mjglCave(s){
   const m=gbUpload(gl,b);m.perRow=J*6*1;m.rows=rows;m.a=cv.a;m.b=cv.b;return m;
 }
 /* ---------- affichage ---------- */
-let mjglHaloT=null,mjglPuffT=null,mjglSignT=null,mjglVig=null;
+let mjglHaloT=null,mjglSignT=null,mjglVig=null;
 function mjglCircleTex(){
   if(mjglHaloT)return mjglHaloT;
   const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.4,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);
@@ -490,7 +490,7 @@ function mjgDrawGL(g,s,W,H,tm){
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   // couleur de brume = mélange des décors
   const fc0=MJGL_FOG[s.thPrev],fc1=MJGL_FOG[s.thCur],fog=[0,1,2].map(i=>((fc0[i]+(fc1[i]-fc0[i])*(fa>0?fa:1))*(1-.5*tk)+[70,78,120][i]*.5*tk)/255);
-  const gl1=gl.useProgram(G.p1),U=G.u1;gl.uniformMatrix4fv(U.uVP,false,VP);gl.uniform3f(U.uFog,fog[0],fog[1],fog[2]);gl.uniform2f(U.uF,10,40);gl.uniform1f(U.uAlpha,1);
+  gl.useProgram(G.p1);const U=G.u1;gl.uniformMatrix4fv(U.uVP,false,VP);gl.uniform3f(U.uFog,fog[0],fog[1],fog[2]);gl.uniform2f(U.uF,10,40);gl.uniform1f(U.uAlpha,1);
   // grotte : obscurité + lumières ponctuelles portées par les cristaux proches
   {const kc=(s.thCur===4?(fa>0?fa:1):0)+(s.thPrev===4&&s.thCur!==4?1-(fa>0?fa:1):0),cK=Math.max(0,Math.min(1,kc));
     gl.uniform1f(U.uDark,1-.8*cK);let nl=0;
@@ -572,7 +572,6 @@ function mjgDrawGL(g,s,W,H,tm){
           if(r%3===(sd>0?1:2)){const sc=1.2+h1(r,104)*.6;draw(M.bir[(r*2+(sd>0?0:3))%4],sd*(7+h1(r,105)*4.5)+ox,y+.05,z,sc,sc*1.1,sc,h1(r,106)*6,tn)}
           if(r%9===(sd>0?3:7))draw(M.stump,sd*(2.9+h1(r,107)*.7)+ox,y+.05,z,1,1,1,0,tn)}
       }else if(Tt===6){   // v3.183 : marché de Noël
-        const rot=(g,sd)=>{const a=sd>0?Math.PI/2:-Math.PI/2,c=Math.cos(a),sn=Math.sin(a);return g};
         for(const sd of[-1,1]){const ox=mjgOff(s,r),ry=sd>0?Math.PI/2:-Math.PI/2,cc=Math.cos(ry),sn=Math.sin(ry);
           const put=(m,gl,x,zz,yy)=>{draw(m,x+ox,y+.02,z+zz,1,1,1,ry,tn);if(gl&&r<pos+22)for(const q of gl)glows.push([x+ox+q[0]*cc+q[2]*sn,y+.02+q[1],z+zz-q[0]*sn+q[2]*cc,q[3],q[4]])};
           if(r%4===(sd>0?0:2)){const v=(r+(sd>0?1:0))%2;if(z<12)put(M.stall[v].m,M.stall[v].gl,sd*4.3,0);else draw(M.stallLite[v],sd*4.3+ox,y+.02,z,1,1,1,ry,tn)}

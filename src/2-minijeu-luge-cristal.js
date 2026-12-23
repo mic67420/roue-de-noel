@@ -12,7 +12,6 @@ const mulb=(s)=>{let a=s*9301+49297;return()=>{a=(a*9301+49297)%233280;return a/
 const V3={sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul:(a,k)=>[a[0]*k,a[1]*k,a[2]*k],
   dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
   len:a=>Math.hypot(a[0],a[1],a[2]),norm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]},lerp:(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
-const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,(a[3]||0)+((b[3]||0)-(a[3]||0))*t];
 
 /* maillage indexé : sommets (position, couleur, origine locale pour orienter les normales) + triangles */
 function SMnew(){return{V:[],C:[],O:[],F:[]}}
@@ -20,7 +19,6 @@ function smv(m,p,c,o){m.V.push(p);m.C.push(c);m.O.push(o||null);return m.V.lengt
 function smf(m,a,b,c){m.F.push([a,b,c])}
 function smq(m,a,b,c,d){smf(m,a,b,c);smf(m,a,c,d)}
 function smMove(m,dx,dy,dz,from){for(let i=from||0;i<m.V.length;i++){m.V[i][0]+=dx;m.V[i][1]+=dy;m.V[i][2]+=dz;if(m.O[i]){m.O[i]=[m.O[i][0]+dx,m.O[i][1]+dy,m.O[i][2]+dz]}}}
-function smXf(m,fn,from){for(let i=from||0;i<m.V.length;i++){m.V[i]=fn(m.V[i]);if(m.O[i])m.O[i]=fn(m.O[i])}}
 function smOut(m,flat){
   const N=m.V.map(()=>[0,0,0]),FN=[];
   for(const [a,b,c] of m.F){const A=m.V[a],B=m.V[b],C=m.V[c];let n=V3.cross(V3.sub(B,A),V3.sub(C,A));
@@ -112,13 +110,13 @@ function mkCrystals(seed,n,size,pal){
 }
 /* ===== STALACTITE de glace ===== */
 function mkStalactite(seed,len,rad){
-  const m=SMnew(),r=mulb(seed*41+5),rings=[],N=18;
+  const m=SMnew(),rings=[],N=18;
   rings.push({c:[0,len*.07,0],rx:rad*.35,ry:rad*.35,t:0},{c:[0,len*.035,0],rx:rad*.8,ry:rad*.8,t:0});
   for(let i=0;i<=N;i++){const t=i/N,k=Math.pow(1-t,.85)*(1+.45*Math.pow(1-t,5));rings.push({c:[Math.sin(t*3+seed)*.03*len*t,-t*len,Math.cos(t*2.3+seed)*.025*len*t],rx:Math.max(.003,rad*k*(1+.12*Math.sin(t*14+seed*3))),ry:Math.max(.003,rad*k*(1+.12*Math.cos(t*11+seed))),t})}
   smLoft(m,rings,14,(i,j,ph,p,rg)=>{const t=rg.t,c=mixc3([205,236,255],[150,205,255],t);return W(c[0],c[1],c[2],.15+t*.35)},{disp:(p)=>vn(p[0]*14,p[1]*5,p[2]*14,2)*.012*rad*8});
   return smOut(m);
 }
-function mkStalCluster(seed){const m=SMnew(),r=mulb(seed*7+1),all=gbNew();
+function mkStalCluster(seed){const all=gbNew();
   const specs=[[0,0,1.5,.2],[.3,.1,.9,.13],[-.28,-.05,1.05,.15],[.1,-.3,.6,.1],[-.12,.28,.72,.11]];
   for(const [x,z,L,R] of specs){const s=mkStalactite(seed+L*10,L,R);for(let i=0;i<s.p.length;i+=3){s.p[i]+=x;s.p[i+2]+=z}gbAppend(all,s)}return all}
 function mkShards(seed){const m=SMnew(),r=mulb(seed*13+2);
@@ -166,7 +164,7 @@ function mkStall(v,lite){
   const gc=[[200,40,50],[40,120,200],[240,190,60],[50,150,90],[170,60,170]];
   for(let i=0;i<6;i++){const x=-.82+i*.3+(r()-.5)*.06,w=.14+r()*.07,h=.12+r()*.1,c=gc[i%5];gbBox(b,x,1.06,-.38+(r()-.5)*.15,w,h,w,C(c));gbBox(b,x,1.06,-.38,.025,h+.005,w+.004,C([240,210,100]));gbBox(b,x,1.06+h,-.38,w+.004,.01,.025,C([240,210,100]))}
   for(let i=0;i<6;i++)smBall(m,[-.7+i*.28,1.12,-.58+(i%2)*.04],.055,.055,.055,12,(p,dx,dy)=>{const c=[[210,40,50],[240,190,60],[60,120,210]][i%3],k=.72+.38*Math.max(0,dx*-.4+dy*.8);return W(Math.min(255,c[0]*k),Math.min(255,c[1]*k),Math.min(255,c[2]*k),.12)});
-  for(let i=0;i<3;i++){const x=-.55+i*.55,o=b.ctr;gbCone(b,x,1.06,-.28,.1,.3,7,C([22,80,50]),C([60,130,76]));gbCone(b,x,1.28,-.28,.07,.2,7,C([30,90,56]),C([240,246,252]))}
+  for(let i=0;i<3;i++){const x=-.55+i*.55;gbCone(b,x,1.06,-.28,.1,.3,7,C([22,80,50]),C([60,130,76]));gbCone(b,x,1.28,-.28,.07,.2,7,C([30,90,56]),C([240,246,252]))}
   for(const x of[-.92,.92]){gbBox(b,x*.96,1.06,-.5,.1,.16,.1,C([30,30,34]));gbBox(b,x*.96,1.08,-.5,.07,.12,.07,E([255,196,100],1));gbBox(b,x*.96,1.22,-.5,.11,.03,.11,C([30,30,34]));gl.push([x*.96,1.14,-.5,.55,[255,190,95]])}
   // couronne suspendue avec nœud rouge
   for(let i=0;i<24;i++){const a=i/24*TAU;smBall(m,[-.62+Math.cos(a)*.21,1.55+Math.sin(a)*.21,-.9],.05,.05,.05,8,C([24,90,56],.8+r()*.4))}
@@ -176,7 +174,6 @@ function mkStall(v,lite){
 }
 function mkXmasTree(v){
   const m=SMnew(),b=gbNew(),gl=[],r=mulb(v*5+1),nT=7;
-  const spt=(R,y,a)=>[Math.cos(a)*R,y,Math.sin(a)*R];
   smLoft(m,chain([{c:[0,0,0],rx:.2,ry:.2},{c:[0,.9,0],rx:.17,ry:.17}],3),12,()=>W(92,60,36));
   const prof=[];  // rayon de l'arbre en fonction de la hauteur (pour placer boules et lumières)
   for(let t=0;t<nT;t++){const R=1.9-.235*t,yb=.85+t*.7,h=1.45;
@@ -194,7 +191,7 @@ function mkXmasTree(v){
   for(let i=0;i<46;i++){const y=1.1+r()*(top-1.7),a=r()*TAU,R=Rat(y)*.97,c=oc[i%5];smBall(m,[Math.cos(a)*R,y-.08,Math.sin(a)*R],.085,.085,.085,14,(p,dx,dy)=>{const k=.7+.45*Math.max(0,-dx*.4+dy*.8);return W(Math.min(255,c[0]*k),Math.min(255,c[1]*k),Math.min(255,c[2]*k),.2)})}
   // étoile dorée
   {const R1=.3,R2=.13,pts=[];for(let i=0;i<10;i++){const a=Math.PI/2+i/10*TAU,R=i%2?R2:R1;pts.push([Math.cos(a)*R,top+.25+Math.sin(a)*R,0])}
-    const cF=smv(m,[0,top+.25,.07],W(255,235,150,1)),cB=smv(m,[0,top+.25,-.07],W(255,235,150,1)),f=pts.map(p=>smv(m,[p[0],p[1],0],W(255,210,80,1))),O=null;
+    const cF=smv(m,[0,top+.25,.07],W(255,235,150,1)),cB=smv(m,[0,top+.25,-.07],W(255,235,150,1)),f=pts.map(p=>smv(m,[p[0],p[1],0],W(255,210,80,1)));
     for(let i=0;i<10;i++){smf(m,cF,f[i],f[(i+1)%10]);smf(m,cB,f[(i+1)%10],f[i])}gl.push([0,top+.25,0,1.4,[255,220,120]])}
   gbCyl(b,0,0,0,.55,.4,16,W(180,30,40),W(214,170,60));
   const gc=[[200,40,50],[40,120,200],[240,190,60],[50,150,90],[170,60,170]];

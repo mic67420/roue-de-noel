@@ -250,7 +250,7 @@ function mjnBloc(g,P,pc,dx,dy,dz,pu,sg,s,tm,pl){
   }else if(pc.k==='toitG'||pc.k==='toitD'){
     mjnToit(g,P,pc,dx,dy,dz,pu,pc.k==='toitG');
   }else if(pc.k==='gable'){   // toit d'un bras du transept : faîtage le long de x, pignon sur le bout (côté extérieur)
-    const L=pc.g<0,xo=L?X0:X1,xi=L?X1:X0,zm=zc,pg=[P(xo,Y0,Z0),P(xo,Y0,Z1),P(xo,Y1,zm)];
+    const L=pc.g<0,xo=L?X0:X1,zm=zc,pg=[P(xo,Y0,Z0),P(xo,Y0,Z1),P(xo,Y1,zm)];
     // pan arrière puis pan avant (visible)
     for(const front of[false,true]){const zz=front?Z1:Z0,a=P(X0,Y0,zz),c2=P(X1,Y0,zz),e=P(X1,Y1,zm),d=P(X0,Y1,zm);
       mjnPoly(g,[a,c2,e,d]);g.fillStyle=mjqCol(MND_ARD,front?.82:.55);g.fill();g.strokeStyle='rgba(30,20,14,.65)';g.lineWidth=Math.max(1,pu*.018);g.stroke()}
@@ -264,7 +264,7 @@ function mjnBloc(g,P,pc,dx,dy,dz,pu,sg,s,tm,pl){
     const dor=MND_OR;mjqBox(g,P,xc-.035,xc+.035,Y0,Y1,zc-.035,zc+.035,dor,{plat:true});
     mjqBox(g,P,xc-.14,xc+.14,Y0+(Y1-Y0)*.55,Y0+(Y1-Y0)*.55+.07,zc-.035,zc+.035,dor,{plat:true});
   }else if(pc.k==='pier'){   // arc-boutant : culée + arc qui rejoint le mur de la nef
-    const zq=zc,w=(Z1-Z0)/2,xp=X0+.28,yw=b[3]*.78+dy;
+    const zq=zc,xp=X0+.28;
     mjqBox(g,P,X0,xp,Y0,Y0+(b[3]-b[2])*.98,Z0,Z1,col,{seed:pc.c*4+1,plat:true});
     {const t=[[X0,Y0+(b[3]-b[2])*.98,Z0],[xp,Y0+(b[3]-b[2])*.98,Z0],[xp,Y0+(b[3]-b[2])*.98,Z1],[X0,Y0+(b[3]-b[2])*.98,Z1]];
       mjqPyr(g,P,t,[X0+.14,Y0+(b[3]-b[2])*1.22,zq],MND_ARD,{assises:2,px:pu*.4})}

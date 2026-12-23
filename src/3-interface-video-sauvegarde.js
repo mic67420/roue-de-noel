@@ -283,6 +283,7 @@ function init(){
   if(saved)applyAv(saved.S.av);
   ICON.load(()=>{if(big)big.build()});   // icônes de la roue (images intégrées)
   buildIntro();
+  setTimeout(mjPre,3000);   // v3.233 : images des mini-jeux chargées en douceur pendant l'intro
   requestAnimationFrame(loop);
 }
 init();

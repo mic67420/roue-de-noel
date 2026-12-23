@@ -85,7 +85,7 @@ function mz3Draw(g,s,W,H,tm){
   // ombres, puis roues du plateau (moteur, couronne, posées), puis bac, puis roues en vol / tenues
   const pl=mz3Placed(s).filter(x=>!x.fl&&!x.ej),bac=s.gears.filter(x=>x.peg<0&&!x.fl&&!x.ej&&!(s.held&&s.held.g===x)),vol=s.gears.filter(x=>x.fl||x.ej||(s.held&&s.held.g===x));
   s.V.alpha=1-open;s.V.k=1+.18*open;
-  if(s.sch||s.rev||true){/* bac : léger encadré */}
+  
   g.fillStyle='rgba(10,8,6,.38)';rrect(g,MZ3.IW/2-s.tray/2-14,MZ3.TY0-4,s.tray+28,MZ3.TY1-MZ3.TY0+8,16);g.fill();g.strokeStyle='rgba(214,170,70,.45)';g.lineWidth=2;g.stroke();
   for(const x of pl)mz3Ombre(g,x,s);for(const x of bac)mz3Ombre(g,x,s);
   for(const x of pl)mz3Roue(g,x,s,tm);for(const x of bac)mz3Roue(g,x,s,tm);
@@ -108,7 +108,7 @@ function mz3Serrure(g,s,tm,open){
     g.strokeStyle='rgba(0,0,0,.6)';g.lineWidth=1.5;g.beginPath();g.arc(x,y,6,0,6.283);g.stroke()}
   // flèche du sens à tourner
   const d=s.tgt,pu=.55+.45*Math.sin(tm*4);g.strokeStyle='rgba(255,226,120,'+(.55+.4*pu)+')';g.fillStyle=g.strokeStyle;g.lineWidth=7;g.lineCap='round';
-  const a0=d>0?-2.3:-.84,a1=d>0?-.84+1.9:-2.3-1.9+0;g.beginPath();g.arc(0,0,60,d>0?-2.4:-.74,d>0?-.74+1.5:-2.4-1.5,d<0);g.stroke();
+  g.beginPath();g.arc(0,0,60,d>0?-2.4:-.74,d>0?-.74+1.5:-2.4-1.5,d<0);g.stroke();
   const ea=d>0?-.74+1.5:-2.4-1.5,ex=Math.cos(ea)*60,ey=Math.sin(ea)*60,tg=ea+(d>0?1.5708:-1.5708);g.beginPath();g.moveTo(ex+Math.cos(tg)*15,ey+Math.sin(tg)*15);g.lineTo(ex+Math.cos(tg+2.5)*13,ey+Math.sin(tg+2.5)*13);g.lineTo(ex+Math.cos(tg-2.5)*13,ey+Math.sin(tg-2.5)*13);g.closePath();g.fill();
   g.restore();
 }

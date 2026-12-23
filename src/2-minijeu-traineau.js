@@ -4,17 +4,22 @@
    Alix (5 ans) a une version lente et facile : plus de cœurs, plus court, obstacles plus petits.
    Le code est séparé en : mjNew/mjUpdate (règles, testables sans écran) et mjDraw (dessin). */
 const MJ={fps:(()=>{try{return localStorage.getItem('roue_fps')!=='0'}catch(e){return true}})(),img:{},loaded:false,active:false,bg:null};
+/* v3.233 : chargement des images des mini-jeux par petites tranches pendant l'intro (mjPre) : le premier mini-jeu démarre alors sans attente.
+   mjLoad() charge tout ce qui manque et attend la fin ; une image n'est jamais créée deux fois (MJ_P). */
+const MJ_P={};
+function mjImg(k){
+  if(MJ_P[k])return MJ_P[k];
+  const D=window.MJ_IMGS||{};if(!D[k])return Promise.resolve();
+  return MJ_P[k]=new Promise(r=>{const im=new Image();im.onload=im.onerror=()=>r();im.src=D[k].u;MJ.img[k]=im});
+}
 function mjLoad(){
-  return new Promise(res=>{
-    if(MJ.loaded)return res();
-    const D=window.MJ_IMGS||{},ks=Object.keys(D);let n=0;
-    if(!ks.length){MJ.loaded=true;return res()}
-    ks.forEach(k=>{
-      const im=new Image();
-      const done=()=>{if(++n===ks.length){MJ.loaded=true;res()}};
-      im.onload=done;im.onerror=done;im.src=D[k].u;MJ.img[k]=im;
-    });
-  });
+  if(MJ.loaded)return Promise.resolve();
+  return Promise.all(Object.keys(window.MJ_IMGS||{}).map(mjImg)).then(()=>{MJ.loaded=true});
+}
+function mjPre(){
+  const ks=Object.keys(window.MJ_IMGS||{});let i=0;
+  const pas=()=>{if(MJ.loaded||i>=ks.length)return;for(let n=0;n<6&&i<ks.length;n++)mjImg(ks[i++]);setTimeout(pas,90)};
+  pas();
 }
 function mjBtnPos(W,H){const u=H/720,r=70*u;return{r,y:H-r-26*u,xl:r+30*u,xr:W-r-30*u}}
 /* ---- dessin ---- */
@@ -257,4 +262,4 @@ async function mjMenu(){
     msg=ok?'✅ Réussi ! Tu veux rejouer ?':'❌ Raté. Tu veux réessayer ?';
   }
 }
-window.MJ_TEST={mjCasse7,mz7New,mz7Update,mz7Draw,mz7Hud,mz7Tap,mz7Drag,mz7Up,mz7Cible,mz7Case,mz7Plan,mz7Reach,mz7Mask,mz7Covers,mz7Gen,mz7Geo,MZ7,mjCasse4,mz4New,mz4Update,mz4Draw,mz4Tourne,mz4Plan,mz4Solved,mz4Gen,mz4Trace,mjCasse3,mz3Gen,mz3New,mz3Update,mz3Draw,mz3Place,mz3Retire,mz3Test,mz3Rel,mz3Prof,mz3Topo,mz3Down,mz3Drag,mz3Up,mz3Applique,mz3Phys,MZ3,MZ3_PEGS,mjCasse2,mz2New,mz2Update,mz2Draw,mz2Tourne,mz2Plan,mz2Solved,mz2Flood,mz2Rot,mz2Tap,mjCasse1,mz1New,mz1Update,mz1Draw,mz1Solve,mz1Deplace,mz1Down,mz1Drag,mz1Up,mjLugeGL,mjgNew,mjgUpdate,mjgDrawGL,mjgHz,mjglInit,ICON,Roue,De,DE_G,DEM,segView,buildLayout,mjDuel,mjdNew,mjdUpdate,mjdDraw,mjdFx,mjdBg,mjEglise,mjNotreDame,mjnNew,mjnUpdate,mjnDrop,mjnDraw,mjnBlocs,mjnCollapse,mjeNew,mjeUpdate,mjeDrop,mjeDraw,trans,revealNum,cadeau3D,mjChoisir,mjCadeaux,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDrawGL,tgGalerie,tgGalerieDec,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjLoad,MJ,mjMenu,mjPont,mjpNew,mjpUpdate,mjpLane,mjpDraw,mjgNew,mjgUpdate,mjgLane,mjgMove,mjtHash,rrect,mjtSpr,mjBtnDessin};
+window.MJ_TEST={mjCasse7,mz7New,mz7Update,mz7Draw,mz7Hud,mz7Tap,mz7Drag,mz7Up,mz7Cible,mz7Case,mz7Plan,mz7Reach,mz7Mask,mz7Covers,mz7Gen,mz7Geo,MZ7,mjCasse4,mz4New,mz4Update,mz4Draw,mz4Tourne,mz4Plan,mz4Solved,mz4Gen,mz4Trace,mjCasse3,mz3Gen,mz3New,mz3Update,mz3Draw,mz3Place,mz3Retire,mz3Test,mz3Rel,mz3Prof,mz3Topo,mz3Down,mz3Drag,mz3Up,mz3Applique,mz3Phys,MZ3,MZ3_PEGS,mjCasse2,mz2New,mz2Update,mz2Draw,mz2Tourne,mz2Plan,mz2Solved,mz2Flood,mz2Rot,mz2Tap,mjCasse1,mz1New,mz1Update,mz1Draw,mz1Solve,mz1Deplace,mz1Down,mz1Drag,mz1Up,mjLugeGL,mjgNew,mjgUpdate,mjgDrawGL,mjgHz,mjglInit,ICON,Roue,De,DE_G,DEM,segView,buildLayout,mjDuel,mjdNew,mjdUpdate,mjdDraw,mjdFx,mjdBg,mjEglise,mjNotreDame,mjnNew,mjnUpdate,mjnDrop,mjnDraw,mjnBlocs,mjnCollapse,mjeNew,mjeUpdate,mjeDrop,mjeDraw,trans,revealNum,cadeau3D,mjChoisir,mjCadeaux,mjTraversee,mjtNew,mjtUpdate,mjtHop,mjtDrawGL,tgGalerie,tgGalerieDec,mjCatapulte,mjkNew,mjkUpdate,mjkTir,mjkLance,mjkPos,mjkDraw,mjSaut,mjsNew,mjsUpdate,mjsJump,mjsDraw,mjLoad,MJ,mjMenu,mjPont,mjpNew,mjpUpdate,mjpLane,mjpDraw,mjgLane,mjgMove,mjtHash,rrect,mjtSpr,mjBtnDessin};

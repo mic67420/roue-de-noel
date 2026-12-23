@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.232';
+const VERSION='3.233';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -233,7 +233,7 @@ const AE=(()=>{
     drum(){play('rumble')}
   };
   sfx.set=(k,v)=>{vol[k]=v;apply();store.set(KEYSON,vol)};
-  let sv=null,userPause=false;
+  let userPause=false;
   sfx.mode=m=>{if(m===mmode)return;
     if(m==='jeu')introDone=true;   /* v3.210 : on ne rejoue plus l'intro après un mini-jeu */
     mmode=m;midx=0;defTrack(true)};   /* retour à la roue = nouveau morceau (plus de reprise) */
@@ -464,44 +464,6 @@ class Roue{
   // Prépare le lancer : trouve la force de lancement pour que la physique s'arrête sur la case T (tirée au sort avant).
   // Se calcule en arrière-plan, par petites tranches, pendant que le Père Noël prend son élan.
   plan(T,opt={}){return this._plan(T,opt).catch(()=>null)}
-  async _plan(T,opt){
-    const n=this.n,s=this.s,P=this.P;if(!n)return null;
-    const dc=this.dc(),gapW=s-2*dc;if(gapW<2)return null;
-    const rot0=this.rot,d0=this.th,dur=opt.dur||6,tol=Math.max(.5,gapW*.12);
-    const dist=w=>physSim(n,rot0,d0,w,P,false).rot-rot0;
-    if(!this.tab||this.tab.key!==n+'|'+P.mu){          // table « vitesse de lancement -> distance, durée » (une seule fois par roue)
-      const tab=[],r0=s*.5;
-      for(let w=3,q=0;w<19;w*=1.25,q++){const r=physSim(n,r0,0,w,P,false);tab.push({w,dist:r.rot-r0,dur:r.t});if(q%2)await nap()}
-      this.tab={key:n+'|'+P.mu,tab};
-    }
-    const tab=this.tab.tab;
-    let recul=Math.random()<.38;
-    for(let att=0;att<7;att++){
-      const Dt=dur*(.92+.16*Math.random());
-      let wd=tab[tab.length-1].w,Fd=tab[tab.length-1].dist;                       // vitesse qui donne la durée voulue
-      for(let i=1;i<tab.length;i++)if(tab[i].dur>=Dt){const a=tab[i-1],b=tab[i],u=(Dt-a.dur)/Math.max(1e-6,b.dur-a.dur);wd=a.w+(b.w-a.w)*u;Fd=a.dist+(b.dist-a.dist)*u;break}
-      const alpha=recul?T*s+(s-dc)-1.2:T*s+dc+gapW*(.1+.8*Math.random()),base=mod(alpha-rot0,360);   // « recul » : on vise la fin de la case          // position d'arrêt visée, dans la case T
-      let A=base+360*Math.round((Fd-base)/360);if(A<360)A+=360;
-      let lo=wd*.88,hi=wd*1.12;
-      for(let k=0;k<8&&dist(lo)>A;k++){lo*=.88}
-      await nap();
-      for(let k=0;k<8&&dist(hi)<A;k++){hi*=1.12}
-      await nap();
-      let m=(lo+hi)/2;
-      for(let it=0;it<18;it++){
-        m=(lo+hi)/2;const F=dist(m);if(Math.abs(F-A)<tol)break;
-        if(F<A)lo=m;else hi=m;
-        if(it%3===2)await nap();
-      }
-      if(recul){const m2=await this._recul(rot0,m,T,dist);if(m2)m=m2;else recul=false}
-      const r=physSim(n,rot0,d0,m,P,true),fin=mod(r.rot,360),pos=fin-T*s;
-      const okDur=att<4?(r.t>dur*.8&&r.t<dur*1.3):(r.t>dur*.6&&r.t<dur*1.6);
-      if(recul){let mx=-1e9,back=0;for(let i=0;i<r.R.n;i+=8){if(r.R.rot[i]>mx)mx=r.R.rot[i];back=Math.max(back,mx-r.R.rot[i])}if(back<.8)recul=false}   // le recul doit être visible
-      if(pos>dc&&pos<s-dc&&okDur&&(!recul||att>=0))return{R:r.R,w0:m};                 // arrêt dans la bonne case, durée correcte
-      await nap();
-    }
-    return null;
-  }
   // Cherche, juste au-dessus d'une force qui arrête la roue près du picot suivant, les forces où elle cale sur ce picot puis RECULE.
   async _recul(rot0,wA,T,dist){
     const s=this.s,dc=this.dc(),cand=[],F0=dist(wA);let Fmax=F0;

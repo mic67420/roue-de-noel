@@ -268,7 +268,7 @@ function mz4Voyants(g,s,G,tm){
   g.restore();
 }
 function mz4Draw(g,s,W,H,tm){
-  const G=mz4Geo(W,H),cs=G.cs,C=MZ4.C,u=G.u,t=s.tr,ok=!!s.win||(s.rev&&s.rev.fin&&mz4Solved(s));
+  const G=mz4Geo(W,H),cs=G.cs,C=MZ4.C,u=G.u,t=s.tr;
   const sk=Math.max(s.shake*s.shake,s.al>0?Math.pow(s.al,2.2)*1.15:0);
   g.save();if(sk>0)g.translate(Math.sin(tm*97)*sk*9*u,Math.cos(tm*83)*sk*7*u);
   g.drawImage(mz4Fond(s,W,H,false),0,0);

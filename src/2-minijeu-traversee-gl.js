@@ -205,7 +205,7 @@ function tgTractor(o){
 function tgTruck(o){
   const m=tgM(),Cc=tgC(o.cab),Cb=tgC(o.box||o.cab),wh=[],kind=o.kind,Wd=1.2,r=.52;
   const LEN={bache:8.6,citerne:9.2,demenag:8.2,benne:7.6,pompier:9.0,neige:8.2}[kind],cx=LEN/2;    // longueur totale ; l'avant du camion est à +x
-  const f0=cx-.1,cabX=f0-1.1;                                                                         // avant de la cabine, centre de la cabine
+  const f0=cx-.1;                                                                         // avant de la cabine, centre de la cabine
   // cabine
   tgBody(m,[{x:f0,w:Wd*.9,y0:.45,y1:1.7,e:5},{x:f0-.08,w:Wd,y0:.4,y1:2.2,e:5},{x:f0-.9,w:Wd,y0:.4,y1:3.0,e:5},{x:f0-1.9,w:Wd,y0:.4,y1:3.05,e:5},{x:f0-2.15,w:Wd*.95,y0:.4,y1:2.9,e:5}],(i,j,p)=>p[1]<.62?TGK.BL:Cc,.85,40);
   tgBody(m,[{x:f0-.02,w:Wd*.88,y0:1.9,y1:2.55,e:3},{x:f0-.3,w:Wd*.97,y0:1.7,y1:2.85,e:3},{x:f0-.9,w:Wd*.97,y0:1.7,y1:2.88,e:3}],TGK.GL,.95,24);   // vitrage (pare-brise + latérales)
@@ -313,7 +313,7 @@ function tgPine(h,xmas,lod){
     if(xmas&&!lod){for(let k=0;k<5;k++){const a=(k/5+i*.13)*Math.PI*2,rad=rr*.92;lite.push([rad*Math.cos(a),y0+ht*.1,rad*Math.sin(a)]);tgSphere(m,rad*Math.cos(a),y0+ht*.1,rad*Math.sin(a),.026,.026,.026,tgC(bau[(i+k)%5]),.9,5)}
       for(let k=0;k<8;k++){const a=(k/8+i*.07)*Math.PI*2,rad=rr*.7;tgSphere(m,rad*Math.cos(a),y0+ht*.34,rad*Math.sin(a),.014,.014,.014,tgC(['#fff2a8','#ff9aa8','#9ad0ff'][k%3]),.99,4)}}
   }
-  if(xmas){tgSphere(m,0,.97,0,.045,.045,.045,tgC('#ffd54a'),.99,6);if(!lod)for(let k=0;k<5;k++){const a=k/5*Math.PI*2+.3;tgCyl(m,.0,.97,0,.012,.07,tgC('#ffd54a'),.99,4,.001);}}
+  if(xmas){tgSphere(m,0,.97,0,.045,.045,.045,tgC('#ffd54a'),.99,6);if(!lod)for(let k=0;k<5;k++){tgCyl(m,.0,.97,0,.012,.07,tgC('#ffd54a'),.99,4,.001);}}
   m.gl=xmas?[[0,.97,0,.5,[255,214,100]]]:[];
   return m;
 }
@@ -439,7 +439,7 @@ function tgIgloo(lod){
   tgGrid(m,P,(i,j)=>{const b=Math.floor((j+(i%2))/2),n=tgH(i,b);return tgMix(tgS,[.74,.84,.95],n*.55)},.5);
   if(!lod)for(let i=1;i<R;i++){const a=i/R*Math.PI/2;tgRev(m,[[Math.cos(a)*.646,Math.sin(a)*.52-.007],[Math.cos(a)*.652,Math.sin(a)*.52],[Math.cos(a)*.646,Math.sin(a)*.52+.007]],tgC('#8fa6c4'),.2,S)}
   // tunnel d'entrée (côté −z), toit en demi-cylindre en blocs et ouverture sombre
-  const tun=tgM(),TS=lod?8:14,half=[];
+  const TS=lod?8:14,half=[];
   for(let k=0;k<=5;k++){const z=-.6-k*.09,row=[];for(let j=0;j<=TS;j++){const t=Math.PI*j/TS;row.push([.2*Math.cos(t),.2*Math.sin(t)+0,z])}half.push(row)}
   tgGrid(m,half,(i,j)=>tgMix(tgS,[.74,.84,.95],tgH(i,j)*.5),.4,true);
   const dk=[];for(let k=0;k<=1;k++){const z=-.6-.54-.0+k*0,row=[];for(let j=0;j<=TS;j++){const t=Math.PI*j/TS;row.push([.15*Math.cos(t),.15*Math.sin(t),z])}dk.push(row)}
@@ -478,7 +478,6 @@ function tgBarn(lod){
   // lucarne de foin
   tgBox(m,-.1,.56,dz-.02,.1,.74,dz,wd,.3);tgBox(m,-.085,.575,dz-.026,.085,.725,dz-.016,tgC('#2a1a14'),.2);
   // toit : 2 pentes par côté (basse sombre, haute neigeuse), débord, bord de neige
-  const rows=lod?3:6;
   for(const sd of[-1,1]){const prof=[[sd*(D/2+.07),H-.03],[sd*D*.34,tH],[0,pk+.02]];
     const P=[];for(let q=0;q<prof.length;q++){const row=[];for(let k=0;k<=(lod?1:10);k++)row.push([-ex+2*ex*k/(lod?1:10),prof[q][1]+(lod?0:.007*((q+k)%2)),prof[q][0]]);P.push(row)}
     tgGrid(m,P,(i,j)=>i===0?tgMix(tgC('#4a3b38'),tgS,.35):tgMix(tgS,tgS2,.15+.1*(j%2)),.3,true)}
@@ -490,7 +489,7 @@ function tgBarn(lod){
 }
 function tgChurch(lod){
   // église : nef à toit de pierre/ardoise enneigé, contreforts, vitraux en ogive, clocher à baies, flèche octogonale, croix
-  const m=tgM(),S=tgC('#d9cfba'),S2=tgC('#bfb39c'),SL=tgC('#566178'),NL=.5,NH=.46,NW=.36;   // nef : x de −.78 à .3
+  const m=tgM(),S=tgC('#d9cfba'),S2=tgC('#bfb39c'),SL=tgC('#566178'),NH=.46,NW=.36;   // nef : x de −.78 à .3
   tgBox(m,-.8,0,-NW-.02,.32,.04,NW+.02,S2,.15);tgBox(m,-.78,.04,-NW,.3,NH,NW,S,.15);
   const gw=(x,y,z0,w,h,sd)=>{const zz=sd<0?-NW-.004:NW;tgBox(m,x-w/2,y,zz,x+w/2,y+h,zz+.004,tgC('#ffcf6a'),.99);tgGrid(m,[[[x-w/2,y+h,zz],[x+w/2,y+h,zz]],[[x,y+h+w*.7,zz+.002],[x,y+h+w*.7,zz+.002]]],tgC('#ffcf6a'),.99,true);
     tgBox(m,x-w/2-.012,y-.01,zz-.008*sd,x+w/2+.012,y,zz+.004,S2,.2)};
@@ -513,7 +512,7 @@ function tgChurch(lod){
   for(const z of[-1,1])for(const x of[tx+.12,tx+.34]){const zz=z<0?-tw-.006:tw;tgBox(m,x-.04,.7,zz,x+.04,.88,zz+.006,tgC('#2a2024'),.3);tgGrid(m,[[[x-.04,.88,zz],[x+.04,.88,zz]],[[x,.95,zz+.003],[x,.95,zz+.003]]],tgC('#2a2024'),.3,true)}
   for(const x of[tx,tx+.46]){tgBox(m,x-.006,.7,-.06,x+.006,.88,.06,tgC('#2a2024'),.3)}
   // flèche octogonale
-  const sp=tgM(),NS=8,ring=(r,y)=>{const row=[];for(let j=0;j<=NS;j++){const a=j/NS*Math.PI*2+Math.PI/8;row.push([tx+.23+r*Math.cos(a),y,r*Math.sin(a)])}return row};
+  const NS=8,ring=(r,y)=>{const row=[];for(let j=0;j<=NS;j++){const a=j/NS*Math.PI*2+Math.PI/8;row.push([tx+.23+r*Math.cos(a),y,r*Math.sin(a)])}return row};
   tgGrid(m,[ring(.33,th+.03),ring(.25,th+.12),ring(.02,1.78)],(i,j)=>tgMix(SL,tgS,.35+.1*(j%2)),.35);
   for(const [dx,dz] of[[-1,-1],[1,-1],[-1,1],[1,1]])tgSphere(m,tx+.23+dx*.22,th+.1,dz*.2,.022,.06,.022,S2,.3,6);
   tgBox(m,tx+.23-.01,1.76,-.006,tx+.23+.01,1.93,.006,tgC('#d9b54a'),.9);tgBox(m,tx+.23-.045,1.84,-.006,tx+.23+.045,1.865,.006,tgC('#d9b54a'),.9);
@@ -548,7 +547,6 @@ function tgFinale(lod){    // grande maison de l'arrivée, cheminée, tapis de n
   m.gl=(m.gl||[]).concat([[0,.5,-.6,1.4,[255,210,130]]]);return m;
 }
 /* ---------- table des modèles : clé de l'image → [fonction, hauteur naturelle/échelle, ancre] ---------- */
-const TG_DEC={};
 const TG_M={};   // cache des modèles par clé|lod
 function tgModel(key,lod){
   const k=key+'|'+lod;if(TG_M[k]!==undefined)return TG_M[k];
@@ -682,7 +680,6 @@ varying vec3 vN;varying vec3 vC;varying float vS;varying vec3 vW;uniform vec3 uE
 }
 function tgBind(gl,buf){gl.bindBuffer(gl.ARRAY_BUFFER,buf.vb);gl.vertexAttribPointer(0,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(2,3,gl.FLOAT,false,40,24);gl.vertexAttribPointer(3,1,gl.FLOAT,false,40,36)}
 const tgHex=h=>{const c=tgC(h);return[c[0]*255,c[1]*255,c[2]*255]};
-const tgMF=new Float32Array(16);
 function tgMat(M,sx,sy,sz,ry,x,y,z){const c=Math.cos(ry),sn=Math.sin(ry);M[0]=sx*c;M[1]=0;M[2]=-sx*sn;M[3]=0;M[4]=0;M[5]=sy;M[6]=0;M[7]=0;M[8]=sz*sn;M[9]=0;M[10]=sz*c;M[11]=0;M[12]=x;M[13]=y;M[14]=z;M[15]=1}
 /* ---------- GALERIE (outil de contrôle : un véhicule seul, vu sous un angle choisi ; exporté dans MJ_TEST.tgGalerie) ---------- */
 function tgGalerie(g,W,H,key,vi,yaw,pitch,dist,h){h=h||1;

@@ -54,7 +54,7 @@ function mz7Gen(P){
 function mz7New(easy){
   const P=mz7Niveau(),C=MZ7.C,R=MZ7.R,N=C*R;let s=null;
   for(let essai=0;essai<20&&!s;essai++){
-    const g=mz7Gen(P),cell=new Array(N).fill(null),rock=new Array(N).fill(false),onp=new Set(g.sol.map(e=>e.i));
+    const g=mz7Gen(P),cell=new Array(N).fill(null),rock=new Array(N).fill(false);
     for(const e of g.sol)if(e.fix)cell[e.i]={t:e.t,r:e.r,fix:true};
             const need=g.sol.filter(e=>!e.fix).map(e=>({t:e.t,r:Math.floor(Math.random()*4)}));
     const dk=Math.ceil(need.length*.4)+2,decoys=[];
@@ -430,7 +430,7 @@ function mz7Draw(g,s,W,H,tm){
   g.save();if(sk>0)g.translate(Math.sin(tm*97)*sk*9*u,Math.cos(tm*83)*sk*7*u);
   g.drawImage(mz7Fond(s,W,H),0,0);
   // flèche d'arrivée d'eau et de sortie
-  const sx=G.ox+(s.sx+.5)*cs,ex=G.ox+((s.ei%s.C)+.5)*cs,bounce=Math.sin(tm*5)*4*u;
+  const sx=G.ox+(s.sx+.5)*cs,bounce=Math.sin(tm*5)*4*u;
   g.fillStyle='#7dd3fc';g.font=`bold ${24*u}px Georgia,serif`;g.textAlign='center';g.textBaseline='middle';
   g.fillText('💧',sx,G.oy+G.bh+cs*.78+4*u+bounce);
   // rochers et pièces

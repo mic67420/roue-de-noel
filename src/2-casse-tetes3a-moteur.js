@@ -20,7 +20,7 @@ const MZ3_PEGS=(()=>{
 })();
 const MZ3_ENT=MZ3_PEGS.length-1,MZ3_ST=[MZ3_PEGS.length-3,MZ3_PEGS.length-2];   // axe d'entrée du coffre ; axes de départ (voisins du moteur)
 const MZ3_ZE=14;                                                                  // la roue posée sur l'axe d'entrée doit avoir 14 dents (14 + 38 = 52 dents : engrène la couronne)
-const mz3Rp=z=>MZ3.K*z,mz3Ro=z=>MZ3.K*z+MZ3.MOD,mz3Rr=z=>MZ3.K*z-1.25*MZ3.MOD;
+const mz3Rp=z=>MZ3.K*z,mz3Ro=z=>MZ3.K*z+MZ3.MOD;
 const mz3I=z=>.35*Math.pow(z/12,4),mz3B=z=>.08*z/12,mz3Cf=z=>.06*Math.sqrt(z/12);   // inertie, frottement visqueux, frottement sec d'un axe
 /* relation de deux roues : 1 = elles engrènent, 2 = leurs dents se touchent sans engrener (impossible à poser), 0 = libres */
 function mz3Rel(ax,ay,az,bx,by,bz){
@@ -215,7 +215,6 @@ function mz3Phys(s,dt){
   if(dV!==0&&!s.win&&!s.sch)s.prog=Math.max(0,Math.min(s.open,s.prog+s.tgt*dV/(2*Math.PI)));
   return dV;
 }
-function mz3Vit(s){const C=s.comps.find(c=>c.hasM);return C?C.qd:0}
 /* ---- boucle de jeu ---- */
 function mz3Update(s,dt){
   mz3Fx(s,dt);

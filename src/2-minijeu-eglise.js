@@ -38,7 +38,6 @@ function mjeNew(easy){
     pc:[],dust:[],rings:[],blocks:[],fin:null,col:null,camY:1.1,bell:0,fails:0,perf:0,msgT:0};
   mjeSpawn(s);return s;
 }
-function mjeCentre(pc,ax){const i=ax==='x'?0:4;return(pc.b[i]+pc.b[i+1])/2}
 function mjeTol(pc,ax){const i=ax==='x'?0:4;return Math.max(.22,Math.min(.45,.3*(pc.b[i+1]-pc.b[i])))}
 function mjeSpawn(s){
   const pc=MJE_P[s.n],ax=s.n%2?'z':'x',side=Math.random()<.5?-1:1;
@@ -46,7 +45,7 @@ function mjeSpawn(s){
 }
 /* le bloc se brise en petites briques qui tombent (moteur de gravats du clocher) */
 function mjeCasse(s,pc,dx,dz,sg){
-  const b=pc.b,N=[1,2,3].map(i=>Math.max(1,Math.min(6,Math.ceil((b[i*2-1]-b[i*2-2])/.34))));
+  const b=pc.b;
   // N = nombre de briques selon x, y, z
   const nx=Math.max(1,Math.min(6,Math.ceil((b[1]-b[0])/.34))),ny=Math.max(1,Math.min(5,Math.ceil((b[3]-b[2])/.34))),nz=Math.max(1,Math.min(7,Math.ceil((b[5]-b[4])/.34)));
   const w=(b[1]-b[0])/nx,h=(b[3]-b[2])/ny,d=(b[5]-b[4])/nz,j=()=>Math.random()-.5,ax=s.mv?s.mv.ax:'x';

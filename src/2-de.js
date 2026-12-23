@@ -70,7 +70,7 @@ class De{
     return new Promise(res=>{
       const W=this.W||880,H=this.H||400,s=this.s||H*.16,r=s*1.3,Wp=Math.max(10,W-2*r),Hp=Math.max(10,H-2*r);
       let dx=opt.dx,dy=opt.dy;if(!(Math.hypot(dx||0,dy||0)>0)){const a=Math.random()*6.283;dx=Math.cos(a);dy=Math.sin(a)}
-      const n=Math.max(3,Math.min(14,Math.round(opt.n||8))),sx=Math.sign(dx)||1,sy=Math.sign(dy)||1;
+      const n=Math.max(3,Math.min(14,Math.round(opt.n||8)));
       const x0=Math.max(0,Math.min(Wp,(opt.x0==null?W/2:opt.x0)-r)),y0=Math.max(0,Math.min(Hp,(opt.y0==null?H/2:opt.y0)-r));
       let best=null;                                         // (k,m) : |k|+|m| = n rebonds, direction la plus proche du geste
       for(let k=0;k<=n;k++){const m=n-k;for(const a of(k?[1,-1]:[1]))for(const b of(m?[1,-1]:[1])){const ux=Wp/2+k*a*Wp-x0,uy=Hp/2+m*b*Hp-y0,c=(ux*dx+uy*dy)/(Math.hypot(ux,uy)*Math.hypot(dx,dy)||1);if(!best||c>best.c)best={k:k*a,m:m*b,c}}}

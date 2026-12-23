@@ -148,7 +148,7 @@ function mz1Draw(g,s,W,H,tm){
   for(let i=0;i<2;i++){const x=ex-cs*.55+i*cs*.28+Math.sin(tm*5)*4;g.beginPath();g.moveTo(x,ey-cs*.2);g.lineTo(x+cs*.2,ey);g.lineTo(x,ey+cs*.2);g.closePath();g.fill();g.stroke()}g.restore();
   const ordre=s.veh.slice().sort((a,b)=>(a===s.sel)-(b===s.sel));
   for(const v of ordre){
-    const x=G.x0+(v.h?v.p:v.c)*cs,y=G.y0+(v.h?v.r:v.p)*cs,L=v.len*cs,w=cs,sel=v===s.sel,mouv=sel&&Math.abs(v.p-Math.round(v.p))>.02;
+    const x=G.x0+(v.h?v.p:v.c)*cs,y=G.y0+(v.h?v.r:v.p)*cs,L=v.len*cs,w=cs,sel=v===s.sel;
     g.save();g.translate(x,y);
     if(!v.h){g.translate(w,0);g.rotate(Math.PI/2)}
     if(sel){g.translate(L/2,w/2);g.scale(1.04,1.06);g.translate(-L/2,-w/2);g.shadowColor='rgba(255,230,120,.9)';g.shadowBlur=18*G.sc}
