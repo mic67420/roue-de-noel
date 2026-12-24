@@ -145,9 +145,13 @@ function drawFromPool(){
   return S.next++;
 }
 function weightedPlayer(){
-  const tot=PLAYERS.reduce((a,p)=>a+p.w,0);let r=Math.random()*tot;
-  for(let i=0;i<PLAYERS.length;i++){r-=PLAYERS[i].w;if(r<0)return i}
-  return PLAYERS.length-1;
+  /* v3.244 : une MANCHE = chaque joueur est désigné une fois (S.manche = ceux déjà passés) ; les poids secrets ne décident que de l'ordre. Quand les 5 sont passés, nouvelle manche. */
+  if(!S.manche||S.manche.length>=PLAYERS.length)S.manche=[];
+  const ok=PLAYERS.map((_,i)=>i).filter(i=>!S.manche.includes(i));
+  const tot=ok.reduce((a,i)=>a+PLAYERS[i].w,0);let r=Math.random()*tot,pick=ok[ok.length-1];
+  for(const i of ok){r-=PLAYERS[i].w;if(r<0){pick=i;break}}
+  S.manche.push(pick);
+  return pick;
 }
 function pickSeg(){
   /* v3.135 : pour Alix (5 ans), la case « Pas de chance » a ≈ 8 fois moins de chances de sortir (poids .12 au lieu de 1).

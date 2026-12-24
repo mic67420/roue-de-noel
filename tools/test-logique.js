@@ -18,7 +18,7 @@ code = code
 const tmp = require('path').join(__dirname, '_tmp-index.html');
 const parts = html.split(mains[mains.length - 1][1]);
 fs.writeFileSync(tmp, parts[0] + code + parts[1]);
-const T = charger(tmp, 'newState,pickSeg,resolveSeg,gameOver,buildLayout,setS:v=>{S=v},getS:()=>S,PLAYERS');
+const T = charger(tmp, 'newState,weightedPlayer,pickSeg,resolveSeg,gameOver,buildLayout,setS:v=>{S=v},getS:()=>S,PLAYERS');
 fs.unlinkSync(tmp);
 let erreurs = 0, fini = false;
 process.on('exit', c => { if (!fini) { console.log('ECHEC : le test s\'est arrêté avant la fin (une promesse ne se termine jamais)'); process.exitCode = 1; } });
@@ -42,6 +42,13 @@ console.log('Roue : 24 cases (mini-jeu 4, duel 4, ×2/vol/échange/bouclier 3, a
   for (let me = 0; me < 5; me++) { St.current = me; for (let i = 0; i < 3000; i++) vus.add(St.layout[T.pickSeg()].k); }
   if (vus.size < 8) { erreurs++; console.log('ERREUR premier lancer : toutes les cases doivent pouvoir sortir', [...vus].join(',')); }
   console.log('Premier lancer : toutes les cases possibles :', vus.size === 8 ? 'OK' : 'ECHEC');
+}
+// v3.244 : une manche = chaque joueur désigné une seule fois avant que quelqu'un repasse
+{
+  T.setS(T.newState()); const St = T.getS(); let ok = true; const cpt = [0,0,0,0,0];
+  for (let m = 0; m < 400 && ok; m++) { const vus = new Set(); for (let i = 0; i < 5; i++) { const j = T.weightedPlayer(); if (vus.has(j)) ok = false; vus.add(j); cpt[j]++; } if (vus.size !== 5) ok = false; }
+  if (!ok) { erreurs++; console.log('ERREUR manche : un joueur est repassé avant la fin de la manche'); }
+  console.log('Manches : chacun une fois par manche (400 manches) :', ok ? 'OK' : 'ECHEC', cpt.join('/'));
 }
 (async () => {
   const stats = {};
