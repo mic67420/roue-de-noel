@@ -204,7 +204,7 @@ function layoutWheels(){
 }
 function showScreen(id){
   if(id!=='game'){$('game').classList.remove('deMode');$('deLabel').style.display='none'}
-  ['intro','settings','avPick','game'].forEach(x=>$(x).classList.toggle('on',x===id));
+  ['intro','settings','avPick','tour','game'].forEach(x=>$(x).classList.toggle('on',x===id));
   if(id==='game'){bgT=Math.max(bgT,99);requestAnimationFrame(()=>requestAnimationFrame(layoutWheels))}
 }
 

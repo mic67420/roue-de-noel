@@ -93,6 +93,7 @@ async function testMenu(){
     const el=ov(`<h2>🧪 Tester un élément</h2><div class="sub s">${msg}</div>
       <div class="btnRow"><button class="btn g" data-t="de">🎲 Le dé</button><button class="btn g" data-t="roue">🎡 La roue</button></div>
       <div class="btnRow"><button class="btn g" data-t="cadeau">🎁 Le cadeau qui s’ouvre</button><button class="btn g" data-t="mj">🎮 Les mini-jeux</button></div>
+      <div class="btnRow"><button class="btn g" data-t="tour">📖 Présentation des cases</button></div>
       <div class="btnRow"><button class="btn g" data-t="fps">📊 Compteur d’images/s : ${MJ.fps?'OUI':'non'}</button></div>
       <div class="sub s">Écrans de résultat (touche pour passer) :</div>
       <div class="btnRow">${Object.keys(TR).map(k=>`<button class="btn g sm2" data-t="tr:${k}">${TR[k].t}</button>`).join('')}</div>
@@ -103,6 +104,7 @@ async function testMenu(){
     if(t==='de'||t==='roue'){testStart(t);return}
     if(t==='fps'){MJ.fps=!MJ.fps;localStorage.setItem('roue_fps',MJ.fps?'1':'0');continue}
     if(t==='mj'){await mjMenu();continue}
+    if(t==='tour'){tourCases(()=>showSettings());return}
     if(t==='cadeau'){await revealNum(1,'Test du cadeau');clearUI();continue}
     if(t.startsWith('tr:')){await trans(t.slice(3),0);clearUI()}
   }
@@ -129,9 +131,68 @@ function pickAvatars(){
     if(b.id==='avCancel'){showSettings();return}
     if(b.dataset.id&&!chosen.includes(b.dataset.id)){
       chosen.push(b.dataset.id);AE.pop(chosen.length);draw();
-      if(chosen.length>=PLAYERS.length)setTimeout(()=>{applyAv(chosen);startNew(chosen)},900);
+      if(chosen.length>=PLAYERS.length)setTimeout(()=>{applyAv(chosen);tourCases(()=>startNew(chosen))},900);
     }
   };
+}
+/* ---- v3.235 : présentation des cases de la roue (après le choix des avatars) : Mic balaie du doigt pour passer à la suivante ---- */
+const TOUR=[
+  {k:'gift',t:'JOUE AU JEU !',l:[['🎮','Un mini-jeu s’ouvre : tu as UNE seule chance'],['🎁','Réussi : tu plonges la main dans la grande boîte et tu pioches un cadeau'],['😢','Raté : tu passes ton tour'],['🧒','Alix a des versions plus faciles']]},
+  {k:'vol',t:'VOL !',l:[['🦹','Touche un cadeau chez un autre joueur : il devient à toi'],['🛡️','Impossible de voler un cadeau protégé par un bouclier']]},
+  {k:'echange',t:'ÉCHANGE !',l:[['👈','Choisis un de tes cadeaux'],['👉','Puis un cadeau d’un autre joueur : vous échangez'],['🛡️','Les cadeaux protégés ne peuvent pas être échangés']]},
+  {k:'bouclier',t:'BOUCLIER !',l:[['🎁','Choisis un de tes cadeaux'],['🛡️','Il est protégé jusqu’à la fin de la partie : ni vol, ni échange, ni duel']]},
+  {k:'autre',t:'CADEAU POUR UN AUTRE !',l:[['💝','Choisis le joueur que tu veux gâter'],['🎁','Tu pioches un cadeau dans la grande boîte, et il est pour lui']]},
+  {k:'double',t:'DOUBLE CADEAU !',l:[['⛪','Construis une cathédrale bloc par bloc, en 1 min 30'],['💥','Trois blocs ratés et tout s’écroule !'],['🎁🎁','Réussi : tu pioches DEUX cadeaux'],['🧒','Alix construit une petite église, sans limite d’essais']]},
+  {k:'duel',t:'DUEL !',l:[['⚔️','Choisis un adversaire'],['💣','Renvoie la bombe avec ta barre avant qu’elle n’explose chez toi'],['🏆','Meilleur des 3 manches : le gagnant vole un cadeau à l’autre']]},
+  {k:'pas',t:'PAS DE CHANCE !',l:[['😢','Rien ne se passe pour toi'],['⏭️','Tu passes ton tour']]}
+];
+function tourCases(done){
+  showScreen('tour');
+  const el=$('tour'),N=TOUR.length+1;let i=0,busyT=false,fin=false;
+  const col=k=>k==='gift'?'#e53935':(SPECIALS[k]?SPECIALS[k].col:'#f5c542');
+  const icon=(k,sz)=>{const cv=document.createElement('canvas');cv.width=cv.height=sz;try{const g=cv.getContext('2d');g.translate(sz/2,sz/2);ICON.draw(g,k,sz*.92)}catch(e){}return cv};
+  const sparks=()=>[[8,14],[86,10],[94,58],[6,70],[70,92],[22,92]].map((p,n)=>`<span class="tSpark" style="left:${p[0]}%;top:${p[1]}%;animation-delay:${(n*.4).toFixed(1)}s">${n%2?'✨':'⭐'}</span>`).join('');
+  function card(n,dir){
+    const c=document.createElement('div');c.className='tcard '+(dir>0?'inN':dir<0?'inP':'');
+    if(n<TOUR.length){
+      const T=TOUR[n],cc=T.k==='gift'?'#e53935':col(T.k);c.style.setProperty('--c',cc);
+      c.innerHTML=`<div class="tStage"><div class="tRays"></div><div class="tGlow"></div><div class="tDisc"></div>${sparks()}</div><div class="tTxt"><div class="tNum">Case ${n+1} sur ${TOUR.length}</div><div class="tTit">${T.t}</div>${T.l.map(x=>`<div class="tLn"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>`;
+      const ic=icon(T.k,420);ic.className='tIco';c.querySelector('.tStage').appendChild(ic);
+    }else{
+      c.style.setProperty('--c','#ffc030');
+      c.innerHTML=`<div class="tStage"><div class="tRays"></div><div class="tGlow"></div><div class="tGrid"></div>${sparks()}</div><div class="tTxt"><div class="tNum">Prêts ?</div><div class="tTit">C’EST PARTI !</div><div class="tLn"><b>🎡</b><span>On lance le dé pour savoir qui joue, puis la grande roue</span></div><div class="tLn"><b>🎄</b><span>Glisse le doigt pour commencer la partie</span></div></div>`;
+      const gr=c.querySelector('.tGrid');
+      TOUR.forEach((T,m)=>{const d=document.createElement('div');d.style.setProperty('--c',col(T.k));d.style.animationDelay=(.1+m*.09)+'s';d.appendChild(icon(T.k,200));gr.appendChild(d)});
+    }
+    return c;
+  }
+  function dots(){const d=el.querySelector('#tDots');d.innerHTML=Array.from({length:N},(_,m)=>`<i${m===i?' class="on"':''}></i>`).join('');d.style.setProperty('--c',i<TOUR.length?col(TOUR[i].k):'#ffc030')}
+  function go(dir){
+    if(busyT||fin)return;
+    if(dir>0&&i>=N-1){fin=true;AE.p&&AE.p('gift_open',1,.5);el.classList.remove('on');window.removeEventListener('keydown',key);el.onpointerdown=el.onpointerup=el.onpointercancel=null;done();return}
+    if(dir<0&&i<=0)return;
+    busyT=true;const old=el.querySelector('.tcard:not(.outN):not(.outP)');
+    i+=dir;const nw=card(i,dir);
+    if(old){old.style.transform='';old.classList.add(dir>0?'outN':'outP');setTimeout(()=>old.remove(),460)}
+    el.insertBefore(nw,el.querySelector('#tDots'));dots();
+    AE.p&&AE.p('whoosh_swipe',1,.35);AE.pop&&AE.pop(i%8+1);
+    setTimeout(()=>{busyT=false},420);
+  }
+  const key=e=>{if(e.key==='ArrowRight'||e.key===' ')go(1);else if(e.key==='ArrowLeft')go(-1)};
+  el.innerHTML='<div id="tDots"></div><div id="tHint">👈 Glisse le doigt pour passer à la suite</div><button class="tNav" id="tPrev">‹</button><button class="tNav" id="tNext">›</button><button id="tSkip">Passer ⏭</button>';
+  el.insertBefore(card(0,0),el.querySelector('#tDots'));dots();
+  window.addEventListener('keydown',key);
+  let x0=0,y0=0,drag=false;
+  el.onpointerdown=e=>{if(e.target.closest('button'))return;x0=e.clientX;y0=e.clientY;drag=true};
+  el.onpointermove=e=>{if(!drag)return;const c=el.querySelector('.tcard:not(.outN):not(.outP)');if(c&&!busyT){const dx=e.clientX-x0;c.style.transition='none';c.style.transform=`translateX(${dx*.45}px) rotate(${dx*.01}deg)`}};
+  const fini=e=>{
+    if(!drag)return;drag=false;const dx=e.clientX-x0,dy=e.clientY-y0,c=el.querySelector('.tcard:not(.outN):not(.outP)');
+    if(c){c.style.transition='transform .25s';c.style.transform=''}
+    if(Math.abs(dx)>Math.max(40,innerWidth*.07)&&Math.abs(dx)>Math.abs(dy)*1.2)go(dx<0?1:-1);
+  };
+  el.onpointerup=fini;el.onpointercancel=fini;
+  $('tPrev').onclick=()=>go(-1);$('tNext').onclick=()=>go(1);
+  $('tSkip').onclick=()=>{i=N-1;go(1)};
 }
 function startNew(avs){
   S=newState();S.av=avs||[];H=[];busy=false;save();showScreen('game');hud();
