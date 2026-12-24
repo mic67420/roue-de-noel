@@ -342,7 +342,7 @@ input[type=range]{width:calc(var(--v)*52);height:calc(var(--v)*5);accent-color:#
 <script>
 (()=>{
 'use strict';
-const VERSION='3.242';
+const VERSION='3.243';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -8116,7 +8116,7 @@ const TR={
   echange:{t:'ÉCHANGE !',s:'Choisis un de tes cadeaux, puis un cadeau d’un autre joueur : vous échangez',c:'#4a90ff',ic:'echange'},
   bouclier:{t:'BOUCLIER !',s:'Choisis un de tes cadeaux : plus personne ne pourra te le prendre',c:'#5ab0f0',ic:'bouclier'},
   autre:{t:'CADEAU POUR UN AUTRE !',s:'Choisis un joueur : tu piocheras un cadeau dans la grande boîte pour lui',c:'#f0589e',ic:'autre'},
-  double:{t:'DOUBLE CADEAU !',s:'Construis Notre-Dame en 1 min 30 : trois blocs ratés et tout s’écroule (Alix construit une petite église, sans limite d’essais pour les blocs). Réussis, et tu plonges la main 2 fois dans la grande boîte',c:'#ffc030',ic:'double'},
+  double:{t:'DOUBLE CADEAU !',s:'Réussis un mini-jeu tiré au hasard, une seule chance. Gagné : tu plonges la main 2 fois dans la grande boîte',c:'#ffc030',ic:'double'},
   duel:{t:'DUEL !',s:'Choisis un adversaire. Le premier à gagner 2 manches vole un cadeau à l’autre',c:'#90a4ae',ic:'duel'},
   pas:{t:'PERDU !',s:'Dommage, tu passes ton tour',c:'#8cc0f0',ic:'pas',lose:1},
   gagne:{t:'GAGNÉ !',s:'Bravo, tu as réussi !',c:'#3ae070',ic:'gift',win:1},
@@ -8176,12 +8176,8 @@ async function resolveSeg(seg){
     }
     case'double':{
       await trans('double',me);
-      // v3.109 : le double cadeau se gagne en construisant Notre-Dame (adultes) ou la petite église (Alix) (UNE seule chance depuis v3.154)
-      {let ok=false;MJ.memeJeu=true;
-       MJ.cyc=(S.mj&&S.mj.cyc&&S.mj.cyc[me])||1;
-       MJ.essai=1;ok=await(PLAYERS[me].name==='Alix'?mjEglise(me):mjNotreDame(me));clearUI();
-       MJ.cyc=1;
-       MJ.essai=undefined;MJ.memeJeu=false;
+      // v3.243 : le double cadeau se gagne en réussissant UN mini-jeu tiré au hasard dans la liste du joueur (comme la case Mini-jeu : jamais deux fois le même jeu d'affilée) ; une seule chance
+      {const ok=await mjCase(me);clearUI();
        if(!ok)return'ok'}
       const k=2,got=[];
       for(let i=0;i<k;i++){got.push(drawFromPool());}
@@ -8405,7 +8401,7 @@ const TOUR=[
   {k:'echange',t:'ÉCHANGE !',l:[['👈','Choisis un de tes cadeaux'],['👉','Puis un cadeau d’un autre joueur : vous échangez'],['🛡️','Les cadeaux protégés ne peuvent pas être échangés']]},
   {k:'bouclier',t:'BOUCLIER !',l:[['🎁','Choisis un de tes cadeaux'],['🛡️','Il est protégé jusqu’à la fin de la partie : ni vol, ni échange, ni duel']]},
   {k:'autre',t:'CADEAU POUR UN AUTRE !',l:[['💝','Choisis le joueur que tu veux gâter'],['🎁','Tu pioches un cadeau dans la grande boîte, et il est pour lui']]},
-  {k:'double',t:'DOUBLE CADEAU !',l:[['⛪','Construis une cathédrale bloc par bloc, en 1 min 30'],['💥','Trois blocs ratés et tout s’écroule !'],['🎁🎁','Réussi : tu pioches DEUX cadeaux'],['🧒','Alix construit une petite église, sans limite d’essais']]},
+  {k:'double',t:'DOUBLE CADEAU !',l:[['🎮','Un mini-jeu tiré au hasard, une seule chance'],['🎁🎁','Réussi : tu pioches DEUX cadeaux'],['😬','Raté : tu passes ton tour']]},
   {k:'duel',t:'DUEL !',l:[['⚔️','Choisis un adversaire'],['💣','Renvoie la bombe avec ta barre avant qu’elle n’explose chez toi'],['🏆','Meilleur des 3 manches : le gagnant vole un cadeau à l’autre']]},
   {k:'pas',t:'PAS DE CHANCE !',l:[['😢','Rien ne se passe pour toi'],['⏭️','Tu passes ton tour']]}
 ];

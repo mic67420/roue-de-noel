@@ -167,7 +167,7 @@ const TOUR=[
   {k:'echange',t:'ÉCHANGE !',l:[['👈','Choisis un de tes cadeaux'],['👉','Puis un cadeau d’un autre joueur : vous échangez'],['🛡️','Les cadeaux protégés ne peuvent pas être échangés']]},
   {k:'bouclier',t:'BOUCLIER !',l:[['🎁','Choisis un de tes cadeaux'],['🛡️','Il est protégé jusqu’à la fin de la partie : ni vol, ni échange, ni duel']]},
   {k:'autre',t:'CADEAU POUR UN AUTRE !',l:[['💝','Choisis le joueur que tu veux gâter'],['🎁','Tu pioches un cadeau dans la grande boîte, et il est pour lui']]},
-  {k:'double',t:'DOUBLE CADEAU !',l:[['⛪','Construis une cathédrale bloc par bloc, en 1 min 30'],['💥','Trois blocs ratés et tout s’écroule !'],['🎁🎁','Réussi : tu pioches DEUX cadeaux'],['🧒','Alix construit une petite église, sans limite d’essais']]},
+  {k:'double',t:'DOUBLE CADEAU !',l:[['🎮','Un mini-jeu tiré au hasard, une seule chance'],['🎁🎁','Réussi : tu pioches DEUX cadeaux'],['😬','Raté : tu passes ton tour']]},
   {k:'duel',t:'DUEL !',l:[['⚔️','Choisis un adversaire'],['💣','Renvoie la bombe avec ta barre avant qu’elle n’explose chez toi'],['🏆','Meilleur des 3 manches : le gagnant vole un cadeau à l’autre']]},
   {k:'pas',t:'PAS DE CHANCE !',l:[['😢','Rien ne se passe pour toi'],['⏭️','Tu passes ton tour']]}
 ];

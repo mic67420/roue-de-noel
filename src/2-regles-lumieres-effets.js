@@ -459,7 +459,7 @@ const TR={
   echange:{t:'ÉCHANGE !',s:'Choisis un de tes cadeaux, puis un cadeau d’un autre joueur : vous échangez',c:'#4a90ff',ic:'echange'},
   bouclier:{t:'BOUCLIER !',s:'Choisis un de tes cadeaux : plus personne ne pourra te le prendre',c:'#5ab0f0',ic:'bouclier'},
   autre:{t:'CADEAU POUR UN AUTRE !',s:'Choisis un joueur : tu piocheras un cadeau dans la grande boîte pour lui',c:'#f0589e',ic:'autre'},
-  double:{t:'DOUBLE CADEAU !',s:'Construis Notre-Dame en 1 min 30 : trois blocs ratés et tout s’écroule (Alix construit une petite église, sans limite d’essais pour les blocs). Réussis, et tu plonges la main 2 fois dans la grande boîte',c:'#ffc030',ic:'double'},
+  double:{t:'DOUBLE CADEAU !',s:'Réussis un mini-jeu tiré au hasard, une seule chance. Gagné : tu plonges la main 2 fois dans la grande boîte',c:'#ffc030',ic:'double'},
   duel:{t:'DUEL !',s:'Choisis un adversaire. Le premier à gagner 2 manches vole un cadeau à l’autre',c:'#90a4ae',ic:'duel'},
   pas:{t:'PERDU !',s:'Dommage, tu passes ton tour',c:'#8cc0f0',ic:'pas',lose:1},
   gagne:{t:'GAGNÉ !',s:'Bravo, tu as réussi !',c:'#3ae070',ic:'gift',win:1},
@@ -519,12 +519,8 @@ async function resolveSeg(seg){
     }
     case'double':{
       await trans('double',me);
-      // v3.109 : le double cadeau se gagne en construisant Notre-Dame (adultes) ou la petite église (Alix) (UNE seule chance depuis v3.154)
-      {let ok=false;MJ.memeJeu=true;
-       MJ.cyc=(S.mj&&S.mj.cyc&&S.mj.cyc[me])||1;
-       MJ.essai=1;ok=await(PLAYERS[me].name==='Alix'?mjEglise(me):mjNotreDame(me));clearUI();
-       MJ.cyc=1;
-       MJ.essai=undefined;MJ.memeJeu=false;
+      // v3.243 : le double cadeau se gagne en réussissant UN mini-jeu tiré au hasard dans la liste du joueur (comme la case Mini-jeu : jamais deux fois le même jeu d'affilée) ; une seule chance
+      {const ok=await mjCase(me);clearUI();
        if(!ok)return'ok'}
       const k=2,got=[];
       for(let i=0;i<k;i++){got.push(drawFromPool());}
