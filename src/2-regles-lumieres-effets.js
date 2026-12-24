@@ -109,12 +109,18 @@ function fxStep(dt){
 /* ============ ETAT DE LA PARTIE ============ */
 let S=null,H=[],busy=false,big=null,small=null,finalTimer=null,saved=null;
 function buildLayout(){
-  // v3.128 : 24 cases = 3 de chacune des 8 sortes (mini-jeu, vol, échange, bouclier, cadeau pour un autre, cadeau ×2, duel, pas de chance).
+  // v3.128 : 24 cases = 3 de chacune (voir v3.241 plus bas pour les nombres actuels) des 8 sortes (mini-jeu, vol, échange, bouclier, cadeau pour un autre, cadeau ×2, duel, pas de chance).
   // Jamais deux cases identiques côte à côte ; roue qui démarre à un endroit au hasard.
   const sortes=['gift','vol','echange','bouclier','autre','double','duel','pas'];
   const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
   // v3.130 : répartition RÉGULIÈRE : les 8 sortes dans un ordre mélangé, répétées 3 fois (chaque sorte revient toutes les 8 cases, donc tous les 120°).
-  const order=[];const base=shuf(sortes);for(let i=0;i<3;i++)order.push(...base);
+  // v3.241 : nombres de segments choisis par Mic : mini-jeu 4, duel 4, cadeau ×2 / vol / échange / bouclier 3, cadeau pour un autre 2, pas de chance 2 (total 24).
+  const NB={gift:4,duel:4,double:3,vol:3,echange:3,bouclier:3,autre:2,pas:2};
+  const pool=[];sortes.forEach(k=>{for(let i=0;i<NB[k];i++)pool.push(k)});
+  const ok=(o,d)=>o.every((k,i)=>{for(let j=1;j<=d;j++)if(o[(i+j)%o.length]===k)return false;return true});
+  let order=null;
+  for(let t=0;t<6000&&!order;t++){const c=shuf(pool);if(ok(c,t<3000?2:1))order=c}   // d'abord jamais 2 identiques à moins de 2 cases, sinon jamais côte à côte
+  if(!order)order=pool.slice();
   const r0=rnd(order.length),rot=order.slice(r0).concat(order.slice(0,r0));
   const slots=rot.map(k=>k==='gift'?{k:'gift'}:{k,v:0});
   slots.forEach((s,i)=>{s.id='s'+i+'_'+rnd(1e6)});

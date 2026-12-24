@@ -29,13 +29,13 @@ for (let i = 0; i < 500; i++) {
   const ds = L.filter(x => x.k === 'gift').map(x => x.d);
   let cotea = 0; for (let j = 0; j < L.length; j++) { const a = L[j].k, b = L[(j + 1) % L.length].k; if (a === b) cotea++; }   // v3.117 : jamais deux cases identiques côte à côte
   const ids = new Set(L.map(x => x.id));
-  if (L.length !== 24 || c.mystery || c.choix || c.gift !== 3 || SPEC.some(k => c[k] !== 3) || cotea || ids.size !== 24) {
+  if (L.length !== 24 || c.mystery || c.choix || c.gift !== 4 || SPEC.some(k => c[k] !== ({duel:4,double:3,vol:3,echange:3,bouclier:3,autre:2,pas:2})[k]) || cotea || ids.size !== 24) {
     erreurs++; console.log('ERREUR roue', JSON.stringify(c), 'cadeaux côte à côte :', cotea);
   }
   ordres.add(L.map(x => x.k).join(','));
 }
 if (ordres.size < 200) { erreurs++; console.log('ERREUR : l’ordre des cases n’est pas assez mélangé', ordres.size); }
-console.log('Roue : 24 cases (3 de chacune des 8 sortes), jamais deux cases identiques côte à côte, ordre mélangé (' + ordres.size + ' ordres sur 500 roues) :', erreurs ? 'ECHEC' : 'OK');
+console.log('Roue : 24 cases (mini-jeu 4, duel 4, ×2/vol/échange/bouclier 3, autre 2, pas de chance 2), jamais deux cases identiques côte à côte, ordre mélangé (' + ordres.size + ' ordres sur 500 roues) :', erreurs ? 'ECHEC' : 'OK');
 // v3.142 : au premier lancer de chaque joueur, jamais une case impossible (aucun cadeau en jeu : ni vol, ni échange, ni bouclier, ni duel)
 {
   T.setS(T.newState()); const St = T.getS(); let mauvais = 0, vus = new Set();
@@ -55,7 +55,7 @@ console.log('Roue : 24 cases (3 de chacune des 8 sortes), jamais deux cases iden
       while (n < lancers && guard < 5000) { guard++; S.current = Math.floor(Math.random() * 5); const r = await T.resolveSeg(S.layout[T.pickSeg()]); if (r !== 'relaunch') n++; }
       const all = S.players.flatMap(p => p.gifts), set = new Set(all);
       // v3.107 : sac sans limite ; chaque cadeau garde un identifiant unique invisible, aucun n'est perdu ni dupliqué
-      if (guard >= 5000 || all.length !== S.next - 1 || set.size !== all.length || S.layout.length !== 24 || T.gameOver()) { erreurs++; console.log('ERREUR partie', lancers); }
+      if (guard >= 5000 || all.length !== S.next - 1 || set.size !== all.length || S.layout.length !== 24 || (()=>{const N={gift:4,duel:4,double:3,vol:3,echange:3,bouclier:3,autre:2,pas:2},c={};S.layout.forEach((x,i)=>{c[x.k]=(c[x.k]||0)+1;if(x.k===S.layout[(i+1)%24].k)c.adj=1});return c.adj||Object.keys(N).some(k=>c[k]!==N[k])})() || T.gameOver()) { erreurs++; console.log('ERREUR partie', lancers); }
       (stats[lancers] = stats[lancers] || []).push(all.length);
     }
   }
