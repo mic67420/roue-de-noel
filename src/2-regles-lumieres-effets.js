@@ -305,10 +305,11 @@ async function doSmall(o){
   await small.spin(idx,{dur:2.4+n*.14,dx:o.dx,dy:o.dy,n,x0:o.x0,y0:o.y0});   // v3.162 : il rebondit sur les bords de l'écran puis s'arrête au centre, face au joueur tiré
   S.current=idx;hud();
   AE.fanSmall();AE.p&&AE.p('sleigh_bells',1,.7);confetti(60);
+  small.zt=2.1;   // v3.237 : le dé s'agrandit pour qu'on voie bien le personnage
   const p=PLAYERS[idx],lb=$('deLabel');
   lb.innerHTML=`<div class="dlN" style="--c:${p.col}">${p.av}<span>${p.name} !</span></div>${p.avNom?`<div class="dlC">${p.avNom}</div>`:''}<div class="dlS">À toi de jouer ! · 👆 Touche l’écran</div>`;lb.style.display='block';
   await new Promise(r=>{const t0=performance.now(),h=()=>{if(performance.now()-t0<700)return;document.removeEventListener('pointerdown',h,true);r()};document.addEventListener('pointerdown',h,true)});   // on passe à la roue AU TOUCHER
-  lb.style.display='none';
+  lb.style.display='none';small.zt=small.zm=1;
   if(TESTEL&&TESTEL.kind==='de'){S.phase='smallReady';S.current=-1;busy=false;hud();return}   // test du dé : on peut le relancer à volonté
   S.phase='bigReady';save();busy=false;hud();
 }

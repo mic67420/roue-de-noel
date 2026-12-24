@@ -46,7 +46,7 @@ const DE_G=(()=>{
    par réflexion sont aux points (W/2 + k·W, H/2 + m·H) ; une droite du centre vers l'image (k,m) donne donc, une fois repliée, un parcours qui fait |k|+|m| rebonds
    et revient pile au centre. Le dé roule (rotation selon le chemin parcouru), plus une petite rotation de correction pour finir sur la bonne face. */
 class De{
-  constructor(cv,o){this.cv=cv;this.g=cv.getContext('2d');this.o=o||{};this.segs=[];this.n=0;this.S=0;this.W=0;this.H=0;this.s=0;this.M=DEM.mm(DEM.rot([0,1,0],.6),DEM.rot([1,0,0],.5));this.th=null;this.t=0;this.x=0;this.y=0}
+  constructor(cv,o){this.cv=cv;this.g=cv.getContext('2d');this.o=o||{};this.segs=[];this.n=0;this.S=0;this.W=0;this.H=0;this.s=0;this.M=DEM.mm(DEM.rot([0,1,0],.6),DEM.rot([1,0,0],.5));this.th=null;this.t=0;this.x=0;this.y=0;this.zm=1;this.zt=1}
   dims(W,H){this.W=W;this.H=H;this.S=W;this.s=H*.11;this.x=W/2;this.y=H/2}
   resize(){
     const r=this.cv.getBoundingClientRect();if(r.width<10||r.height<10)return;
@@ -89,6 +89,7 @@ class De{
   }
   update(dt){
     dt=Math.min(.05,dt);this.t+=dt;
+    this.zm+=(this.zt-this.zm)*Math.min(1,dt*4.5);   // v3.237 : zoom sur le dé arrêté
     if(this.sq){this.sq.t+=dt;if(this.sq.t>.12)this.sq=null}
     const th=this.th;
     if(th){
@@ -123,7 +124,7 @@ class De{
     if(!this.S)this.resize();
     const g=this.g,W=this.W,H=this.H;if(!W||!this.segs.length)return;
     g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);
-    const s=this.s,cx=this.x,cy=this.y,Dc=5.2,fz=z=>Dc/(Dc-z),S=s*3.03;
+    const zm=this.zm||1,s=this.s*zm,cx=this.x,cy=this.y-(zm-1)*this.H*.09,Dc=5.2,fz=z=>Dc/(Dc-z),S=s*3.03;
     g.save();
     if(this.sq){const k=1-.22*Math.sin(Math.PI*this.sq.t/.12),sx=this.sq.ax==='x'?k:1/Math.sqrt(k),sy=this.sq.ax==='y'?k:1/Math.sqrt(k);   // balle qui s'écrase puis rebondit
       g.translate(cx,cy);g.scale(sx,sy);g.translate(-cx,-cy)}
