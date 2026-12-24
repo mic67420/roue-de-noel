@@ -728,3 +728,6 @@ Vérifié par Playwright (`AudioBufferSourceNode.start` espionné) : le son du p
 
 ## v3.241 : nombres de segments par sorte (demande de Mic, tableau validé)
 `buildLayout` : 24 cases = mini-jeu 4, duel 4, cadeau ×2 3, vol 3, échange 3, bouclier 3, cadeau pour un autre 2, pas de chance 2 (`NB`). Chaque case garde 1 chance sur 24 (pas de biais) ; mélange au hasard, jamais deux identiques à moins de 2 cases (sinon jamais côte à côte). `loadSave` accepte toute roue de 24 cases : une partie sauvegardée garde son ancienne roue (3 de chaque) jusqu'à « Nouvelle partie ». Premier lancer (gift/double/autre) : 4/9, 3/9, 2/9. Alix : « pas » poids .12 × 2 cases ≈ 1,1 %. Test : `test-logique.js` vérifie les nombres et l'absence d'adjacents. Les sections « 3 de chaque » (v3.128, v3.130, v3.135) sont périmées pour les nombres.
+
+## v3.242 : plus de règle spéciale au premier lancer (demande de Mic : « avec les nouveaux segments ça n'a plus d'intérêt »)
+`pickSeg` : toutes les cases ont le même poids dès le 1er lancer de chaque joueur (Alix : « Pas de chance » ×.12 inchangé). Une case impossible (rien à voler, etc.) est relancée automatiquement comme après le 1er lancer. `S.vu` est encore renseigné mais ne sert plus. La section v3.152 et la règle « premier lancer » de v3.142 sont périmées.

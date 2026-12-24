@@ -36,15 +36,12 @@ for (let i = 0; i < 500; i++) {
 }
 if (ordres.size < 200) { erreurs++; console.log('ERREUR : l’ordre des cases n’est pas assez mélangé', ordres.size); }
 console.log('Roue : 24 cases (mini-jeu 4, duel 4, ×2/vol/échange/bouclier 3, autre 2, pas de chance 2), jamais deux cases identiques côte à côte, ordre mélangé (' + ordres.size + ' ordres sur 500 roues) :', erreurs ? 'ECHEC' : 'OK');
-// v3.142 : au premier lancer de chaque joueur, jamais une case impossible (aucun cadeau en jeu : ni vol, ni échange, ni bouclier, ni duel)
+// v3.242 : plus de règle au premier lancer : les 8 sortes de cases peuvent sortir dès le début
 {
-  T.setS(T.newState()); const St = T.getS(); let mauvais = 0, vus = new Set();
-  for (let me = 0; me < 5; me++) { St.current = me; for (let i = 0; i < 3000; i++) { const k = St.layout[T.pickSeg()].k; vus.add(k); if (!['gift', 'double', 'autre'].includes(k)) mauvais++; } }
-  if (mauvais || !['gift', 'double', 'autre'].every(k => vus.has(k))) { erreurs++; console.log('ERREUR premier lancer : cases impossibles tirées =', mauvais, [...vus].join(',')); }
-  // le 2e lancer redevient normal : toutes les cases peuvent sortir
-  St.vu = [true, true, true, true, true]; const vus2 = new Set(); for (let i = 0; i < 6000; i++) vus2.add(St.layout[T.pickSeg()].k);
-  if (vus2.size < 8) { erreurs++; console.log('ERREUR : après le 1er lancer, toutes les cases doivent sortir', [...vus2].join(',')); }
-  console.log('Premier lancer de chaque joueur : jamais de case impossible :', erreurs ? 'ECHEC' : 'OK');
+  T.setS(T.newState()); const St = T.getS(); const vus = new Set();
+  for (let me = 0; me < 5; me++) { St.current = me; for (let i = 0; i < 3000; i++) vus.add(St.layout[T.pickSeg()].k); }
+  if (vus.size < 8) { erreurs++; console.log('ERREUR premier lancer : toutes les cases doivent pouvoir sortir', [...vus].join(',')); }
+  console.log('Premier lancer : toutes les cases possibles :', vus.size === 8 ? 'OK' : 'ECHEC');
 }
 (async () => {
   const stats = {};

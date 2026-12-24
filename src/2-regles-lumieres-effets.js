@@ -153,10 +153,8 @@ function pickSeg(){
   /* v3.135 : pour Alix (5 ans), la case « Pas de chance » a ≈ 8 fois moins de chances de sortir (poids .12 au lieu de 1).
      v3.142 : au PREMIER lancer de chaque joueur, on n'exclut que les cases impossibles à ce moment-là (pas de cadeau à voler, à échanger, à protéger, à gagner au duel) : plus de relance inutile. */
   const me=S.current,pl=S.players,alix=!!(pl&&pl[me]&&pl[me].name==='Alix');
-  const premier=pl&&me>=0&&!(S.vu&&S.vu[me]);
-  /* v3.152 : au PREMIER lancer de chaque joueur, seules les cases qui donnent un cadeau (mini-jeu, cadeau ×2, cadeau pour un autre) peuvent sortir. */
-  const possible=k=>!premier||k==='gift'||k==='double'||k==='autre';
-  const w=S.layout.map(c=>(alix&&c.k==='pas'?.12:1)*(possible(c.k)?1:0)),tot=w.reduce((a,b)=>a+b,0);
+  /* v3.242 : plus de règle spéciale au premier lancer (demande de Mic) : toutes les cases peuvent sortir ; une case impossible est relancée automatiquement. */
+  const w=S.layout.map(c=>(alix&&c.k==='pas'?.12:1)),tot=w.reduce((a,b)=>a+b,0);
   if(tot<=0)return rnd(S.layout.length);
   let r=Math.random()*tot;
   for(let i=0;i<w.length;i++){r-=w[i];if(r<0)return i}
