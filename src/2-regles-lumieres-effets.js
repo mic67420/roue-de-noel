@@ -305,6 +305,8 @@ async function doSmall(o){
   await small.spin(idx,{dur:2.4+n*.14,dx:o.dx,dy:o.dy,n,x0:o.x0,y0:o.y0});   // v3.162 : il rebondit sur les bords de l'écran puis s'arrête au centre, face au joueur tiré
   S.current=idx;hud();
   AE.fanSmall();AE.p&&AE.p('sleigh_bells',1,.7);confetti(60);
+  /* v3.239 : cri/bruitage propre au personnage tiré (sons `av_<nom>` de sons.json) */
+  try{const av=PLAYERS[idx].avId;if(av&&AE.p)AE.p('av_'+av.slice(3),1,.95,.35)}catch(_){}
   small.zt=2.1;   // v3.237 : le dé s'agrandit pour qu'on voie bien le personnage
   const p=PLAYERS[idx],lb=$('deLabel');
   lb.innerHTML=`<div class="dlN" style="--c:${p.col}">${p.av}<span>${p.name} !</span></div>${p.avNom?`<div class="dlC">${p.avNom}</div>`:''}<div class="dlS">À toi de jouer ! · 👆 Touche l’écran</div>`;lb.style.display='block';
