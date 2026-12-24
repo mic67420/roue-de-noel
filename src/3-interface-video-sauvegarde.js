@@ -119,7 +119,7 @@ function pickAvatars(){
   showScreen('avPick');
   const el=$('avPick'),chosen=[];
   el.innerHTML=`<div class="avTop"><div class="avTitle" id="avT"></div><div class="sp"></div><span id="avBk"></span><button class="btn sm2" id="avCancel">↩ Réglages</button></div>
-    <div class="avBody"><div class="pkCol" id="avCol"></div><div class="avRight"><div class="avScroll" id="avSc"><div class="avGrid">${AVATARS.map(id=>`<button class="avb" data-id="${id}"><span class="avImgBox">${avHtml(id)}</span><span class="avNom">${AVNOM[id]||''}</span><span class="avTag"></span></button>`).join('')}</div></div><div class="avBar"><i id="avBi"></i></div></div></div><div class="avHint" id="avHint">❯</div>`;
+    <div class="avBody"><div class="pkCol" id="avCol"></div><div class="avRight"><div class="avScroll" id="avSc"><div class="avGrid">${AVATARS.map(id=>[Math.random(),id]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]).map(id=>`<button class="avb" data-id="${id}"><span class="avImgBox">${avHtml(id)}</span><span class="avNom">${AVNOM[id]||''}</span><span class="avTag"></span></button>`).join('')}</div></div><div class="avBar"><i id="avBi"></i></div></div></div><div class="avHint" id="avHint">❯</div>`;
   const sc=$('avSc'),bi=$('avBi'),hint=$('avHint');
   const bar=()=>{const m=sc.scrollWidth-sc.clientWidth,k=sc.clientWidth/Math.max(1,sc.scrollWidth);bi.style.width=Math.max(8,k*100)+'%';bi.style.left=(m>0?(sc.scrollLeft/m)*(100-k*100):0)+'%';hint.style.display=(m>0&&sc.scrollLeft<m-20&&chosen.length<PLAYERS.length)?'block':'none'};
   sc.addEventListener('scroll',bar,{passive:true});

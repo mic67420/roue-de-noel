@@ -1,5 +1,5 @@
-# v3.236 : découpe les 3 planches Gemini (4 colonnes x 3 lignes, fond blanc) en 36 PNG détourés 256x256.
-# Usage : python3 tools/decouper-avatars.py   (lit assets/avatars-v3236/src/planche1..3.jpg, écrit assets/avatars-v3236/png/AV_*.png)
+# v3.236 : découpe les 4 planches Gemini (4 colonnes x 3 lignes, fond blanc) en 48 PNG détourés 256x256.
+# Usage : python3 tools/decouper-avatars.py   (lit assets/avatars-v3236/src/planche1..4.jpg, écrit assets/avatars-v3236/png/AV_*.png)
 import os, sys, json
 import numpy as np, cv2
 from PIL import Image
@@ -14,7 +14,10 @@ NOMS = [
   ('meduse','Méduse Disco'),('lama','Super Lama'),('escargot','Escargot Turbo'),('tomate','Tomate Cowboy')],
  [('grenouille','Grenouille Jongleuse'),('crabe','Crabe Boxeur'),('gorille','Chef Gorille'),('baguette','Monsieur Baguette'),
   ('oignon','Oignon Pleureur'),('yaourt','Yaourt Man'),('girafe','Girafe Col Roulé'),('perroquet','Amiral Perroquet'),
-  ('aspi','Aspi Tristounet'),('toast','Toast Œuf'),('nounours','Nounours Dracula'),('momie','Docteur Momie')]]
+  ('aspi','Aspi Tristounet'),('toast','Toast Œuf'),('nounours','Nounours Dracula'),('momie','Docteur Momie')],
+ [('ferraille','Tonton Ferraille'),('trioeil','Zbloub Trois-Yeux'),('demirobot','Bob Moitié-Moitié'),('foudroyant','Papy Foudroyant'),
+  ('serpentine','Séverine Serpentine'),('minotaure','Minou Taure'),('cyclope','Gros Œil'),('savant','Professeur Fouillis'),
+  ('franken','Frank Recousu'),('pharaon','Toutankha-Moi'),('faucheuse','Fanfan la Faucheuse'),('viking','Bjorn Chope-Bière')]]
 OUT = 256; BOX = 244
 def detoure(rgb):
     h, w = rgb.shape[:2]
@@ -28,8 +31,9 @@ def detoure(rgb):
     return np.clip(a * 255 * 1.15 - 20, 0, 255).astype(np.uint8)
 def main():
     meta = {}
-    for p in range(3):
+    for p in range(len(NOMS)):
         im = cv2.cvtColor(cv2.imread(os.path.join(D, 'src', 'planche%d.jpg' % (p + 1))), cv2.COLOR_BGR2RGB)
+        if p == 3: im[556:559, 916:1126] = (45, 45, 45)   # la blouse blanche du professeur est ouverte vers le bas : on ferme le bas par un trait sombre pour que le détourage ne la mange pas
         H, W = im.shape[:2]; cw, ch = W // 4, H // 3
         alpha = detoure(im)
         # composantes (réunies par une dilatation) -> chaque morceau va à la case où est son centre

@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.237';
+const VERSION='3.238';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -39,9 +39,14 @@ const AVATARS=[
   'AV_dragon', 'AV_chatninja', 'AV_licorne', 'AV_dinotutu', 'AV_aubergin', 'AV_zorg',
   'AV_chouette', 'AV_raton', 'AV_meduse', 'AV_lama', 'AV_escargot', 'AV_tomate',
   'AV_grenouille', 'AV_crabe', 'AV_gorille', 'AV_baguette', 'AV_oignon', 'AV_yaourt',
-  'AV_girafe', 'AV_perroquet', 'AV_aspi', 'AV_toast', 'AV_nounours', 'AV_momie'];
+  'AV_girafe', 'AV_perroquet', 'AV_aspi', 'AV_toast', 'AV_nounours', 'AV_momie',
+  'AV_ferraille', 'AV_trioeil', 'AV_demirobot', 'AV_foudroyant', 'AV_serpentine', 'AV_minotaure',
+  'AV_cyclope', 'AV_savant', 'AV_franken', 'AV_pharaon', 'AV_faucheuse', 'AV_viking'];
 /* v3.236 : 36 personnages loufoques (3 planches Gemini, découpées par tools/decouper-avatars.py) avec leur nom, affiché sous le personnage et à côté du joueur. */
 const AVNOM={
+  AV_ferraille:'Tonton Ferraille', AV_trioeil:'Zbloub Trois-Yeux', AV_demirobot:'Bob Moitié-Moitié', AV_foudroyant:'Papy Foudroyant',
+  AV_serpentine:'Séverine Serpentine', AV_minotaure:'Minou Taure', AV_cyclope:'Gros Œil', AV_savant:'Professeur Fouillis',
+  AV_franken:'Frank Recousu', AV_pharaon:'Toutankha-Moi', AV_faucheuse:'Fanfan la Faucheuse', AV_viking:'Bjorn Chope-Bière',
   AV_pingo:'DJ Pingo', AV_tentacule:'Monsieur Tentacule', AV_yeti:'Yéti Câlin',
   AV_cactus:'Cactus Rock', AV_cornichon:'Sir Cornichon', AV_flamant:'Flamant Fashion',
   AV_hamster:'Capitaine Hamster', AV_robotcarton:'Robot Carton', AV_champi:'Champi Dodo',
