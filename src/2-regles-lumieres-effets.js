@@ -175,13 +175,13 @@ function groupHTML(me){
   return PLAYERS.map((p,i)=>{
     if(i===me)return'';
     const gs=S.players[i].gifts;
-    return`<div class="row" style="--c:${p.col}"><div class="wh"><i>${p.av}</i>${p.name}</div><div class="tags">${gs.length?gs.map(g=>pickTag(g,i)).join(''):'<span class="vide">Aucun cadeau</span>'}</div></div>`;
+    return`<div class="row" style="--c:${p.col}"><div class="wh"><i>${p.av}</i>${p.name}${avN(i)}</div><div class="tags">${gs.length?gs.map(g=>pickTag(g,i)).join(''):'<span class="vide">Aucun cadeau</span>'}</div></div>`;
   }).join('');
 }
 function recapRows(){
   return PLAYERS.map((p,i)=>{
     const gs=S.players[i].gifts.slice().sort((a,b)=>((a==='M')-(b==='M'))||(a-b));
-    return`<div class="row" style="--c:${p.col}"><div class="wh"><i>${p.av}</i>${p.name}</div><div class="tags">${gs.length?gs.map(g=>tag(g)).join(''):'<span class="vide">Aucun cadeau</span>'}</div></div>`;
+    return`<div class="row" style="--c:${p.col}"><div class="wh"><i>${p.av}</i>${p.name}${avN(i)}</div><div class="tags">${gs.length?gs.map(g=>tag(g)).join(''):'<span class="vide">Aucun cadeau</span>'}</div></div>`;
   }).join('');
 }
 function hud(){
@@ -191,7 +191,7 @@ function hud(){
     return`<div class="chip${S.current===i?' on':''}" style="--c:${p.col}"><span class="av">${p.av}</span><span class="nm">${p.name}</span><span class="ct">🎁${gs.length}</span>${sh?`<span class="ct">🔒${sh}</span>`:''}</div>`;
   }).join('');
   const c=S.current;
-  $('turnCard').innerHTML=c>=0?`<span class="av">${av(c)}</span><span class="nm">${nm(c)}</span>`:`<span class="av">🎄</span><span class="nm">Qui va jouer ?</span>`;
+  $('turnCard').innerHTML=c>=0?`<span class="av">${av(c)}</span><span class="nm">${nm(c)}</span><span class="an">${PLAYERS[c].avNom}</span>`:`<span class="av">🎄</span><span class="nm">Qui va jouer ?</span>`;
   $('hint').textContent=(!busy&&S.phase==='smallReady')?'👆 Attrape le dé, fais un geste vif et relâche : il part tout seul':(!busy&&S.phase==='bigReady')?`${nm(c)}, lance la roue d’un geste du doigt !`:'';
   $('game').classList.toggle('deMode',S.phase==='smallReady'||S.phase==='smallSpin');   // v3.162 : le dé a son écran, la roue est cachée
   $('bUndo').disabled=busy||!H.length;
@@ -306,7 +306,7 @@ async function doSmall(o){
   S.current=idx;hud();
   AE.fanSmall();AE.p&&AE.p('sleigh_bells',1,.7);confetti(60);
   const p=PLAYERS[idx],lb=$('deLabel');
-  lb.innerHTML=`<div class="dlN" style="--c:${p.col}">${p.av}<span>${p.name} !</span></div><div class="dlS">À toi de jouer ! · 👆 Touche l’écran</div>`;lb.style.display='block';
+  lb.innerHTML=`<div class="dlN" style="--c:${p.col}">${p.av}<span>${p.name} !</span></div>${p.avNom?`<div class="dlC">${p.avNom}</div>`:''}<div class="dlS">À toi de jouer ! · 👆 Touche l’écran</div>`;lb.style.display='block';
   await new Promise(r=>{const t0=performance.now(),h=()=>{if(performance.now()-t0<700)return;document.removeEventListener('pointerdown',h,true);r()};document.addEventListener('pointerdown',h,true)});   // on passe à la roue AU TOUCHER
   lb.style.display='none';
   if(TESTEL&&TESTEL.kind==='de'){S.phase='smallReady';S.current=-1;busy=false;hud();return}   // test du dé : on peut le relancer à volonté
@@ -544,7 +544,7 @@ async function resolveSeg(seg){
     }
     case'autre':{
       await trans('autre',me);
-      const el=ov(`<h2>💝 Cadeau pour un autre !</h2><div class="sub s">${av(me)} ${nm(me)}, à qui veux-tu l’offrir ?</div><div class="whoRow">${PLAYERS.map((p,i)=>i===me?'':`<button class="who" style="--c:${p.col}" data-p="${i}"><span class="a">${p.av}</span>${p.name}</button>`).join('')}</div>`);
+      const el=ov(`<h2>💝 Cadeau pour un autre !</h2><div class="sub s">${av(me)} ${nm(me)}, à qui veux-tu l’offrir ?</div><div class="whoRow">${PLAYERS.map((p,i)=>i===me?'':`<button class="who" style="--c:${p.col}" data-p="${i}"><span class="a">${p.av}</span>${p.name}${avN(i)}</button>`).join('')}</div>`);
       const b=await pick(el),r=+b.dataset.p,n=drawFromPool();
       pl[r].gifts.push(n);
       clearUI();
@@ -554,7 +554,7 @@ async function resolveSeg(seg){
       const cand=PLAYERS.map((_,i)=>i).filter(i=>i!==me&&(unprot(i).length||unprot(me).length));
       if(!cand.length)return relaunch('💣','Aucun cadeau à gagner pour l’instant…<br>on relance la roue !');
       await trans('duel',me);
-      const el=ov(`<h2>💣 Duel de la bombe !</h2><div class="sub s">${av(me)} ${nm(me)}, qui veux-tu défier ?</div><div class="whoRow">${PLAYERS.map((p,i)=>i===me?'':`<button class="who" style="--c:${p.col}" data-p="${i}"${cand.includes(i)?'':' disabled'}><span class="a">${p.av}</span>${p.name}</button>`).join('')}</div>`);
+      const el=ov(`<h2>💣 Duel de la bombe !</h2><div class="sub s">${av(me)} ${nm(me)}, qui veux-tu défier ?</div><div class="whoRow">${PLAYERS.map((p,i)=>i===me?'':`<button class="who" style="--c:${p.col}" data-p="${i}"${cand.includes(i)?'':' disabled'}><span class="a">${p.av}</span>${p.name}${avN(i)}</button>`).join('')}</div>`);
       const b=await pick(el),opp=+b.dataset.p;clearUI();
       const w=await mjDuel(me,opp);clearUI();
       if(w<0)return'ok';

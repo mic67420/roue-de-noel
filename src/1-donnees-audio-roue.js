@@ -1,7 +1,7 @@
 <script>
 (()=>{
 'use strict';
-const VERSION='3.235';
+const VERSION='3.236';
 const KEY='roueNoel_partie',KEYSON='roueNoel_son';
 const $=id=>document.getElementById(id);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -30,11 +30,30 @@ const PLAYERS=[
   {name:'Axel',emo:'⛄',col:'#1e88e5',w:20},
   {name:'Alix',emo:'🧝',col:'#e91e8c',w:25}
 ];
-/* ---- Avatars (v3.41) : chaque joueur choisit un avatar au début de la partie (planches B30 + B31).
+/* ---- Avatars (v3.41) : chaque joueur choisit un avatar au début de la partie (36 planches AV_*, v3.236).
    p.avId = clé de l'image (ou null = emoji p.emo). p.av = HTML prêt à insérer (image ou emoji) ;
    dans un canvas on utilise avDraw() ou avImg(). Images = window.MJ_IMGS (data-URI) converties une fois en adresses courtes (blob). */
-const AVATARS=['B30_chat','B30_chien','B30_panda','B30_renard','B30_grenouille','B30_lion','B30_hibou','B30_dragon','B30_licorne','B30_dino','B30_pingouin','B30_requin',
-  'B31_robot','B31_astronaute','B31_pirate','B31_chevalier','B31_ninja','B31_sorciere','B31_magicien','B31_cowboy','B31_footballeur','B31_cuisinier','B31_alien','B31_hero'];
+const AVATARS=[
+  'AV_pingo', 'AV_tentacule', 'AV_yeti', 'AV_cactus', 'AV_cornichon', 'AV_flamant',
+  'AV_hamster', 'AV_robotcarton', 'AV_champi', 'AV_morse', 'AV_banane', 'AV_fantome',
+  'AV_dragon', 'AV_chatninja', 'AV_licorne', 'AV_dinotutu', 'AV_aubergin', 'AV_zorg',
+  'AV_chouette', 'AV_raton', 'AV_meduse', 'AV_lama', 'AV_escargot', 'AV_tomate',
+  'AV_grenouille', 'AV_crabe', 'AV_gorille', 'AV_baguette', 'AV_oignon', 'AV_yaourt',
+  'AV_girafe', 'AV_perroquet', 'AV_aspi', 'AV_toast', 'AV_nounours', 'AV_momie'];
+/* v3.236 : 36 personnages loufoques (3 planches Gemini, découpées par tools/decouper-avatars.py) avec leur nom, affiché sous le personnage et à côté du joueur. */
+const AVNOM={
+  AV_pingo:'DJ Pingo', AV_tentacule:'Monsieur Tentacule', AV_yeti:'Yéti Câlin',
+  AV_cactus:'Cactus Rock', AV_cornichon:'Sir Cornichon', AV_flamant:'Flamant Fashion',
+  AV_hamster:'Capitaine Hamster', AV_robotcarton:'Robot Carton', AV_champi:'Champi Dodo',
+  AV_morse:'Morse Moustache', AV_banane:'Banane Pirate', AV_fantome:'Fantôme Binoclard',
+  AV_dragon:'Dragon Crache-Feu', AV_chatninja:'Chat Ninja', AV_licorne:'Licorne Punk',
+  AV_dinotutu:'Dino Tutu', AV_aubergin:'Aubergin le Magicien', AV_zorg:'Zorg l’Alien',
+  AV_chouette:'Professeur Chouette', AV_raton:'Raton Cambrioleur', AV_meduse:'Méduse Disco',
+  AV_lama:'Super Lama', AV_escargot:'Escargot Turbo', AV_tomate:'Tomate Cowboy',
+  AV_grenouille:'Grenouille Jongleuse', AV_crabe:'Crabe Boxeur', AV_gorille:'Chef Gorille',
+  AV_baguette:'Monsieur Baguette', AV_oignon:'Oignon Pleureur', AV_yaourt:'Yaourt Man',
+  AV_girafe:'Girafe Col Roulé', AV_perroquet:'Amiral Perroquet', AV_aspi:'Aspi Tristounet',
+  AV_toast:'Toast Œuf', AV_nounours:'Nounours Dracula', AV_momie:'Docteur Momie'};
 const AVC={};   // cache : id -> {url, img}
 function avEntry(id){
   if(AVC[id])return AVC[id];
@@ -46,7 +65,8 @@ function avEntry(id){
 }
 const avImg=id=>{const e=id&&avEntry(id);return e&&e.img.complete&&e.img.naturalWidth?e.img:null};
 const avHtml=id=>{const e=avEntry(id);return e?`<img class="avi" src="${e.url}" alt="">`:''};
-PLAYERS.forEach(p=>{p.avId=null;Object.defineProperty(p,'av',{get(){return(p.avId&&avEntry(p.avId))?avHtml(p.avId):p.emo}})});
+PLAYERS.forEach(p=>{p.avId=null;Object.defineProperty(p,'av',{get(){return(p.avId&&avEntry(p.avId))?avHtml(p.avId):p.emo}});Object.defineProperty(p,'avNom',{get(){return(p.avId&&AVNOM[p.avId])||''}})});
+const avN=i=>PLAYERS[i].avNom?`<small class="avn">${PLAYERS[i].avNom}</small>`:'';   // v3.236 : nom du personnage (HTML)
 function avDraw(g,p,x,y,h){   // dessine l'avatar (ou l'emoji avec la police déjà réglée) : x = bord gauche, y = milieu
   const im=avImg(p.avId);
   if(im){const hh=h*1.15,w=hh*im.naturalWidth/im.naturalHeight;g.drawImage(im,x-h*.05,y-hh*.5,w,hh)}

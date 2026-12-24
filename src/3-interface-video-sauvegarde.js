@@ -113,16 +113,31 @@ function applyAv(arr){
   PLAYERS.forEach((p,i)=>{p.avId=(arr&&arr[i]&&AVATARS.includes(arr[i]))?arr[i]:null;if(p.avId)avEntry(p.avId)});
   try{if(small&&small.build)small.build()}catch(e){}
 }
-/* ---- Choix des avatars (v3.41) : chaque joueur touche l'avatar qu'il veut, un même avatar ne peut pas être pris deux fois ---- */
+/* ---- Choix des personnages (v3.236) : les 5 joueurs sont dans la colonne de gauche, chacun son tour touche un des 36 personnages
+   (grille de 3 lignes qui défile de droite à gauche) ; le personnage choisi s'envole dans la case du joueur, un même personnage ne peut pas être pris deux fois ---- */
 function pickAvatars(){
   showScreen('avPick');
   const el=$('avPick'),chosen=[];
+  el.innerHTML=`<div class="avTop"><div class="avTitle" id="avT"></div><div class="sp"></div><span id="avBk"></span><button class="btn sm2" id="avCancel">↩ Réglages</button></div>
+    <div class="avBody"><div class="pkCol" id="avCol"></div><div class="avRight"><div class="avScroll" id="avSc"><div class="avGrid">${AVATARS.map(id=>`<button class="avb" data-id="${id}"><span class="avImgBox">${avHtml(id)}</span><span class="avNom">${AVNOM[id]||''}</span><span class="avTag"></span></button>`).join('')}</div></div><div class="avBar"><i id="avBi"></i></div></div></div><div class="avHint" id="avHint">❯</div>`;
+  const sc=$('avSc'),bi=$('avBi'),hint=$('avHint');
+  const bar=()=>{const m=sc.scrollWidth-sc.clientWidth,k=sc.clientWidth/Math.max(1,sc.scrollWidth);bi.style.width=Math.max(8,k*100)+'%';bi.style.left=(m>0?(sc.scrollLeft/m)*(100-k*100):0)+'%';hint.style.display=(m>0&&sc.scrollLeft<m-20&&chosen.length<PLAYERS.length)?'block':'none'};
+  sc.addEventListener('scroll',bar,{passive:true});
+  /* souris (ordinateur) : on fait glisser la grille comme au doigt ; au doigt c'est le défilement normal du téléphone */
+  let md=null;
+  sc.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')md={x:e.clientX,l:sc.scrollLeft,mv:false}});
+  const mm=e=>{if(!md)return;if(!(e.buttons&1)){md=null;return}const d=e.clientX-md.x;if(Math.abs(d)>6)md.mv=true;sc.scrollLeft=md.l-d};
+  const mu=()=>{if(md&&md.mv){const m=md;setTimeout(()=>{if(md===m)md=null},0)}else md=null};
+  addEventListener('pointermove',mm,true);addEventListener('pointerup',mu,true);addEventListener('pointercancel',mu,true);
+  sc.addEventListener('click',e=>{if(md&&md.mv){e.stopPropagation();e.preventDefault()}},true);
   const draw=()=>{
-    const me=Math.min(chosen.length,PLAYERS.length-1);
-    const row=PLAYERS.map((p,i)=>`<div class="pk${i===chosen.length?' on':''}" style="--c:${p.col}"><div class="pa">${chosen[i]?avHtml(chosen[i]):'<span class="qm">?</span>'}</div><div>${p.name}</div></div>`).join('');
-    const grid=AVATARS.map(id=>{const own=chosen.indexOf(id);return`<button class="avb${own>=0?' used':''}" data-id="${id}"${own>=0?` style="--c:${PLAYERS[own].col}" disabled`:''}>${avHtml(id)}</button>`}).join('');
-    const done=chosen.length>=PLAYERS.length;
-    el.innerHTML=`<div class="avTitle" style="--c:${PLAYERS[me].col}">${done?'C’est parti !':PLAYERS[me].name+', choisis ton avatar !'}</div><div class="pkRow">${row}</div><div class="avGrid">${grid}</div><div class="btnRow">${chosen.length&&!done?'<button class="btn g sm2" id="avBack">⬅ Revenir au joueur précédent</button>':''}<button class="btn sm2" id="avCancel">↩ Réglages</button></div>`;
+    const me=Math.min(chosen.length,PLAYERS.length-1),done=chosen.length>=PLAYERS.length;
+    const t=$('avT');t.style.setProperty('--c',PLAYERS[me].col);t.textContent=done?'C’est parti !':PLAYERS[me].name+', choisis ton personnage !';
+    $('avCol').innerHTML=PLAYERS.map((p,i)=>`<div class="pk${i===chosen.length?' on':''}" style="--c:${p.col}"><div class="pa">${chosen[i]?avHtml(chosen[i]):'<span class="qm">?</span>'}</div><div class="pt"><span class="pn">${p.name}</span><span class="pc">${chosen[i]?AVNOM[chosen[i]]:(i===chosen.length?'à toi de choisir !':'')}</span></div></div>`).join('');
+    el.querySelectorAll('.avb').forEach(b=>{const own=chosen.indexOf(b.dataset.id);b.classList.toggle('used',own>=0);b.disabled=own>=0||done;
+      if(own>=0){b.style.setProperty('--c',PLAYERS[own].col);b.querySelector('.avTag').textContent=PLAYERS[own].name}});
+    $('avBk').innerHTML=chosen.length&&!done?'<button class="btn g sm2" id="avBack">⬅ Joueur précédent</button>':'';
+    bar();
   };
   draw();
   el.onclick=e=>{
@@ -130,8 +145,18 @@ function pickAvatars(){
     if(b.id==='avBack'){chosen.pop();draw();return}
     if(b.id==='avCancel'){showSettings();return}
     if(b.dataset.id&&!chosen.includes(b.dataset.id)){
-      chosen.push(b.dataset.id);AE.pop(chosen.length);draw();
-      if(chosen.length>=PLAYERS.length)setTimeout(()=>{applyAv(chosen);tourCases(()=>startNew(chosen))},900);
+      const id=b.dataset.id,who=chosen.length;
+      chosen.push(id);AE.pop(chosen.length);
+      /* le personnage s'envole vers la case du joueur */
+      try{
+        const im=b.querySelector('.avi'),slot=$('avCol').children[who];
+        if(im&&slot){const r1=im.getBoundingClientRect(),r2=slot.querySelector('.pa').getBoundingClientRect(),f=im.cloneNode();
+          f.style.cssText=`position:fixed;left:${r1.left}px;top:${r1.top}px;width:${r1.width}px;height:${r1.height}px;z-index:300;pointer-events:none;object-fit:contain`;document.body.appendChild(f);
+          const a=f.animate([{transform:'none'},{transform:`translate(${r2.left+r2.width/2-r1.left-r1.width/2}px,${r2.top+r2.height/2-r1.top-r1.height/2}px) scale(${r2.height/r1.height})`}],{duration:420,easing:'cubic-bezier(.3,.7,.3,1)'});
+          a.onfinish=()=>f.remove();setTimeout(()=>f.remove(),700)}
+      }catch(err){}
+      draw();
+      if(chosen.length>=PLAYERS.length)setTimeout(()=>{applyAv(chosen);tourCases(()=>startNew(chosen))},1100);
     }
   };
 }

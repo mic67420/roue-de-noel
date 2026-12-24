@@ -41,7 +41,9 @@ function mjHudNom(g,p,W,H){
   const c=mjCol(W,H),u=c.u;
   g.fillStyle='rgba(8,14,46,.65)';rrect(g,c.x0,14*u,c.w,62*u,31*u);g.fill();
   g.font=`${40*u}px sans-serif`;g.textBaseline='middle';g.textAlign='left';g.fillStyle='#fff';avDraw(g,p,c.x0+10*u,46*u,40*u);
-  g.font=`bold ${30*u}px Georgia,serif`;g.fillText(p.name,c.x0+66*u,47*u);
+  const nom=p.avNom;   // v3.236 : prénom + nom du personnage
+  g.font=`bold ${nom?26*u:30*u}px Georgia,serif`;g.fillText(p.name,c.x0+66*u,nom?33*u:47*u);
+  if(nom){let f=18*u;g.font=`bold ${f}px sans-serif`;g.fillStyle='#ffe48a';while(g.measureText(nom).width>c.w-74*u&&f>10*u){f-=u;g.font=`bold ${f}px sans-serif`}g.fillText(nom,c.x0+66*u,57*u)}
 }
 function mjHudCoeurs(g,s,W,H,pref,pulse){
   const c=mjCol(W,H),u=c.u,im=MJ.img,hs=Math.min(50*u,c.w/s.max-4*u),tot=s.max*(hs+4*u);
